@@ -599,21 +599,37 @@ class PlaybackService : MediaLibraryService() {
         )
         // Titel für Benachrichtigung, Auto und App säubern
         val shown = object : ForwardingPlayer(player) {
+            /** Letzter Titel aus dem Stream je Sender: nach einem Bild-Tausch ist er im Player kurz weg (Titel sprang hin und her). */
+            private var lastTitle: Pair<String, CharSequence>? = null
             override fun getMediaMetadata(): MediaMetadata {
-                val m = super.getMediaMetadata()
+                var m = super.getMediaMetadata()
+                val id = currentMediaItem?.mediaId
+                if (id?.startsWith("st:") == true) {
+                    val t0 = m.title
+                    if (!t0.isNullOrBlank()) lastTitle = id to t0
+                    else lastTitle?.takeIf { it.first == id }?.let { m = m.buildUpon().setTitle(it.second).build() }
+                }
                 val t = m.title?.toString() ?: return m
                 val c = Text.clean(t)
                 return if (c == t) m else m.buildUpon().setTitle(c).build()
             }
-            // Radio: Laufleiste wie bei einem normalen Lied (Start und Länge bekannt)
-            private fun song() = currentMediaItem?.mediaId?.startsWith("st:") == true && NowSong.known() && !NowSong.overrun()
-            override fun getDuration() = if (song()) NowSong.durMs else super.getDuration()
-            override fun getContentDuration() = if (song()) NowSong.durMs else super.getContentDuration()
-            override fun getCurrentPosition() = if (song()) NowSong.elapsed().coerceAtMost(NowSong.durMs) else super.getCurrentPosition()
-            override fun getContentPosition() = if (song()) NowSong.elapsed().coerceAtMost(NowSong.durMs) else super.getContentPosition()
-            override fun getBufferedPosition() = if (song()) NowSong.elapsed().coerceAtMost(NowSong.durMs) else super.getBufferedPosition()
-            override fun getContentBufferedPosition() = if (song()) NowSong.elapsed().coerceAtMost(NowSong.durMs) else super.getContentBufferedPosition()
-            override fun isCurrentMediaItemLive() = if (song()) false else super.isCurrentMediaItemLive()
+            // Radio: Laufleiste wie bei einem normalen Lied; Anfang unbekannt, Länge bekannt: ab "mindestens so weit"
+            private fun pos(): Long? = if (currentMediaItem?.mediaId?.startsWith("st:") == true) NowSong.shownElapsed() else null
+            override fun getDuration() = pos()?.let { NowSong.durMs } ?: super.getDuration()
+            override fun getContentDuration() = pos()?.let { NowSong.durMs } ?: super.getContentDuration()
+            override fun getCurrentPosition() = pos() ?: super.getCurrentPosition()
+            override fun getContentPosition() = pos() ?: super.getContentPosition()
+            override fun getBufferedPosition() = pos() ?: super.getBufferedPosition()
+            override fun getContentBufferedPosition() = pos() ?: super.getContentBufferedPosition()
+            override fun isCurrentMediaItemLive() = if (pos() != null) false else super.isCurrentMediaItemLive()
+            // Weiter immer anbieten (Auto zeigt sonst an seiner Stelle einen anderen Knopf, z. B. zweimal "vor")
+            private val always = Player.Commands.Builder().add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                .add(Player.COMMAND_SEEK_TO_PREVIOUS).add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM).build()
+            override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon().addAll(always).build()
+            override fun isCommandAvailable(command: Int) = always.contains(command) || super.isCommandAvailable(command)
+            override fun hasNextMediaItem() = hitMix.isActive || super.hasNextMediaItem()
+            override fun seekToNext() { if (hitMix.isActive) mixNext() else if (super.hasNextMediaItem()) super.seekToNext() }
+            override fun seekToNextMediaItem() { if (hitMix.isActive) mixNext() else if (super.hasNextMediaItem()) super.seekToNextMediaItem() }
             // Hit-Mix: "Zurück" (Benachrichtigung, Kopfhörer, Lenkrad) = vorheriger Sender statt Sprung an den Anfang
             override fun seekToPrevious() { if (hitMix.isActive && hitMix.previous()) updateFavButton() else super.seekToPrevious() }
             override fun seekToPreviousMediaItem() { if (hitMix.isActive && hitMix.previous()) updateFavButton() else super.seekToPreviousMediaItem() }
@@ -1051,9 +1067,14 @@ class PlaybackService : MediaLibraryService() {
             .setPlayerCommand(if (back) Player.COMMAND_SEEK_BACK else Player.COMMAND_SEEK_FORWARD)
             .build()
 
+    /** Weiter im Hit-Mix (Lenkrad, Auto, Benachrichtigung): immer der nächste passende Hit. */
+    private fun mixNext() {
+        scope.launch { hitMix.next(); updateFavButton() }
+    }
+
+    // Vor/Zurück sind feste Knöpfe des Players (immer an derselben Stelle); hier nur Zusatzknöpfe
     private fun buttons(): ImmutableList<CommandButton> = when {
-        hitMix.isActive && hitMix.hasPrevious() -> ImmutableList.of(prevButton(), nextButton(), favButton(currentIsFav()))
-        hitMix.isActive -> ImmutableList.of(nextButton(), favButton(currentIsFav()))
+        hitMix.isActive -> ImmutableList.of(favButton(currentIsFav()))
         isStory(session?.player?.currentMediaItem?.mediaId) -> ImmutableList.of(seekButton(true), seekButton(false), favButton(currentIsFav()))
         else -> ImmutableList.of(favButton(currentIsFav()))
     }

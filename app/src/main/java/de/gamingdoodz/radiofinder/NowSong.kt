@@ -52,5 +52,19 @@ object NowSong {
 
     fun known() = durMs > 0 && startMs > 0
 
+    /**
+     * Was die Laufleiste zeigen soll: bekannter Anfang -> echte Zeit. Anfang unbekannt, Länge bekannt -> "mindestens so weit"
+     * (seit das Lied zuerst gesehen wurde bzw. seit dem Einschalten). null = keine Leiste.
+     */
+    fun shownElapsed(): Long? {
+        val d = durMs
+        if (d <= 0 || title == null) return null
+        if (startMs > 0) return if (overrun()) null else elapsed().coerceAtMost(d)
+        val sid = stationId
+        val n = sid?.let { LiveIndex.get(it) }?.takeIf { title?.let { t -> Scanner.normalize(t) } == it.normalized }
+        val min = maxOf(n?.let { LiveIndex.minRunning(it) } ?: 0L, sinceTune())
+        return min.takeIf { it < d - 5_000L }
+    }
+
     fun sinceTune(): Long = if (tunedAt > 0) System.currentTimeMillis() - tunedAt else 0L
 }
