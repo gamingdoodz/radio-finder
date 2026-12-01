@@ -523,7 +523,10 @@ class HitMix(
                 (!stillMusic() || NowSong.elapsed() > NowSong.durMs + 60_000L)
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
-            if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) { switchNow(); continue }
+            if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
+                // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
+                switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L); continue
+            }
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
             if (waitingForNext && tick % 3 == 0) { switchNow(); continue }
@@ -650,7 +653,9 @@ class HitMix(
         if (!talking && NowSong.title == null) return false
         // Kein Lied gemeldet: nur, wenn der Sender überhaupt Titel schickt und zuletzt "kein Lied" gemeldet hat
         // (Moderation/Jingle). Sender ohne Titel: Gesang und Sprache sind dort nicht sicher zu trennen, lieber nichts tun.
-        if (NowSong.title == null) return NowSong.localAt > 0
+        if (NowSong.title == null) return NowSong.localAt > 0 ||
+            // Gerade umgeschaltet und dort läuft Werbung/Moderation statt des erwarteten Liedes: auch ohne Titel stumm
+            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(3_000))
         if (talking && NowSong.known() && NowSong.elapsed() > NowSong.durMs - 15_000L) return true
         // Viele Sender lassen den Liedtitel stehen, während schon moderiert oder Werbung gespielt wird.
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
