@@ -608,6 +608,7 @@ class PlaybackService : MediaLibraryService() {
                     val t0 = m.title
                     if (!t0.isNullOrBlank()) lastTitle = id to t0
                     else lastTitle?.takeIf { it.first == id }?.let { m = m.buildUpon().setTitle(it.second).build() }
+                    heldTitle?.takeIf { id == "st:${NowSong.stationId}" && it == NowSong.title && midSong(System.currentTimeMillis()) }?.let { m = m.buildUpon().setTitle(it).build() }
                 }
                 val t = m.title?.toString() ?: return m
                 val c = Text.clean(t)
@@ -726,11 +727,24 @@ class PlaybackService : MediaLibraryService() {
             NowSong.musicSinceTune = true   // auch bei gleichem Titel nach Neu-Verbinden: ab jetzt hören wir Wechsel selbst
             NowSong.localAt = now
             LiveIndex.titleFromStream(stationId, clean, if (NowSong.startLocal) NowSong.startMs else 0L)
+        } else if (NowSong.title != null && stationId == NowSong.stationId && !Ads.isAd(clean) && midSong(now)) {
+            // Sender schiebt mitten im Lied Slogan/Sendername/leeren Titel ein: Lied läuft weiter, Titel und Balken bleiben
+            heldTitle = NowSong.title
         } else if (NowSong.title != null) {
             // Lied vorbei: jetzt Moderation, Jingle oder Werbung
             NowSong.title = null; NowSong.startMs = 0L; NowSong.durMs = 0L; NowSong.localAt = now; NowSong.startLocal = false
+            heldTitle = null
         }
+        if (music) heldTitle = null
         if (hitMix.isActive) scope.launch { hitMix.onStreamTitle(stationId, clean, music) }
+    }
+
+    /** Liedtitel, der trotz eingeschobenem Slogan weiter angezeigt wird (null = keiner). */
+    @Volatile private var heldTitle: String? = null
+    /** Läuft das aktuelle Lied laut Länge/Anfang noch sicher? Ohne Länge: höchstens 2 Min. nach dem Titel. */
+    private fun midSong(now: Long): Boolean {
+        val start = if (NowSong.startMs > 0L) NowSong.startMs else NowSong.titleAt
+        return if (NowSong.durMs > 0L) now - start < NowSong.durMs - 15_000L else now - NowSong.titleAt < 120_000L
     }
 
     /** Selbst gehörter Liedwechsel: nach dem nächsten Server-Abgleich vergleichen, wann der Server ihn gesehen hat. */
