@@ -522,7 +522,7 @@ class HitMix(
             // (früher nach 1 Min. – das schnitt das nächste Lied an); umgeschaltet wird bei Pause, Moderation oder Werbung.
             val overrun = NowSong.stationId == currentStationId && NowSong.overrun() &&
                 NowSong.title?.let { sameSong(Scanner.normalize(it), switchedTitle) } == true &&
-                (!musicGoesOn() || SoundSense.quietWithin(3_500))
+                (!musicGoesOn() || (SoundSense.quietWithin(3_500) && !stationFits()))
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
@@ -584,9 +584,12 @@ class HitMix(
             // oft schon das nächste Lied angefangen: dann nicht mitten hinein schneiden (früher nach 20 s),
             // sondern bei der nächsten Pause/Moderation wechseln (macht die Schleife über "overrun").
             var waited = 0L
-            // Kurze Pause am Pegel gehört: das war der Liedwechsel, jetzt umschalten
-            while (musicGoesOn() && !SoundSense.quietWithin(1_500) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
-            if (musicGoesOn() && !SoundSense.quietWithin(2_000)) return@launch
+            // Kurze Pause am Pegel gehört: das war der Liedwechsel. Passt der Sender zum Mix (Weihnachts-/Genre-Sender,
+            // Lieblingssender), einfach dranbleiben, wenn gleich das nächste Lied kommt – gewechselt wird erst bei
+            // Moderation/Werbung. Sonst genau an der Pause umschalten.
+            val fits = stationFits()
+            while (musicGoesOn() && (fits || !SoundSense.quietWithin(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            if (musicGoesOn() && (fits || !SoundSense.quietWithin(2_000))) return@launch
             if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow()
         }
     }
@@ -686,6 +689,11 @@ class HitMix(
         if (almostOver(cur, System.currentTimeMillis())) return null
         return c
     }
+
+    /** Läuft der Mix gerade auf einem Sender, der als Ganzes passt (Genre-/Themen-Sender, Lieblingssender bei offenen Mixen)? */
+    private fun stationFits(): Boolean = currentStationId?.let { id ->
+        id in genreIds || (!focused && Favorites.isFav(context, "st:$id"))
+    } == true
 
     /** Passt dieses Lied zum Mix? (Liste, Genre-Sender, Thema oder bekannter Hit bei offenen Mixen) */
     private fun fitsTitle(norm: String, stationId: String): Boolean =
