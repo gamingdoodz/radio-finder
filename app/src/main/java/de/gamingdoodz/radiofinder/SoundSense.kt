@@ -86,6 +86,19 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
         talk >= recent.size * 0.6 && music <= recent.size / 5
     }
 
+    /**
+     * Überwiegend Musik in den letzten ms (mindestens die Hälfte Musik, kaum Sprache)? Gesang, leise Stellen oder ein
+     * Übergang werden kurz als "unklar" erkannt – musicFor() allein hielte ein laufendes Lied dann schon für vorbei.
+     */
+    fun mostlyMusic(ms: Long): Boolean = synchronized(history) {
+        val since = System.currentTimeMillis() - ms
+        val recent = history.filter { it.first >= since }
+        if (recent.size < (ms / EVERY_MS * 0.6).toInt().coerceAtLeast(2)) return false
+        val music = recent.count { it.second == State.MUSIC }
+        val talk = recent.count { it.second == State.TALK }
+        music >= recent.size * 0.5 && talk <= recent.size / 5
+    }
+
     /** Läuft seit mindestens ms ununterbrochen Musik? */
     fun musicFor(ms: Long) = state == State.MUSIC && System.currentTimeMillis() - streakSince >= ms
 

@@ -517,10 +517,12 @@ class HitMix(
             // Kaputter Sender: weiter. Ohne Netz (Funkloch) nicht – der Player verbindet von selbst neu, sobald Netz da ist
             val broken = p.playerError != null && Net.online(context)
             // Länge bekannt und überschritten, Titel aber unverändert: Lied ist vorbei (Moderator redet o. Ä.)
-            // Klang-Erkennung hört noch Musik: Lied ist länger als gedacht (andere Fassung), nicht abwürgen (höchstens 1 Min.)
+            // Klang-Erkennung hört noch Musik: Lied ist länger als gedacht (andere Fassung, Anfang vom Server ungenau)
+            // oder der Sender hat das nächste Lied ohne neuen Titel angefangen. Mitten in Musik nie abwürgen
+            // (früher nach 1 Min. – das schnitt das nächste Lied an); umgeschaltet wird bei Pause, Moderation oder Werbung.
             val overrun = NowSong.stationId == currentStationId && NowSong.overrun() &&
                 NowSong.title?.let { sameSong(Scanner.normalize(it), switchedTitle) } == true &&
-                (!stillMusic() || NowSong.elapsed() > NowSong.durMs + 60_000L)
+                !musicGoesOn()
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
@@ -549,7 +551,7 @@ class HitMix(
             val stillHit = (switchedTitle == null || sameSong(now.normalized, switchedTitle)) && LiveIndex.isMusic(now.title)
             val tooLong = NowSong.durMs == 0L && System.currentTimeMillis() - songStartedAt > 9 * 60_000L
             // Server-Stand ist bis zu ~1,5 Min. alt: hört die Klang-Erkennung noch Musik, nicht umschalten
-            if ((!stillHit || tooLong) && !stillMusic()) {
+            if ((!stillHit || tooLong) && !musicGoesOn()) {
                 if (LiveIndex.isMusic(now.title) && fitsTitle(now.normalized, now.station.id) && now.normalized !in played) {
                     switchedTitle = now.normalized; songStartedAt = startOf(now)
                     addPlayed(now.normalized)
@@ -577,10 +579,13 @@ class HitMix(
             if (next != null) { candidate = System.currentTimeMillis() to next; warmUp(next.now.station.url) }
             // Anfang nur vom Server (± ein paar Sekunden): lieber etwas später, damit das Lied nicht abgeschnitten wird
             delay((left - if (NowSong.startLocal) 1_200L else -3_000L).coerceAtLeast(0L))
-            // Liedlänge stimmt nicht immer (Radio-Fassung, Titel kam früher): solange noch Musik zu hören ist, warten
-            // (höchstens 20 s), dann umschalten, sobald die Musik aufhört
+            // Liedlänge stimmt nicht immer (Radio-Fassung, Titel kam früher, Anfang vom Server ± 20 s): solange noch
+            // Musik zu hören ist, warten und erst umschalten, wenn sie aufhört. Läuft die Musik weiter, hat der Sender
+            // oft schon das nächste Lied angefangen: dann nicht mitten hinein schneiden (früher nach 20 s),
+            // sondern bei der nächsten Pause/Moderation wechseln (macht die Schleife über "overrun").
             var waited = 0L
-            while (stillMusic() && waited < 20_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            while (musicGoesOn() && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            if (musicGoesOn()) return@launch
             if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow()
         }
     }
@@ -611,6 +616,9 @@ class HitMix(
 
     /** Hört die Klang-Erkennung gerade sicher Musik? (nur wenn sie läuft) */
     private fun stillMusic() = SoundSense.active && SoundSense.musicFor(3_000)
+
+    /** Läuft hörbar weiter Musik (auch über kurze Wackler bei Gesang/leisen Stellen hinweg)? Dann ist kein Liedende. */
+    private fun musicGoesOn() = SoundSense.active && (SoundSense.musicFor(3_000) || SoundSense.mostlyMusic(8_000))
 
     /** Dasselbe Lied, nur anders geschrieben ("(Radio Edit)", feat., Reihenfolge)? Dann kein neues Lied. */
     private fun sameSong(a: String, b: String?): Boolean = MixLogic.sameSong(a, b)

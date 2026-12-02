@@ -107,9 +107,11 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
   Behoben (b6c13c2 + Leistungs-Schätzung: nur bei Stau zählt die Messung, sonst langsam mehr zutrauen; `/health` → `leistung_s`).
   Wartet auf den nächsten Neustart durch das Spiel. Danach `/health` → `anfang_bekannt` (Ziel: mehrere Hundert), `kern`, `abfragen_s`.
 - Noch keine 12 Tester für den geschlossenen Test. Ideen: `docs/TESTER.md` (Google-Gruppe als Testerliste, Link per WhatsApp, Tester-Tausch).
+- Kevin am Handy prüfen: Weihnachts-Mix, schaltet er noch mitten im Lied? Ideen für lokale Erkennung: `docs/LOKAL-ERKENNUNG.md` (nächster Schritt: Pausen-Erkennung über Lautstärke).
 
 ## Verlauf
 
+- 2.12.: Hit-Mix schneidet nicht mehr mitten ins nächste Lied: Lief nach dem errechneten Liedende (Länge/Server-Anfang ungenau, Sender ohne neuen Titel) hörbar weiter Musik, wurde nach 20 s bzw. 1 Min. trotzdem umgeschaltet. Jetzt wird nur bei Pause/Moderation/Werbung gewechselt (`musicGoesOn`, `SoundSense.mostlyMusic`). Vorschlag „Erkennung lokal auf dem Handy“: `docs/LOKAL-ERKENNUNG.md`.
 - 24.11.: Android Auto abgesichert, Hit-Mix wartet richtig, Stopp bleibt Stopp (1.0.126).
 - 24.11.: Weiterspielen nach dem letzten Lied, Tippen beim Start, Wächter, Wecker, Suche ohne Ruckeln (1.0.128).
 - 26.11.: Server richtet sich nach Valdrakor, Senderzahl nach Vorgabe, Serverabsprache (budget.hitradar.level, Meldung in dienste/hitradar.json), Prüfregel Geheimnisse, Neuladen der Senderliste nicht mehr alle 30 Minuten.
