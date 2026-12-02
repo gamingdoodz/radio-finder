@@ -111,7 +111,7 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 
 ## Verlauf
 
-- 2.12.: Hit-Mix wählt keine Lieder mit wenig Rest mehr (Unsicherheit des Server-Anfangs wird abgezogen; Länge unbekannt: nach 2 statt 3,5 Min. tabu; unter 2,5 Min. Rest weit nach hinten). Liedwechsel zusätzlich am Pegel-Einbruch erkannt (`SoundSense.quietWithin`, `MixLogic.isGap`). Wiedergabeliste: Kevin fragen, was genau falsch aussieht.
+- 2.12.: Hit-Mix wählt keine Lieder mit wenig Rest mehr (Unsicherheit des Server-Anfangs wird abgezogen; Länge unbekannt: nach 2 statt 3,5 Min. tabu; unter 2,5 Min. Rest weit nach hinten). Liedwechsel zusätzlich am Pegel-Einbruch erkannt (`SoundSense.quietWithin`, `MixLogic.isGap`). Wiedergabeliste (Android Auto zeigte nur 1 Eintrag, weil nur frisch angefangene Hits rein durften): wird jetzt mit weiteren passenden Sendern auf 5 aufgefüllt. Die normale App hat keine eigene Wiedergabeliste (nur Benachrichtigung/Auto).
 - 2.12.: Hit-Mix schneidet nicht mehr mitten ins nächste Lied: Lief nach dem errechneten Liedende (Länge/Server-Anfang ungenau, Sender ohne neuen Titel) hörbar weiter Musik, wurde nach 20 s bzw. 1 Min. trotzdem umgeschaltet. Jetzt wird nur bei Pause/Moderation/Werbung gewechselt (`musicGoesOn`, `SoundSense.mostlyMusic`). Vorschlag „Erkennung lokal auf dem Handy“: `docs/LOKAL-ERKENNUNG.md`.
 - 24.11.: Android Auto abgesichert, Hit-Mix wartet richtig, Stopp bleibt Stopp (1.0.126).
 - 24.11.: Weiterspielen nach dem letzten Lied, Tippen beim Start, Wächter, Wecker, Suche ohne Ruckeln (1.0.128).

@@ -785,7 +785,8 @@ class HitMix(
         ranked(allowRepeats, anyMusic, 1).firstOrNull()
 
     /** Die besten Kandidaten der Reihe nach (für "Als Nächstes" in der Wiedergabeliste). */
-    private fun ranked(allowRepeats: Boolean = false, anyMusic: Boolean = false, limit: Int = 6, onlyPrimary: Boolean = false): List<Choice> {
+    private fun ranked(allowRepeats: Boolean = false, anyMusic: Boolean = false, limit: Int = 6, onlyPrimary: Boolean = false,
+                       relaxed: Boolean = false): List<Choice> {
         val t = System.currentTimeMillis()
         // Jedes Mal neu: Server kann während des Mix weg- oder wiederkommen
         onlyListed = favOnly || !Radar.ok
@@ -794,8 +795,8 @@ class HitMix(
         val noSongs = Dislikes.songs(context); val noArtists = Dislikes.artists(context)
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
-                LiveIndex.isMusic(it.title) && !almostOver(it, t) &&
-                (anyMusic || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
+                LiveIndex.isMusic(it.title) && (relaxed || !almostOver(it, t)) &&
+                (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
         }
         fun ok(key: String, norm: String = key) = (allowRepeats || (key !in played && norm !in played)) && key != currentSongKey
@@ -868,7 +869,15 @@ class HitMix(
 
     private suspend fun refreshQueueNow() {
         val g = gen
-        val next = withContext(Dispatchers.Default) { ranked(limit = 5) }
+        // Zuerst die echten nächsten Hits (frisch angefangen). Das sind oft nur 1–2 (besonders bei Themen-Mixen wie
+        // Weihnachten), dann zeigte Android Auto nur einen Eintrag: mit weiteren passenden Sendern auffüllen,
+        // auf denen gerade Musik läuft (Anfang unbekannt oder schon weiter) – antippen geht trotzdem.
+        val next = withContext(Dispatchers.Default) {
+            val best = ranked(limit = 5)
+            if (best.size >= 5) best
+            else (best + ranked(allowRepeats = true, limit = 10, relaxed = true))
+                .distinctBy { it.now.station.id }.distinctBy { MixLogic.stationBaseName(it.now.station.name) }.take(5)
+        }
         // Inzwischen gestoppt oder anderer Mix: nichts mehr einreihen
         if (g != gen || job?.isActive != true) return
         val p = player() ?: return
