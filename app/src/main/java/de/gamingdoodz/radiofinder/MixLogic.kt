@@ -264,6 +264,28 @@ object MixLogic {
     fun unknownStartAlmostOver(seenForMs: Long, durMs: Long): Boolean =
         if (durMs > 0) seenForMs > durMs - 60_000L else seenForMs > 180_000L
 
+    /**
+     * Lied mit (ungefähr) bekanntem Anfang fast vorbei? Unsicherheit des Anfangs (accMs, vom Server) wird abgezogen:
+     * lieber ein Lied auslassen, als bei einem mit nur noch 30 s Rest zu landen.
+     * Länge unbekannt: ein Radio-Lied dauert meist 3–3,5 Min. – nach 2 Min. ist es zu spät (früher 3,5 Min.,
+     * da kamen Lieder mit unter 1 Min. Rest).
+     */
+    fun almostOver(ageMs: Long, durMs: Long, accMs: Long = 0L): Boolean {
+        val age = ageMs + accMs.coerceIn(0L, 30_000L)
+        return if (durMs > 0) durMs - age < 90_000L else age > 120_000L
+    }
+
+    /** Wie viel vom Lied ist noch übrig (ms)? null = Länge unbekannt. */
+    fun leftMs(ageMs: Long, durMs: Long): Long? = if (durMs > 0) durMs - ageMs else null
+
+    /** Pegel (dBFS) aus Quadratsumme und Anzahl. */
+    fun levelDb(sumSq: Double, n: Int): Float =
+        if (n <= 0 || sumSq <= 0.0) -90f else (10.0 * kotlin.math.log10(sumSq / n)).toFloat()
+
+    /** Kurze Pause zwischen Liedern: sehr leise und deutlich leiser als die gewohnte Musik dieses Senders. */
+    fun isGap(db: Float, musicDb: Float): Boolean =
+        db < -42f && (musicDb.isNaN() || db < musicDb - 22f)
+
     // ---------------- Gleiche Lautstärke zwischen Sendern ----------------
 
     /** Zielpegel für Musik (dBFS, gemessen als RMS). */

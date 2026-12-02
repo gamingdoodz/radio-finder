@@ -68,7 +68,7 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
         private set
 
     /** Neuer Sender: altes Ergebnis vergessen. */
-    fun reset() { state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() } }
+    fun reset() { quietAt = 0L; state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() } }
 
     /** Die letzten Ergebnisse (Zeit, Ergebnis), für "überwiegend Sprache" auch über kurze Wackler hinweg. */
     private val history = ArrayDeque<Pair<Long, State>>()
@@ -102,6 +102,36 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
     /** Läuft seit mindestens ms ununterbrochen Musik? */
     fun musicFor(ms: Long) = state == State.MUSIC && System.currentTimeMillis() - streakSince >= ms
 
+    // ---------- Pause zwischen zwei Liedern am Pegel erkennen (läuft bei jedem Tonstück mit, sehr billig) ----------
+    // YAMNet schaut nur alle 2 s auf knapp 1 s Ton und verpasst die kurze Lücke zwischen zwei Liedern oft.
+    // Darum zusätzlich der Pegel in 1/8-s-Stücken: fällt er deutlich unter die gewohnte Musik-Lautstärke, war das eine Pause.
+    @Volatile private var quietAt = 0L
+    private var lvlSum = 0.0
+    private var lvlN = 0
+    private var lvlFrames = 0
+
+    /** Gab es in den letzten ms eine kurze Pause (Liedwechsel)? */
+    fun quietWithin(ms: Long) = quietAt > 0 && System.currentTimeMillis() - quietAt <= ms
+
+    private fun scanLevel(buffer: ByteBuffer) {
+        val b = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val frameBytes = 2 * channels
+        val block = (srcRate / 8).coerceAtLeast(1)
+        var pos = b.position()
+        val end = b.limit()
+        while (pos + frameBytes <= end) {
+            // Jedes 8. Bild reicht für den Pegel
+            if (lvlFrames % 8 == 0) { val v = b.getShort(pos) / 32768.0; lvlSum += v * v; lvlN++ }
+            lvlFrames++
+            pos += frameBytes
+            if (lvlFrames >= block) {
+                val db = MixLogic.levelDb(lvlSum, lvlN)
+                if (MixLogic.isGap(db, musicDb)) quietAt = System.currentTimeMillis()
+                lvlSum = 0.0; lvlN = 0; lvlFrames = 0
+            }
+        }
+    }
+
     /** Läuft seit mindestens ms ununterbrochen Sprache (ohne Musik)? */
     fun talkFor(ms: Long) = state == State.TALK && System.currentTimeMillis() - streakSince >= ms
 
@@ -115,7 +145,9 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
 
     /** Wird vom Player-Thread mit den Tondaten aufgerufen: muss schnell sein, liest nur. */
     override fun handleBuffer(buffer: ByteBuffer) {
-        if (!active || failed || !pcm16 || srcRate <= 0 || busy) return
+        if (!active || failed || !pcm16 || srcRate <= 0) return
+        scanLevel(buffer)
+        if (busy) return
         if (fill == 0 && System.currentTimeMillis() - lastRun < EVERY_MS) return
         val b = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         val frameBytes = 2 * channels
