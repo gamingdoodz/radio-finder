@@ -290,9 +290,9 @@ class MixLogicTest {
     }
 
     @Test fun almostOverRestzeit() {
-        // 3:30 lang, seit 1:30 dran: 2 Min. Rest -> ok; mit 40 s Unsicherheit nur noch 80 s -> zu spät
+        // 3:30 lang, seit 1:30 dran: 2 Min. Rest -> ok; seit 1:40 mit 30 s Unsicherheit nur noch 80 s -> zu spät
         assertFalse(MixLogic.almostOver(90_000L, 210_000L))
-        assertTrue(MixLogic.almostOver(90_000L, 210_000L, 40_000L))
+        assertTrue(MixLogic.almostOver(100_000L, 210_000L, 30_000L))
         // Länge unbekannt: nach 2 Min. nicht mehr hinschalten (früher erst nach 3,5 Min.)
         assertFalse(MixLogic.almostOver(60_000L, 0L))
         assertTrue(MixLogic.almostOver(150_000L, 0L))
