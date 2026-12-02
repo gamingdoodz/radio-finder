@@ -522,7 +522,7 @@ class HitMix(
             // (früher nach 1 Min. – das schnitt das nächste Lied an); umgeschaltet wird bei Pause, Moderation oder Werbung.
             val overrun = NowSong.stationId == currentStationId && NowSong.overrun() &&
                 NowSong.title?.let { sameSong(Scanner.normalize(it), switchedTitle) } == true &&
-                !musicGoesOn()
+                (!musicGoesOn() || SoundSense.quietWithin(3_500))
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
@@ -584,8 +584,9 @@ class HitMix(
             // oft schon das nächste Lied angefangen: dann nicht mitten hinein schneiden (früher nach 20 s),
             // sondern bei der nächsten Pause/Moderation wechseln (macht die Schleife über "overrun").
             var waited = 0L
-            while (musicGoesOn() && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
-            if (musicGoesOn()) return@launch
+            // Kurze Pause am Pegel gehört: das war der Liedwechsel, jetzt umschalten
+            while (musicGoesOn() && !SoundSense.quietWithin(1_500) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            if (musicGoesOn() && !SoundSense.quietWithin(2_000)) return@launch
             if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow()
         }
     }
@@ -629,16 +630,16 @@ class HitMix(
         return if (LiveIndex.sinceKnown(n, t)) n.since else t - LiveIndex.minRunning(n, t)
     }
 
-    /** Lied ist fast vorbei (weniger als 1,5 Min. übrig): gar nicht erst hinschalten. */
+    /** Lied ist fast vorbei (weniger als 1,5 Min. übrig, Länge unbekannt: älter als 2 Min.): gar nicht erst hinschalten. */
     private fun almostOver(n: LiveIndex.Now, t: Long): Boolean {
         // Anfang unbekannt: wir wissen nur, seit wann wir das Lied dort sehen (ein Lied, das wir schon 4 Min. sehen, ist fast vorbei)
         if (!LiveIndex.sinceKnown(n, t)) {
             val seenFor = t - (n.since + LiveIndex.UNKNOWN_AGE)
             return MixLogic.unknownStartAlmostOver(seenFor, Covers.byKey(n.normalized)?.durMs ?: 0L)
         }
-        val age = t - n.since
         val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
-        return if (dur > 0) dur - age < 90_000L else age > 210_000L
+        val acc = Radar.serverAcc(n.station.id).let { if (it >= 0) it * 1000L else 10_000L }
+        return MixLogic.almostOver(t - n.since, dur, acc)
     }
 
     /**
@@ -842,9 +843,12 @@ class HitMix(
                 val knownArtist = if (byArtist(n)) 90_000L else 0L
                 // Frisch angefangen zählt; fast vorbei (über 3 Min.) und Sender mit Vorab-Werbung rutschen nach hinten
                 val age = t - n.since
+                // Wenig Rest (unter 2,5 Min.): deutlich nach hinten, damit nicht nach einer Minute schon wieder gesprungen wird
+                val left = MixLogic.leftMs(age, Covers.byKey(n.normalized)?.durMs ?: 0L)
+                val short = if (left != null && left < 150_000L) 240_000L else 0L
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
-                Triple(n, key, age + slow + (if (age > 180_000L) 300_000L else 0L) +
+                Triple(n, key, age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }

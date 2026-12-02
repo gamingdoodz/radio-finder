@@ -288,4 +288,23 @@ class MixLogicTest {
         assertEquals(5L, MixLogic.median(listOf(9L, 1L, 5L)))
         assertEquals(4L, MixLogic.median(listOf(2L, 6L, 3L, 5L)))
     }
+
+    @Test fun almostOverRestzeit() {
+        // 3:30 lang, seit 1:30 dran: 2 Min. Rest -> ok; mit 40 s Unsicherheit nur noch 80 s -> zu spät
+        assertFalse(MixLogic.almostOver(90_000L, 210_000L))
+        assertTrue(MixLogic.almostOver(90_000L, 210_000L, 40_000L))
+        // Länge unbekannt: nach 2 Min. nicht mehr hinschalten (früher erst nach 3,5 Min.)
+        assertFalse(MixLogic.almostOver(60_000L, 0L))
+        assertTrue(MixLogic.almostOver(150_000L, 0L))
+        assertNull(MixLogic.leftMs(10_000L, 0L))
+        assertEquals(50_000L, MixLogic.leftMs(150_000L, 200_000L))
+    }
+
+    @Test fun pauseAmPegel() {
+        assertTrue(MixLogic.isGap(-60f, -16f))
+        assertFalse(MixLogic.isGap(-30f, -16f))       // leise Stelle im Lied
+        assertFalse(MixLogic.isGap(-45f, -30f))       // leiser Sender: nicht deutlich leiser als sonst
+        assertEquals(-90f, MixLogic.levelDb(0.0, 10), 0.01f)
+        assertEquals(-20f, MixLogic.levelDb(0.01 * 4, 4), 0.01f)
+    }
 }
