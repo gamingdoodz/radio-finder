@@ -510,6 +510,8 @@ class HitMix(
         if (!done && g == gen && at == switchedAt) waitingForNext = true
     }
 
+    @Volatile private var mutedSince = 0L
+
     private suspend fun loop(myGen: Int) {
         var tick = 0
         while (currentCoroutineContext().isActive && gen == myGen) {
@@ -535,6 +537,11 @@ class HitMix(
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
                 switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L); continue
             }
+            // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
+            if (muted()) {
+                if (mutedSince == 0L) mutedSince = System.currentTimeMillis()
+                if (System.currentTimeMillis() - mutedSince > 5_500L) { mutedSince = 0L; switchNow(force = true); continue }
+            } else mutedSince = 0L
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
             if (waitingForNext && tick % 3 == 0) { switchNow(); continue }

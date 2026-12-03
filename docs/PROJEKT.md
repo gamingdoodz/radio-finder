@@ -179,3 +179,4 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - 3.12.: Kurze Vorab-Werbung (ab 4 s, wenn vorher Nicht-Musik-Titel kam) wird jetzt gelernt (bisher erst >10 s); Mix meidet solche Sender beim Start (Ads.likely/noAds). Nicht hochgeladen.
 - 3.12.: Fünfter Upload heute mit Kevins Freigabe (Commit fb2d7a8, kurze Werbung lernen). Nur Play-Test, nicht öffentlich.
 - 3.12.: 4-s-Werbelernen zurückgenommen: Fehlalarm („Werbung · stumm“ bei laufendem Lied), weil Sendernamen-Titel am Anfang als Nicht-Musik zählen und das Lied nach dem Einschalten mitten im Lied kam. Wieder wie vorher (>10 s). Offen: gelernte Fehl-Werbung auf Kevins Handy bleibt gespeichert (Sender lernen neu bei kurzem Start <6 s).
+- 3.12.: Hit-Mix: ist der Player länger als ~6 s wegen Werbung/Ansage stumm (auch bekannte Vorab-Werbung), springt der Mix sofort zu einem anderen passenden Lied (HitMix.loop, mutedSince). Nicht hochgeladen; Uploads gesammelt nach Kevins Ja.
