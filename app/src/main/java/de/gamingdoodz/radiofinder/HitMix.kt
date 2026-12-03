@@ -819,7 +819,7 @@ class HitMix(
 
     /** Die besten Kandidaten der Reihe nach (für "Als Nächstes" in der Wiedergabeliste). */
     private fun ranked(allowRepeats: Boolean = false, anyMusic: Boolean = false, limit: Int = 6, onlyPrimary: Boolean = false,
-                       relaxed: Boolean = false): List<Choice> {
+                       relaxed: Boolean = false, merge: Boolean = false): List<Choice> {
         val t = System.currentTimeMillis()
         // Jedes Mal neu: Server kann während des Mix weg- oder wiederkommen
         onlyListed = favOnly || !Radar.ok
@@ -865,7 +865,10 @@ class HitMix(
         val tiers = listOf(fromPrimary, fromList, fromGenre, fromArtist, fromAny)
         // Beim Casten nur Sender mit https (andere lassen sich nicht casten, Weiterleiten über den Server gibt es nicht)
         fun castable(l: List<Pair<LiveIndex.Now, String>>) = if (Cast.active) l.filter { (n, _) -> Cast.isHttps(n.station.url) } else l
-        val list = (tiers.map { castable(noAds(it)) } + tiers.map { castable(it) }).firstOrNull { it.isNotEmpty() } ?: return emptyList()
+        val lists = tiers.map { castable(noAds(it)) } + tiers.map { castable(it) }
+        // Warteschlange: alle Stufen zusammen (sonst kommt nur die erste nicht leere, oft nur 1 Eintrag)
+        val list = (if (merge) lists.flatten().distinctBy { it.first.station.id }.takeIf { it.isNotEmpty() }
+            else lists.firstOrNull { it.isNotEmpty() }) ?: return emptyList()
         // Bewertung einmal je Eintrag ausrechnen (nicht bei jedem Vergleich der Sortierung neu)
         return list.map { (n, key) ->
                 // Bekannte Lieder deutlich bevorzugen: läuft auf vielen Sendern, oft gespielt heute, weit oben in der Liste
@@ -906,9 +909,9 @@ class HitMix(
         // Weihnachten), dann zeigte Android Auto nur einen Eintrag: mit weiteren passenden Sendern auffüllen,
         // auf denen gerade Musik läuft (Anfang unbekannt oder schon weiter) – antippen geht trotzdem.
         val next = withContext(Dispatchers.Default) {
-            val best = ranked(limit = QUEUE_SIZE)
+            val best = ranked(limit = QUEUE_SIZE, merge = true)
             if (best.size >= QUEUE_SIZE) best
-            else (best + ranked(allowRepeats = true, limit = QUEUE_SIZE * 2, relaxed = true))
+            else (best + ranked(allowRepeats = true, limit = QUEUE_SIZE * 2, relaxed = true, merge = true))
                 .distinctBy { it.now.station.id }.distinctBy { MixLogic.stationBaseName(it.now.station.name) }.take(QUEUE_SIZE)
         }
         // Inzwischen gestoppt oder anderer Mix: nichts mehr einreihen
