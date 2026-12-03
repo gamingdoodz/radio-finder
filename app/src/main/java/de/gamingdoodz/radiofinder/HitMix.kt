@@ -511,6 +511,7 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
+    private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
@@ -547,13 +548,19 @@ class HitMix(
                 switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L); continue
             }
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
-            if (muted()) {
+            // Nur, wenn der Sender wirklich spielt (nicht beim Verbinden/Puffern: sonst Endlosschleife) und nicht gleich nach einem Sprung
+            if (muted() && p.isPlaying && p.playbackState == Player.STATE_READY && System.currentTimeMillis() - switchedAt > 10_000L) {
                 if (mutedSince == 0L) mutedSince = System.currentTimeMillis()
                 if (System.currentTimeMillis() - mutedSince > 5_500L) {
                     // Gleich nach dem Umschalten stumm = dieser Sender hat Werbung/Ansage am Anfang: einige Stunden nicht mehr als Ziel
                     val sid = currentStationId
                     if (sid != null && System.currentTimeMillis() - switchedAt < 45_000L) { adBad[sid] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear() }
-                    mutedSince = 0L; switchNow(force = true); continue
+                    mutedSince = 0L
+                    // Sicherung gegen Schleifen: höchstens 3 solche Sprünge in 2 Minuten
+                    val nowT = System.currentTimeMillis()
+                    while (muteJumps.isNotEmpty() && nowT - muteJumps.first() > 120_000L) muteJumps.removeFirst()
+                    if (muteJumps.size < 3) { muteJumps.addLast(nowT); switchNow(force = true) }
+                    continue
                 }
             } else mutedSince = 0L
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
