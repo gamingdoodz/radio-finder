@@ -170,3 +170,4 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - 3.12.: Verlauf (letzte 5 Sender/Lieder) steht jetzt in der Wiedergabeliste vor dem laufenden Eintrag (App, Auto, Benachrichtigung); Antippen springt dorthin (HitMix.goBack). Bekannte Lieder werden schon über chartPlays/pop/rank bevorzugt. Ungetestet am Handy.
 - 3.12.: Wiedergabeliste zeigt bis zu 30 kommende passende Hits (live neu berechnet, antippbar), Verlauf nur noch 3. Server scannt schon bis MAX_STATIONS (+DE/AT/CH) weltweit; die App holt bei WLAN bis 400, mobil 220 Sender selbst, wenn der Server fehlt.
 - 3.12.: Casten: Verlauf und Zurück nehmen nur https-Sender (die 30er-Liste war schon gefiltert).
+- 3.12.: 1.0.209 mit Kevins Freigabe in internen + geschlossenen Test hochgeladen (Zurück-Fix, Wiedergabeliste 30, Verlauf, Casten https). Offen: Kevin prüft am Handy.
