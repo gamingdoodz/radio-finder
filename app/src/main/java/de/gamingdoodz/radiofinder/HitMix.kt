@@ -385,7 +385,7 @@ class HitMix(
             val cur = currentStation
             val others = stations.filter { st -> st.id in genreIds && st.id != currentStationId &&
                 (cur == null || MixLogic.stationBaseName(st.name) != MixLogic.stationBaseName(cur.name)) }.shuffled()
-            if (cur != null && others.isNotEmpty()) { history.addLast(cur); while (history.size > 20) history.removeFirst() }
+            if (cur != null && others.isNotEmpty()) { rememberPast(cur); history.addLast(cur); while (history.size > 20) history.removeFirst() }
             val alt = genreFallback(others)
             if (alt != null) {
                 prefs(context).edit().putBoolean("prev", history.isNotEmpty()).apply()
@@ -708,8 +708,16 @@ class HitMix(
     private val history = ArrayDeque<Station>()
 
     /** Zum vorherigen Sender zurück. Es ist Live-Radio: man hört, was dort jetzt läuft, nicht den alten Liedanfang. */
-    fun previous(): Boolean {
+    fun previous(): Boolean = goBack(null)
+
+    /** Zurück zum vorherigen Sender, oder (aus der Wiedergabeliste angetippt) direkt zu einem bestimmten. */
+    private fun goBack(targetId: String?): Boolean {
         if (job?.isActive != true) return false
+        if (targetId != null) {
+            val i = history.indexOfLast { it.id == targetId }
+            if (i < 0) return false
+            while (history.size > i + 1) history.removeLast()
+        }
         // Den Sender, der gerade läuft, und Sender mit Werbung/Ansage überspringen (sonst landet man immer wieder beim selben)
         var st: Station? = null
         var fallback: Station? = null
@@ -718,7 +726,7 @@ class HitMix(
             if (c.id == currentStationId) continue
             if (fallback == null) fallback = c
             val live = LiveIndex.get(c.id)
-            if (live == null || LiveIndex.isMusic(live.title)) st = c
+            if (targetId != null || live == null || LiveIndex.isMusic(live.title)) st = c
         }
         if (st == null) st = fallback ?: return false
         val now = LiveIndex.get(st.id)
@@ -734,6 +742,12 @@ class HitMix(
             .putBoolean("prev", history.isNotEmpty()).apply()
         switchTo(st.toEntry(song).toMediaItem())
         return true
+    }
+
+    private val pastTitles = HashMap<String, String>()
+    private fun rememberPast(st: Station) {
+        LiveIndex.get(st.id)?.title?.takeIf { LiveIndex.isMusic(it) }?.let { pastTitles[st.id] = it }
+        if (pastTitles.size > 60) pastTitles.clear()
     }
 
     fun hasPrevious() = job?.isActive == true && history.isNotEmpty()
@@ -785,7 +799,7 @@ class HitMix(
     private fun commit(c: Choice): MediaItem {
         val n = c.now
         // Für "Zurück": vorherigen Sender merken
-        currentStation?.let { prev -> if (prev.id != n.station.id && history.lastOrNull()?.id != prev.id) { history.addLast(prev); while (history.size > 20) history.removeFirst() } }
+        currentStation?.let { prev -> if (prev.id != n.station.id && history.lastOrNull()?.id != prev.id) { rememberPast(prev); history.addLast(prev); while (history.size > 20) history.removeFirst() } }
         if (history.isNotEmpty()) prefs(context).edit().putBoolean("prev", true).apply()
         currentStation = n.station
         currentStationId = n.station.id
@@ -911,18 +925,26 @@ class HitMix(
         // Gleiche Vorschau wie schon in der Liste (gleiche Sender, Lieder, Bilder): nichts anfassen.
         // Sonst bauen Android Auto, Benachrichtigung und Widget alle 20 s alles neu auf.
         fun sig(m: MediaItem) = listOf(m.mediaId, m.mediaMetadata.extras?.getString("hm_title"), m.mediaMetadata.artworkUri?.toString(), m.mediaMetadata.title?.toString())
-        if (idx == 0 && items.isNotEmpty() && p.mediaItemCount == items.size + 1 &&
-            items.indices.all { sig(items[it]) == sig(p.getMediaItemAt(it + 1)) }) return
+        // Verlauf: die letzten Sender/Lieder vor dem laufenden (wie bei einem Player: zurück und antippen)
+        val past = history.toList().takeLast(5).map { st ->
+            val m = Covers.dress(st.toEntry(pastTitles[st.id])).toMediaItem()
+            m.buildUpon().setMediaId("past:" + st.id).build()
+        }
+        if (idx == past.size && items.isNotEmpty() && p.mediaItemCount == past.size + items.size + 1 &&
+            past.indices.all { sig(past[it]) == sig(p.getMediaItemAt(it)) } &&
+            items.indices.all { sig(items[it]) == sig(p.getMediaItemAt(past.size + 1 + it)) }) return
         if (p.mediaItemCount > idx + 1) p.removeMediaItems(idx + 1, p.mediaItemCount)
         if (idx > 0) p.removeMediaItems(0, idx)
         // In der Liste mit Liedtitel und Sender anzeigen
         if (items.isNotEmpty()) p.addMediaItems(items)
+        if (past.isNotEmpty()) p.addMediaItems(0, past)
     }
 
     private var queued: Map<String, Choice> = emptyMap()
 
     /** Nutzer hat in der Wiedergabeliste getippt oder "Weiter" im Auto gedrückt: das ist jetzt der laufende Hit. */
     fun onJump(mediaId: String) {
+        if (mediaId.startsWith("past:")) { goBack(mediaId.removePrefix("past:")); return }
         val c = queued[mediaId] ?: return
         if (c.now.station.id == currentStationId) return
         commit(c)
