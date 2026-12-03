@@ -710,7 +710,17 @@ class HitMix(
     /** Zum vorherigen Sender zurück. Es ist Live-Radio: man hört, was dort jetzt läuft, nicht den alten Liedanfang. */
     fun previous(): Boolean {
         if (job?.isActive != true) return false
-        val st = history.removeLastOrNull() ?: return false
+        // Den Sender, der gerade läuft, und Sender mit Werbung/Ansage überspringen (sonst landet man immer wieder beim selben)
+        var st: Station? = null
+        var fallback: Station? = null
+        while (st == null) {
+            val c = history.removeLastOrNull() ?: break
+            if (c.id == currentStationId) continue
+            if (fallback == null) fallback = c
+            val live = LiveIndex.get(c.id)
+            if (live == null || LiveIndex.isMusic(live.title)) st = c
+        }
+        if (st == null) st = fallback ?: return false
         val now = LiveIndex.get(st.id)
         currentStation = st
         currentStationId = st.id
@@ -775,7 +785,7 @@ class HitMix(
     private fun commit(c: Choice): MediaItem {
         val n = c.now
         // Für "Zurück": vorherigen Sender merken
-        currentStation?.let { prev -> if (prev.id != n.station.id) { history.addLast(prev); while (history.size > 20) history.removeFirst() } }
+        currentStation?.let { prev -> if (prev.id != n.station.id && history.lastOrNull()?.id != prev.id) { history.addLast(prev); while (history.size > 20) history.removeFirst() } }
         if (history.isNotEmpty()) prefs(context).edit().putBoolean("prev", true).apply()
         currentStation = n.station
         currentStationId = n.station.id
