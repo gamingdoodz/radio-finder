@@ -724,6 +724,7 @@ class HitMix(
         while (st == null) {
             val c = history.removeLastOrNull() ?: break
             if (c.id == currentStationId) continue
+            if (Cast.active && !Cast.isHttps(c.url)) continue
             if (fallback == null) fallback = c
             val live = LiveIndex.get(c.id)
             if (targetId != null || live == null || LiveIndex.isMusic(live.title)) st = c
@@ -926,7 +927,7 @@ class HitMix(
         // Sonst bauen Android Auto, Benachrichtigung und Widget alle 20 s alles neu auf.
         fun sig(m: MediaItem) = listOf(m.mediaId, m.mediaMetadata.extras?.getString("hm_title"), m.mediaMetadata.artworkUri?.toString(), m.mediaMetadata.title?.toString())
         // Verlauf: die letzten Sender/Lieder vor dem laufenden (wie bei einem Player: zurück und antippen)
-        val past = history.toList().takeLast(3).map { st ->
+        val past = history.toList().filter { !Cast.active || Cast.isHttps(it.url) }.takeLast(3).map { st ->
             val m = Covers.dress(st.toEntry(pastTitles[st.id])).toMediaItem()
             m.buildUpon().setMediaId("past:" + st.id).build()
         }
