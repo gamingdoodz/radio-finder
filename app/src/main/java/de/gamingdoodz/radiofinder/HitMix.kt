@@ -511,9 +511,9 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
-    /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 3 Stunden lang nur im Notfall wählen. */
+    /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 10 Minuten lang nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun adBad(id: String) = adBad[id]?.let { System.currentTimeMillis() - it < 3 * 3_600_000L } == true
+    private fun adBad(id: String) = adBad[id]?.let { System.currentTimeMillis() - it < 10 * 60_000L } == true
 
     private suspend fun loop(myGen: Int) {
         var tick = 0
