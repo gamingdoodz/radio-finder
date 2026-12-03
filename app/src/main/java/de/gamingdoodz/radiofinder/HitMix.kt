@@ -905,10 +905,10 @@ class HitMix(
         // Weihnachten), dann zeigte Android Auto nur einen Eintrag: mit weiteren passenden Sendern auffüllen,
         // auf denen gerade Musik läuft (Anfang unbekannt oder schon weiter) – antippen geht trotzdem.
         val next = withContext(Dispatchers.Default) {
-            val best = ranked(limit = 5)
-            if (best.size >= 5) best
-            else (best + ranked(allowRepeats = true, limit = 10, relaxed = true))
-                .distinctBy { it.now.station.id }.distinctBy { MixLogic.stationBaseName(it.now.station.name) }.take(5)
+            val best = ranked(limit = QUEUE_SIZE)
+            if (best.size >= QUEUE_SIZE) best
+            else (best + ranked(allowRepeats = true, limit = QUEUE_SIZE * 2, relaxed = true))
+                .distinctBy { it.now.station.id }.distinctBy { MixLogic.stationBaseName(it.now.station.name) }.take(QUEUE_SIZE)
         }
         // Inzwischen gestoppt oder anderer Mix: nichts mehr einreihen
         if (g != gen || job?.isActive != true) return
@@ -926,7 +926,7 @@ class HitMix(
         // Sonst bauen Android Auto, Benachrichtigung und Widget alle 20 s alles neu auf.
         fun sig(m: MediaItem) = listOf(m.mediaId, m.mediaMetadata.extras?.getString("hm_title"), m.mediaMetadata.artworkUri?.toString(), m.mediaMetadata.title?.toString())
         // Verlauf: die letzten Sender/Lieder vor dem laufenden (wie bei einem Player: zurück und antippen)
-        val past = history.toList().takeLast(5).map { st ->
+        val past = history.toList().takeLast(3).map { st ->
             val m = Covers.dress(st.toEntry(pastTitles[st.id])).toMediaItem()
             m.buildUpon().setMediaId("past:" + st.id).build()
         }
@@ -939,6 +939,8 @@ class HitMix(
         if (items.isNotEmpty()) p.addMediaItems(items)
         if (past.isNotEmpty()) p.addMediaItems(0, past)
     }
+
+    private val QUEUE_SIZE = 30
 
     private var queued: Map<String, Choice> = emptyMap()
 
