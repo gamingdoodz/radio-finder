@@ -25,6 +25,8 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - Keine Geheimnisse ausgeben (Passwörter, Tokens, Schlüssel), auch nicht in Actions-Protokollen. Das Repo ist **öffentlich**.
 - Pro Tag höchstens so oft in den Play-Test hochladen wie nötig (Google hat ein Tageslimit).
 
+- **Sparsam (Kevin, 3.12.):** Threads kurz halten, nur nötige Dateien lesen, kein großer Umbau ohne Grund, keine langen Berichte, günstigeres Modell reicht. Neue Threads: erst diese Datei lesen, Rest nur bei Bedarf.
+
 ## Repo und Bauen
 
 - GitHub: `gamingdoodz/radio-finder` (öffentlich). Paket `de.gamingdoodz.hitradar`, Code-Namespace `de.gamingdoodz.radiofinder`.
@@ -164,3 +166,4 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - 1.12. früh: Liedzeit nachgemessen (Server warm, Fix für hängende Titel aktiv): Server-Anfang mit acc ≤ 5 bei 33 Liedern immer ca. 23 s zu spät (9 von 10 unter 30 s, Streuung nur wenige Sekunden). App gleicht das aus: `Latency.DEFAULT_MS = -20 s` (Server-Verzug minus Handy-Puffer), je Sender lernt sie den eigenen Wert (Messbereich jetzt -45..45 s, vorher fielen alle Werte unter -15 s weg). Server soll den Verzug NICHT selbst abziehen (sonst doppelt). Ungenauere Angaben (acc > 5): Median 27 s. Noch offen: Sendernamen wie „NDR1 Niedersachsen - Die Musik meines Lebens“ werden nicht als Programm erkannt.
 - 1.12. 5:30 (Berlin): 1.0.194 (Stand wie 1.0.193) in den internen + geschlossenen Play-Test hochgeladen (Kevin: „Dann lade hoch“).
 - 1.12.: Kevin testete 1.0.194 in Android Auto: Titel springen, Knöpfe teils beide „vor“ plus Extra-Pfeil, teils kein Balken. Behoben in 1.0.195 (feste Vor/Zurück-Befehle, letzter Titel gemerkt bei Bild-Tausch, Balken ab „mind.“). Außerdem: Titel/Balken bleiben, wenn der Sender mitten im Lied Slogan oder leeren Titel schickt (heldTitle); alle Mixe schalten nach dem Umschalten bei reiner Sprache stumm und springen nach ~6 s weiter. Als 1.0.198 um 6:45 (Berlin) in internen + geschlossenen Test hochgeladen (Kevin: „Ja“).
+- 3.12.: Hit-Mix „Zurück“ überspringt Sender mit Werbung/Ansage und den laufenden Sender, keine doppelten Einträge (Kevin: spielte immer dasselbe). Offen: Werbung in den ersten 25 s nach Weiter (Stream-Verzug, bewusst geduldet). Server-Idee: nur Änderungen senden, seltener abfragen bei Sendern ohne Hörer.
