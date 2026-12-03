@@ -231,7 +231,6 @@ class HitMix(
         artistWords = artistNames.map { Scanner.words(it) }.filter { it.isNotEmpty() }
         genreIds = genreStations.map { it.id }.toSet()
         strict = genre?.key == "xmas" || genre?.key == "kids"
-        kidsMix = genre?.key == "kids"
         focused = strict || MixLogic.focused(genreKey)
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
@@ -512,7 +511,6 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
-    @Volatile private var kidsMix = false
     private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -614,7 +612,7 @@ class HitMix(
             if (gen != myGen) return@launch
             if (next != null) { candidate = System.currentTimeMillis() to next; warmUp(next.now.station.url) }
             // Anfang nur vom Server (± ein paar Sekunden): lieber etwas später, damit das Lied nicht abgeschnitten wird
-            delay((left - if (NowSong.startLocal) 1_200L else -3_000L).coerceAtLeast(0L))
+            delay((left - if (NowSong.startLocal) 300L else -3_000L).coerceAtLeast(0L))
             // Liedlänge stimmt nicht immer (Radio-Fassung, Titel kam früher, Anfang vom Server ± 20 s): solange noch
             // Musik zu hören ist, warten und erst umschalten, wenn sie aufhört. Läuft die Musik weiter, hat der Sender
             // oft schon das nächste Lied angefangen: dann nicht mitten hinein schneiden (früher nach 20 s),
@@ -624,8 +622,10 @@ class HitMix(
             // Lieblingssender), einfach dranbleiben, wenn gleich das nächste Lied kommt – gewechselt wird erst bei
             // Moderation/Werbung. Sonst genau an der Pause umschalten.
             val fits = stationFits()
-            while (musicGoesOn() && (fits || !SoundSense.quietWithin(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
-            if (musicGoesOn() && (fits || !SoundSense.quietWithin(2_000))) return@launch
+            // Ausblenden am Liedende ist auch leise: nur dann als Pause werten, wenn das Lied laut Länge (fast) vorbei ist
+            fun quietNow(ms: Long) = SoundSense.quietWithin(ms) && NowSong.elapsed() >= NowSong.durMs - 1_000L
+            while (musicGoesOn() && (fits || !quietNow(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            if (musicGoesOn() && (fits || !quietNow(2_000))) return@launch
             if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow()
         }
     }
@@ -922,11 +922,7 @@ class HitMix(
                 val short = if (left != null && left < 150_000L) 240_000L else 0L
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
-                // Unbekanntes Nischenlied (läuft nirgends sonst, nicht in den Charts, nicht in der Liste): nach hinten
-                val unknown = if (eraMix || (pop[n.normalized] ?: 1) > 1 || (Radar.chartPlays[n.normalized] ?: 0) > 0 || rank[key] != null || byArtist(n)) 0L else 240_000L
-                // Kindersender nur im Kinder-Mix (sonst kommt im Weihnachts-Mix ein Kinderlied)
-                val kidsOff = if (!kidsMix && Regex("(?i)kinder|kids|children|baby|junior").containsMatchIn(n.station.name)) 360_000L else 0L
-                Triple(n, key, age + slow + short + unknown + kidsOff + (if (age > 180_000L) 300_000L else 0L) +
+                Triple(n, key, age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
