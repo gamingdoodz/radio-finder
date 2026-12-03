@@ -463,6 +463,22 @@
                     android:visibility="gone" />
 
                 <TextView
+                    android:id="@+id/fullQueue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_search"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="Warteschlange"
+                    android:textColor="@color/c_ffffffff"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/fullStopMix"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
