@@ -172,3 +172,4 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - 3.12.: Casten: Verlauf und Zurück nehmen nur https-Sender (die 30er-Liste war schon gefiltert).
 - 3.12.: 1.0.209 mit Kevins Freigabe in internen + geschlossenen Test hochgeladen (Zurück-Fix, Wiedergabeliste 30, Verlauf, Casten https). Offen: Kevin prüft am Handy.
 - 3.12.: Knopf „Warteschlange“ im großen Player (nur im Hit-Mix, neben „Mix beenden“): zeigt Verlauf, Läuft jetzt, Als Nächstes; Antippen springt. In 1.0.209 gab es in der App noch keinen Einstieg (nur Auto/Benachrichtigung). Nicht hochgeladen.
+- 3.12.: Mit Kevins Freigabe zweiter Upload heute: Version mit Warteschlange-Knopf (Commit cf462b1) in internen + geschlossenen Test.
