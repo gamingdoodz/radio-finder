@@ -231,6 +231,7 @@ class HitMix(
         artistWords = artistNames.map { Scanner.words(it) }.filter { it.isNotEmpty() }
         genreIds = genreStations.map { it.id }.toSet()
         strict = genre?.key == "xmas" || genre?.key == "kids"
+        kidsMix = genre?.key == "kids"
         focused = strict || MixLogic.focused(genreKey)
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
@@ -511,6 +512,7 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
+    @Volatile private var kidsMix = false
     private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -920,7 +922,11 @@ class HitMix(
                 val short = if (left != null && left < 150_000L) 240_000L else 0L
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
-                Triple(n, key, age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
+                // Unbekanntes Nischenlied (läuft nirgends sonst, nicht in den Charts, nicht in der Liste): nach hinten
+                val unknown = if (eraMix || (pop[n.normalized] ?: 1) > 1 || (Radar.chartPlays[n.normalized] ?: 0) > 0 || rank[key] != null || byArtist(n)) 0L else 240_000L
+                // Kindersender nur im Kinder-Mix (sonst kommt im Weihnachts-Mix ein Kinderlied)
+                val kidsOff = if (!kidsMix && Regex("(?i)kinder|kids|children|baby|junior").containsMatchIn(n.station.name)) 360_000L else 0L
+                Triple(n, key, age + slow + short + unknown + kidsOff + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
