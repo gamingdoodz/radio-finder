@@ -511,6 +511,9 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
+    /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 3 Stunden lang nur im Notfall wählen. */
+    private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun adBad(id: String) = adBad[id]?.let { System.currentTimeMillis() - it < 3 * 3_600_000L } == true
 
     private suspend fun loop(myGen: Int) {
         var tick = 0
@@ -540,7 +543,12 @@ class HitMix(
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
             if (muted()) {
                 if (mutedSince == 0L) mutedSince = System.currentTimeMillis()
-                if (System.currentTimeMillis() - mutedSince > 5_500L) { mutedSince = 0L; switchNow(force = true); continue }
+                if (System.currentTimeMillis() - mutedSince > 5_500L) {
+                    // Gleich nach dem Umschalten stumm = dieser Sender hat Werbung/Ansage am Anfang: einige Stunden nicht mehr als Ziel
+                    val sid = currentStationId
+                    if (sid != null && System.currentTimeMillis() - switchedAt < 45_000L) { adBad[sid] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear() }
+                    mutedSince = 0L; switchNow(force = true); continue
+                }
             } else mutedSince = 0L
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
@@ -875,7 +883,7 @@ class HitMix(
         val pop = LiveIndex.popularity()
         val rank = HashMap<String, Int>().also { m -> songs.forEachIndexed { i, sg -> m.putIfAbsent(sg.key, i) } }
         // Sender, bei denen beim Umschalten Werbung kommt, nur nehmen, wenn es gar nicht anders geht
-        fun noAds(l: List<Pair<LiveIndex.Now, String>>) = l.filter { (n, _) -> !Ads.likely(context, n.station.id, n.station.url) }
+        fun noAds(l: List<Pair<LiveIndex.Now, String>>) = l.filter { (n, _) -> !Ads.likely(context, n.station.id, n.station.url) && !adBad(n.station.id) }
         val tiers = listOf(fromPrimary, fromList, fromGenre, fromArtist, fromAny)
         // Beim Casten nur Sender mit https (andere lassen sich nicht casten, Weiterleiten über den Server gibt es nicht)
         fun castable(l: List<Pair<LiveIndex.Now, String>>) = if (Cast.active) l.filter { (n, _) -> Cast.isHttps(n.station.url) } else l
