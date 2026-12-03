@@ -2521,7 +2521,7 @@ class MainActivity : ComponentActivity() {
         val c = controller ?: return
         val cur = c.currentMediaItemIndex
         val opts = (0 until c.mediaItemCount).map { i ->
-            val md = c.getMediaItemAt(i).mediaMetadata
+            val md = if (i == cur) c.mediaMetadata else c.getMediaItemAt(i).mediaMetadata
             val title = Text.clean(md.title?.toString() ?: "")
             val sub = md.artist?.toString() ?: md.subtitle?.toString()
             val tag = when { i < cur -> "Zuletzt"; i == cur -> "Läuft jetzt"; else -> "Als Nächstes" }
