@@ -183,3 +183,4 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - 3.12.: Hit-Mix merkt Sender, die gleich nach dem Umschalten (<45 s) Werbung/Ansage brachten (adBad, höchstens 2 Min., endet sobald neues Lied gemeldet; nur im Speicher). Klang-Pause-Erkennung (quietWithin) gab es schon; Lautstärke-Einbruch (rmsDb) noch offen. Nicht hochgeladen.
 - 3.12.: Sechster Upload heute mit Kevins Freigabe (Commit 74e6352: Werbe-Fix zurück, Springen bei Stumm, 2-Min-Sperre). Nur Play-Test.
 - 3.12. abends: 1.0.223 hing bei „Verbinde“ (Endlosschleife: Springen bei Stumm feuerte, solange beim Verbinden noch stumm). Fix: nur wenn der Player wirklich spielt (READY), ≥10 s nach Sprung, höchstens 3 solche Sprünge in 2 Min. Nicht hochgeladen.
+- 3.12. abends: Netzwechsel WLAN↔Mobilfunk: bleibt der Player danach bei „Verbinde“ (Puffern), wird nach 2,5 s und 7 s neu verbunden (PlaybackService.watchNetwork, lastNet). Nicht hochgeladen.
