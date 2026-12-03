@@ -256,6 +256,7 @@ class PlaybackService : MediaLibraryService() {
     private var reconnectTry = 0
     private var reconnectSince = 0L
     private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
+    private var lastNet: android.net.Network? = null
 
     private fun isNetworkError(e: androidx.media3.common.PlaybackException): Boolean =
         !Net.online(this) || e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
@@ -303,6 +304,16 @@ class PlaybackService : MediaLibraryService() {
                         reconnectTry = 0
                         sleepHandler.removeCallbacks(reconnectRunnable)
                         sleepHandler.postDelayed(reconnectRunnable, 1_000)   // kurz warten, bis die Verbindung wirklich steht
+                    }
+                    // WLAN -> Mobilfunk (oder zurück): die alte Verbindung stirbt oft still, der Player hängt dann bei "Verbinde".
+                    // Nach dem Netzwechsel kurz prüfen und bei Puffern neu verbinden (ohne Fehlermeldung abzuwarten).
+                    val changed = lastNet != null && lastNet != network
+                    lastNet = network
+                    if (changed && p.playWhenReady && onPhone()) {
+                        for (wait in longArrayOf(2_500L, 7_000L)) sleepHandler.postDelayed({
+                            val q = exo ?: return@postDelayed
+                            if (q.playWhenReady && q.playbackState == Player.STATE_BUFFERING && Net.online(this@PlaybackService)) { q.prepare(); q.play() }
+                        }, wait)
                     }
                 }
             }
