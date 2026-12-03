@@ -52,6 +52,11 @@ class HitMix(
     @Volatile private var played: List<String> = emptyList()
     private fun addPlayed(key: String) { played = (played - key + key).takeLast(60) }
 
+    /** Nur der Liedname ohne Künstler: dasselbe Lied von anderen Sängern (oder anders geschrieben) soll nicht gleich wieder kommen. */
+    @Volatile private var playedNames: List<String> = emptyList()
+    private fun nameOnly(title: String): String = Scanner.normalize(title.substringAfter(" - ", title).substringBefore(" (").trim())
+    private fun addPlayedName(title: String) { val n = nameOnly(title); if (n.length >= 4) playedNames = (playedNames - n + n).takeLast(12) }
+
     /**
      * Wirklich etwas Neues? Nie derselbe Sender (auch nicht in anderer Qualität, "1LIVE" / "1LIVE AAC") und nie
      * das Lied, das gerade lief (auch anders geschrieben). Die letzten Lieder auch dann nicht, wenn Wiederholungen
@@ -64,6 +69,7 @@ class HitMix(
         switchedTitle?.let { if (MixLogic.sameSong(n.normalized, it)) return false }
         // Auch im Notfall nicht nach ein paar Liedern dasselbe wieder (gut 1,5 Stunden Ruhe vor Wiederholungen)
         val recent = if (allowRepeats) played.takeLast(30) else played
+        if (nameOnly(n.title).let { it.length >= 4 && it in playedNames.takeLast(8) }) return false
         return recent.none { it == n.normalized || MixLogic.sameSong(n.normalized, it) }
     }
 
@@ -809,6 +815,7 @@ class HitMix(
         songStartedAt = startOf(n)
         talkSince = 0L
         addPlayed(c.key)
+        addPlayedName(n.title)
         if (n.normalized != c.key) addPlayed(n.normalized)
         prefs(context).edit().putString("now", "${n.title} · ${n.station.name}").apply()
         return n.station.toEntry(n.title).toMediaItem()
