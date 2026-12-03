@@ -512,9 +512,8 @@ class PlaybackService : MediaLibraryService() {
                         val took = System.currentTimeMillis() - stationStart
                         // Erst nach >10 s Musik und vorher Werbung/Ansage: das war Vorab-Werbung
                         // Vorab-Werbung hat meist gar keinen Titel: erstes Lied erst nach >12 s = Werbung davor
-                        // Kürzere Werbung (ab 4 s) zählt auch, wenn vorher ein Nicht-Musik-Titel oder Werbetitel kam
-                        if (took in 4_000..170_000 && ((nonMusicSeen || Ads.isAd(t)) || took in 10_001..170_000 && took > 12_000)) Ads.record(this@PlaybackService, id, took)
-                        else if (took < 6_000 && !nonMusicSeen) Ads.clear(this@PlaybackService, id)
+                        if (took in 10_001..170_000 && (nonMusicSeen || Ads.isAd(t) || took > 12_000)) Ads.record(this@PlaybackService, id, took)
+                        else if (took < 6_000) Ads.clear(this@PlaybackService, id)
                     } else if (t.isNotEmpty()) {
                         nonMusicSeen = true
                     }
