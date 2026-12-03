@@ -511,9 +511,15 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
-    /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 10 Minuten lang nur im Notfall wählen. */
+    /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun adBad(id: String) = adBad[id]?.let { System.currentTimeMillis() - it < 10 * 60_000L } == true
+    private fun adBad(id: String): Boolean {
+        val m = adBad[id] ?: return false
+        // Nur kurz (Werbung dauert höchstens ~1 Min.) und sofort vorbei, sobald der Sender nach der Markierung ein neues Lied meldet
+        val back = LiveIndex.get(id)?.let { LiveIndex.isMusic(it.title) && it.since > m } == true
+        if (back || System.currentTimeMillis() - m > 2 * 60_000L) { adBad.remove(id); return false }
+        return true
+    }
 
     private suspend fun loop(myGen: Int) {
         var tick = 0
