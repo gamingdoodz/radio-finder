@@ -251,6 +251,7 @@ class MainActivity : ComponentActivity() {
             if (t.isNotEmpty()) handleWish(t) else wishDialog()
         }
         findViewById<View>(R.id.fullStopMix).setOnClickListener { stopHitMix(); mixEndedHint(); updatePlayer() }
+        findViewById<View>(R.id.fullQueue).setOnClickListener { queueDialog() }
         back.setOnClickListener { backCallback.handleOnBackPressed() }
 
         findViewById<View>(R.id.navHome).setOnClickListener { selectTab(Tab.HOME) }
@@ -2515,6 +2516,21 @@ class MainActivity : ComponentActivity() {
         d.show()
     }
 
+    /** Warteschlange des Hit-Mix: Verlauf, laufendes Lied und die kommenden Hits; Antippen springt dorthin. */
+    private fun queueDialog() {
+        val c = controller ?: return
+        val cur = c.currentMediaItemIndex
+        val opts = (0 until c.mediaItemCount).map { i ->
+            val md = c.getMediaItemAt(i).mediaMetadata
+            val title = Text.clean(md.title?.toString() ?: "")
+            val sub = md.artist?.toString() ?: md.subtitle?.toString()
+            val tag = when { i < cur -> "Zuletzt"; i == cur -> "Läuft jetzt"; else -> "Als Nächstes" }
+            Option(if (i == cur) R.drawable.ic_play else R.drawable.ic_next, title.ifBlank { "Sender" },
+                listOfNotNull(tag, sub).joinToString(" · ")) { if (i != cur) c.seekToDefaultPosition(i) }
+        }
+        sheet("Warteschlange", "Passt sich live an, wenn sich auf den Sendern etwas ändert", null, "", false, null, opts)
+    }
+
     private fun songDialog(e: Entry, hint: String = "Läuft gerade auf keinem bekannten Sender.") {
         val clean = e.title.replace(Regex("\\(.*?\\)|\\[.*?\\]"), "").trim()
         val firstArtist = e.subtitle.split(Regex("[,&]| feat| x ")).first().trim()
@@ -2697,6 +2713,7 @@ class MainActivity : ComponentActivity() {
             findViewById<View>(R.id.fullShare).visibility = if ((canShare || mixOn) && !kids()) View.VISIBLE else View.GONE
             findViewById<View>(R.id.fullSimilar).visibility = View.GONE
             findViewById<View>(R.id.fullStopMix).visibility = if (mixOn) View.VISIBLE else View.GONE
+            findViewById<View>(R.id.fullQueue).visibility = if (mixOn) View.VISIBLE else View.GONE
             if (mixOn) findViewById<View>(R.id.fullStoryBar).visibility = View.VISIBLE
             // "Von vorn" nur, wenn das Lied gerade wirklich woanders frisch anfängt (sonst würde etwas anderes kommen)
             findViewById<View>(R.id.fullAgain).visibility = if (againOk && !story && !kids() && againTarget(live) != null) View.VISIBLE else View.GONE

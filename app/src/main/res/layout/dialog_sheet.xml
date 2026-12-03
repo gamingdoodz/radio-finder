@@ -76,9 +76,15 @@
         android:textColor="@color/c_ff2ee6a8"
         android:textSize="13sp" />
 
-    <LinearLayout
-        android:id="@+id/sheetOptions"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/sheetOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 </LinearLayout>
