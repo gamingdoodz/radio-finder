@@ -228,7 +228,11 @@ object MixLogic {
 
     /** Ein Liedtitel sieht meist so aus: "Künstler - Titel". Sendungen, Nachrichten, Werbung nicht. */
     fun isMusicTitle(title: String) =
-        (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim())
+        (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
+            !decorated.containsMatchIn(title.trim())
+
+    /** Senderkennungen mit Zierzeichen vorn ("*** Bayern 1 - Gehört ins Leben", "### Sender ###") sind kein Lied. */
+    private val decorated = Regex("^[*#+=>~_|]{2,}")
 
     /** Nur Nummern ("9999999 - 9999999", Kennungen mancher Sender-Systeme) ist kein Liedtitel. */
     private val numbersOnly = Regex("^[\\d\\s._#–-]+$")

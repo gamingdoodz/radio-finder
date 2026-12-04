@@ -1293,9 +1293,11 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     val genre = args.getString("genre")?.takeIf { it.isNotBlank() }
                     scope.launch {
-                        val started = try { hitMix.start(genre) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                        // Höchstens 25 s suchen: ohne Netz/Server hing der Start sonst endlos bei "Verbinde…"
+                        var finished = false
+                        val started = try { withTimeoutOrNull(25_000L) { hitMix.start(genre).also { finished = true } } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { finished = true; null }
                         // Während des Starts gestoppt: nichts abspielen (Stopp bleibt Stopp)
-                        if (started == null && !hitMix.isActive) { updateFavButton(); return@launch }
+                        if (finished && started == null && !hitMix.isActive) { updateFavButton(); return@launch }
                         val item = started ?: anyMusicStation()
                         val p = session?.player
                         if (p != null) { p.setMediaItem(item); p.prepare(); p.play() }
@@ -1617,7 +1619,10 @@ class PlaybackService : MediaLibraryService() {
                 try {
                     if (m.mediaId.startsWith("hitmix:")) {
                         // Beim Laden gestoppt: nichts abspielen
-                        (hitMix.start(m.mediaId.removePrefix("hitmix:").ifBlank { null }) ?: if (hitMix.isActive) anyMusicStation() else null)
+                        // Höchstens 25 s suchen, danach irgendein Musiksender (sonst hängt der Start bei "Verbinde…")
+                        var finished = false
+                        val r = withTimeoutOrNull(25_000L) { hitMix.start(m.mediaId.removePrefix("hitmix:").ifBlank { null }).also { finished = true } }
+                        (r ?: if (hitMix.isActive || !finished) anyMusicStation() else null)
                             .also { updateFavButton() }
                     } else safeResolve(m)
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
