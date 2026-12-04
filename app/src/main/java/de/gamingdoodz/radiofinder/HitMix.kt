@@ -419,7 +419,7 @@ class HitMix(
         if (stationId != currentStationId || job?.isActive != true) return
         val g = gen
         // Pausiert/gestoppt: nie von selbst umschalten (Stopp bleibt Stopp)
-        if (player()?.playWhenReady != true) return
+        if (player()?.let { it.playWhenReady && it.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE } != true) return
         val now = System.currentTimeMillis()
         lastLocal = now
         val norm = Scanner.normalize(title)
@@ -491,7 +491,7 @@ class HitMix(
         switching = true
         val next = try { withContext(Dispatchers.Default) { pick() } } finally { switching = false }
         // Inzwischen gestoppt, pausiert, ein anderer Mix oder von Hand umgeschaltet: nichts tun (Stopp bleibt Stopp)
-        if (next == null || g != gen || at != switchedAt || job?.isActive != true || player()?.playWhenReady != true) return false
+        if (next == null || g != gen || at != switchedAt || job?.isActive != true || player()?.let { it.playWhenReady && it.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE } != true) return false
         autoSwitches.addLast(System.currentTimeMillis())
         waitingForNext = false
         switchTo(commit(next))
@@ -531,7 +531,8 @@ class HitMix(
             val p = player() ?: continue
             // Gestoppt (Stopp gedrückt, Liste leer): Mix beenden – nicht von selbst wieder anfangen
             if (switchedAt > 0 && (p.mediaItemCount == 0 || (p.playbackState == Player.STATE_IDLE && p.playerError == null))) { stop(); return }
-            if (!p.playWhenReady) continue
+            // Pausiert oder kurz unterbrochen (Anruf, Sprachaufnahme, Navi: Audiofokus weg): nichts umschalten und nichts starten
+            if (!p.playWhenReady || p.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) continue
             // Kaputter Sender: weiter. Ohne Netz (Funkloch) nicht – der Player verbindet von selbst neu, sobald Netz da ist
             val broken = p.playerError != null && Net.online(context)
             // Länge bekannt und überschritten, Titel aber unverändert: Lied ist vorbei (Moderator redet o. Ä.)
@@ -1004,7 +1005,8 @@ class HitMix(
         p.setMediaItem(prepareItem(item))
         scope.launch { delay(1_500); refreshQueue() }
         p.prepare()
-        p.play()
+        // Bei Anruf/Sprachaufnahme (Audiofokus weg) nicht dazwischenfunken: der Sender startet, sobald der Fokus zurück ist
+        if (p.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) p.play()
         fadeIn(p)
     }
 
