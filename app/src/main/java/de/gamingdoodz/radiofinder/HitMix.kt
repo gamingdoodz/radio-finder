@@ -710,9 +710,9 @@ class HitMix(
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
         // (Mitten in einem Lied mit bekannter Länge länger warten: gesprochene Stellen, Rap-Intro.)
         val heard = System.currentTimeMillis() - NowSong.titleAt
-        if (NowSong.titleAt == 0L || heard < 45_000L) return false
+        if (NowSong.titleAt == 0L || heard < 25_000L) return false
         val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L
-        return SoundSense.mostlyTalk(if (midKnown) 16_000L else 8_000L)
+        return SoundSense.mostlyTalk(if (midKnown) 16_000L else 6_000L)
     }
 
     /** Vorbereiteten Kandidaten nehmen, wenn er noch stimmt (läuft noch dasselbe Lied, nicht zu alt). */
