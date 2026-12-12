@@ -717,6 +717,7 @@ class MainActivity : ComponentActivity() {
         if (tab != Tab.FIND) { selectTab(Tab.FIND); if (!deep) input.requestFocus() } else { page = null; render() }
         if (q.isEmpty()) return
 
+        if (deep) rememberSearch(q)
         scanning = deep
         songLoading = true
         freeLoading = true
@@ -1519,9 +1520,23 @@ class MainActivity : ComponentActivity() {
     private fun audienceChips(selected: Int, onSelect: (Int) -> Unit) =
         Row.Segment(listOf("Alle", "Für Kinder"), selected, onSelect)
 
+    private fun recentSearches(): List<String> =
+        Settings.prefs(this).getString("recentSearches", "")!!.split("\n").filter { it.isNotBlank() }
+
+    private fun rememberSearch(q: String) {
+        if (q.length < 2) return
+        val l = listOf(q) + recentSearches().filter { !it.equals(q, ignoreCase = true) }
+        Settings.prefs(this).edit().putString("recentSearches", l.take(8).joinToString("\n")).apply()
+    }
+
     private fun renderFind() {
         if (!kids()) rows.add(audienceChips(musicAudience) { musicAudience = it; if (it == 1) loadKids(); render() })
         if (musicAudience == 1) { renderKidsMusic(); return }
+        val recent = recentSearches()
+        if (recent.isNotEmpty()) {
+            rows.add(Row.Header("Zuletzt gesucht", null, "LÖSCHEN") { Settings.prefs(this).edit().remove("recentSearches").apply(); render() })
+            rows.add(Row.Chips(recent, -1) { i -> recent.getOrNull(i)?.let { startSearch(it) } })
+        }
         rows.add(hitMixRow(null, "Charts", "Nur aktuelle Hits aus dem Radio – springt automatisch weiter"))
         // Playlists mit bekannten Liedern (als Radio-Mix)
         loadPlaylistCovers()
