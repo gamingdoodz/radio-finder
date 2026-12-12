@@ -669,6 +669,11 @@ class PlaybackService : MediaLibraryService() {
         if (left > 0) sleepHandler.postDelayed(sleepRunnable, (left - 60_000L).coerceAtLeast(0L)) else Settings.setSleepEnd(this, 0L)
     }
 
+    /** Ist gerade Android Auto / ein Auto-System mit der Wiedergabe verbunden? Dort sind Verkehr und Nachrichten erwünscht. */
+    private fun carConnected(): Boolean = session?.connectedControllers?.any {
+        it.packageName.startsWith("com.google.android.projection") || it.packageName == "com.google.android.apps.automotive.media"
+    } == true
+
     /** Selbst gestoppt (in den letzten 12 h) und der Start kommt nicht von der App, Android Auto oder der Benachrichtigung? */
     private fun blockAutoStart(c: MediaSession.ControllerInfo): Boolean {
         val stopped = Settings.prefs(this).getLong("user_stopped", 0L)
@@ -694,7 +699,8 @@ class PlaybackService : MediaLibraryService() {
             ?: exo?.currentMediaItem?.takeIf { it.mediaId == "st:$stationId" }?.mediaMetadata?.extras?.getString("name")
         val music = LiveIndex.isMusic(clean) && !Ads.isAd(clean) && !MixLogic.isStationJingle(clean, stationName) && !MixLogic.isProgramTitle(clean, LiveIndex.brands)
         // Werbeblock mitten im Programm, vom Sender im Titel gemeldet: stumm, bis wieder Musik kommt
-        if (Ads.isAd(clean) && stationId == NowSong.stationId) {
+        // Verkehr/Nachrichten/Wetter als Titel: nur im Auto erwünscht, in der normalen App wie Werbung (stumm bis wieder ein Lied kommt)
+        if ((Ads.isAd(clean) || (MixLogic.isServiceTitle(clean) && !carConnected())) && stationId == NowSong.stationId) {
             if (adTitleSince == 0L) {
                 adTitleSince = now
                 sleepHandler.removeCallbacks(adMuteCheck); sleepHandler.post(adMuteCheck)
@@ -816,6 +822,7 @@ class PlaybackService : MediaLibraryService() {
             }
             // Hit-Mix: Sprache zwischen den Liedern (Moderation, Jingle, Werbung) = stumm, bis wieder Musik kommt
             val talkMute = mixOn && hitMix.muteForTalk()
+            if (adTitle && id != null) Radar.reportTalk(id, 20_000L)
             if ((on || mixOn) && id != null && SoundSense.talkFor(20_000)) Radar.reportTalk(id, 20_000L)   // andere Hörer: dort läuft gerade Sprache/Werbung
             if (!on) {
                 if (talkMute && !adMuted) { adMuted = true; p.volume = 0f }
@@ -829,7 +836,8 @@ class PlaybackService : MediaLibraryService() {
             val music = sense && SoundSense.musicFor(4_000)
             // Werbe-Stream ohne bekannte Dauer: am Anfang nur Sprache und noch kein Liedtitel = Vorab-Werbung, stumm bis Musik
             if (sense && !music && known == 0L && since < 90_000L && NowSong.title == null &&
-                Ads.likely(this@PlaybackService, id, p.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()) &&
+                (Ads.likely(this@PlaybackService, id, p.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()) ||
+                    Ads.hasIcy(this@PlaybackService, id) || Radar.talking(id)) &&
                 SoundSense.talkFor(5_000)) soundMuted = true
             if (music) SoundSense.musicHeardSinceReset = true
             if (sense && !music && NowSong.title == null && SoundSense.talkFor(5_000)) talkSeen = true

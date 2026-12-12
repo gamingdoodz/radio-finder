@@ -226,6 +226,10 @@ object MixLogic {
     private val junk = Regex("(?i)verbraucherinfo|ein angebot de[rs]|livestream|anzeige|hotline|jetzt anrufen|www\\.|" +
         "\\b[\\w-]+\\.(com|de|ch|at|fm|net|org|info|eu|io|radio)\\b|\\d{3,}[\\s/-]\\d{2,}")
 
+    /** Verkehr/Nachrichten/Wetter-Ansage als Titel (ohne "Künstler - Titel"), z. B. "*** Verkehr". Im Auto erwünscht, sonst wie Werbung. */
+    fun isServiceTitle(title: String) = title.isNotBlank() && !title.contains(" - ") && !title.contains(" – ") &&
+        Regex("(?i)verkehr|nachrichten|news|wetter|staumeldung|blitzer").containsMatchIn(title)
+
     /** Ein Liedtitel sieht meist so aus: "Künstler - Titel". Sendungen, Nachrichten, Werbung nicht. */
     fun isMusicTitle(title: String) =
         (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
