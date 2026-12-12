@@ -34,6 +34,7 @@ object Radar {
 
     /** Fragt den aktiven Server; geht er nicht, den nächsten. */
     private fun fetch(path: String, readMs: Int, maxBytes: Int): String? {
+        if (Schalter.aus || Schalter.drossel >= 2) return null
         val list = servers
         for (n in list.indices) {
             val i = (active + n) % list.size
@@ -121,6 +122,7 @@ object Radar {
         appContext = context.applicationContext
         Region.load(context)
         loadConfig(context.applicationContext)
+        Thread { runCatching { Schalter.pruefen(context.applicationContext) } }.start()
     }
 
     /** Länder geändert: alles neu vom Server holen. */
@@ -136,7 +138,9 @@ object Radar {
     /** Server hat in den letzten Minuten geantwortet. */
     val ok get() = System.currentTimeMillis() - lastOk < 5 * 60_000L
 
-    private fun interval(): Long {
+    private fun interval(): Long = base() * (if (Schalter.drossel >= 1) 3 else 1)
+
+    private fun base(): Long {
         val c = appContext ?: return 120_000L
         return when {
             fast && Net.isUnmetered(c) -> 60_000L

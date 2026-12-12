@@ -444,6 +444,9 @@ class PlaybackService : MediaLibraryService() {
         Jamendo.highQuality = Settings.highQuality(this)
         setupNormalizer(player.audioSessionId)
         setupKlang(player.audioSessionId)
+        // Fernschalter: abgeschaltet -> nichts abspielen (Prüfung höchstens alle 15 min, Hintergrund)
+        val aus = Runnable { if (Schalter.aus) { player.stop(); player.clearMediaItems() } }
+        Thread { runCatching { Schalter.pruefen(applicationContext, true) }; android.os.Handler(android.os.Looper.getMainLooper()).post(aus) }.start()
         player.addListener(object : Player.Listener {
             private var retries = 0
 
@@ -570,6 +573,10 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isPlaying) savePosition() else startPlayingChecks()
+                if (isPlaying) {
+                    if (Schalter.aus) aus.run()
+                    else Thread { runCatching { Schalter.pruefen(applicationContext) }; android.os.Handler(android.os.Looper.getMainLooper()).post(aus) }.start()
+                }
                 if (isPlaying && alarmTone != null) stopAlarmTone()
                 if (isPlaying && stationStart == 0L && session?.player?.currentMediaItem?.mediaId?.startsWith("st:") == true) {
                     stationStart = System.currentTimeMillis()
