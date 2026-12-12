@@ -18,7 +18,7 @@ class TitelTest {
     @Test fun ansagenUndWerbungSindKeineMusik() {
         for (t in listOf("1LIVE - Nachrichten", "SWR3 - Verkehr und Wetter", "ANTENNE BAYERN - Gewinnspiel",
             "Werbung - Jetzt anrufen", "Radio XY - www.radioxy.de", "Hotline 0800 123 456 - Jetzt anrufen",
-            "ROCK ANTENNE", "Live-Sendung", "Deutschlandfunk - Interview der Woche")) {
+            "ROCK ANTENNE", "Horoskop - Heute", "Werbeblock - Gleich weiter", "Live-Sendung", "Deutschlandfunk - Interview der Woche")) {
             assertFalse(t, MixLogic.isMusicTitle(t))
         }
     }
