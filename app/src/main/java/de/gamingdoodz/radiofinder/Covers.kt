@@ -19,6 +19,20 @@ object Covers {
     /** Ist dieses Bild ein Lied-Cover (und kein Senderlogo)? */
     fun isCover(url: String) = url in coverUrls
 
+    private val ADDONS = Regex("\\{.*?\\}|\\(.*?\\)|\\[.*?\\]|(?i)\\s+-\\s+(remaster(ed)?( \\d{4})?|radio (edit|version|mix)|single version|album version|live|mono|stereo|\\d{4} (remaster|version|mix))\\s*$")
+
+    /** Zusätze wie {1984}, (Remastered), [Live], "- Radio Edit" weg, damit Deezer/iTunes das Lied finden. */
+    fun stripAddons(radioTitle: String) = radioTitle.replace(ADDONS, " ").replace(Regex("\\s+"), " ").trim().ifBlank { radioTitle }
+
+    /** Der Sender kürzt Titel oft ("... Playhouse" statt "... Playhouse Down"): passt, wenn alle Wörter des Sender-Titels (mind. 2) im Treffer stehen und der Künstler stimmt. */
+    private fun looseMatch(hitTitle: String, hitArtist: String, cleanRadio: String): Boolean {
+        val rt = Scanner.words(cleanRadio.substringAfter(" - ").substringAfter(" – ").trim()).filter { it.length >= 2 }
+        if (rt.size < 2) return false
+        val ht = Scanner.words(hitTitle.replace(Regex("\\(.*?\\)|\\[.*?\\]"), " ").substringBefore(" - ")).toSet()
+        val kc = Scanner.normalize(cleanRadio)
+        return rt.all { it in ht } && Scanner.words(hitArtist).filter { it.length >= 3 }.let { a -> a.isEmpty() || a.any { MixLogic.hasWord(kc, it) } }
+    }
+
     private fun key(radioTitle: String) = Scanner.normalize(radioTitle)
 
     /** Wie get(), aber mit schon normalisiertem Titel (schnell, für große Listen). */
@@ -35,16 +49,17 @@ object Covers {
         cache[k]?.let { return@withContext it.takeIf { i -> i !== NONE } }
         if (k in missing) return@withContext null
         // Zuerst der Server: der hat das Cover meist schon für einen anderen Nutzer geholt
-        Radar.coverBlocking(radioTitle)?.let { c ->
-            return@withContext if (c.art.isBlank()) { missing.add(k); null }
-            else Info(c.art, c.title.ifBlank { radioTitle.substringAfter(" - ") }, c.artist.ifBlank { radioTitle.substringBefore(" - ") }, c.durMs)
+        val cleaned = stripAddons(radioTitle)
+        val kc = key(cleaned)
+        Radar.coverBlocking(cleaned)?.takeIf { it.art.isNotBlank() }?.let { c ->
+            return@withContext Info(c.art, c.title.ifBlank { radioTitle.substringAfter(" - ") }, c.artist.ifBlank { radioTitle.substringBefore(" - ") }, c.durMs)
                 .also { cache[k] = it; coverUrls.add(c.art) }
         }
-        val artist = radioTitle.substringBefore(" - ").substringBefore(" – ").trim()
-        val title = radioTitle.substringAfter(" - ").substringAfter(" – ").replace(Regex("\\(.*?\\)|\\[.*?\\]"), "").trim()
+        val artist = cleaned.substringBefore(" - ").substringBefore(" – ").trim()
+        val title = cleaned.substringAfter(" - ").substringAfter(" – ").trim()
         val main = artist.split(Regex("(?i)\\s+(feat\\.?|ft\\.?|featuring|x|&|und|and|vs\\.?)\\s+|,")).first().trim()
         val hit = (Deezer.search("$artist $title", 5).ifEmpty { if (main != artist) Deezer.search("$main $title", 5) else emptyList() })
-            .firstOrNull { e -> LiveIndex.Song(e).matches(k) }
+            .let { l -> l.firstOrNull { e -> LiveIndex.Song(e).matches(kc) } ?: l.firstOrNull { e -> looseMatch(e.title, e.subtitle, cleaned) } }
         if (hit == null || hit.artwork.isBlank()) { missing.add(k); null }
         else Info(hit.artwork, hit.title, hit.subtitle, Deezer.durations[hit.id] ?: 0L).also { cache[k] = it; coverUrls.add(hit.artwork) }
     }
@@ -55,15 +70,17 @@ object Covers {
     suspend fun durationFallback(radioTitle: String): Long = withContext(Dispatchers.IO) {
         val k = key(radioTitle)
         durCache[k]?.let { return@withContext it }
-        val artist = radioTitle.substringBefore(" - ").substringBefore(" – ").trim()
-        val title = radioTitle.substringAfter(" - ").substringAfter(" – ").replace(Regex("\\(.*?\\)|\\[.*?\\]"), "").trim()
+        val cl = stripAddons(radioTitle)
+        val artist = cl.substringBefore(" - ").substringBefore(" – ").trim()
+        val title = cl.substringAfter(" - ").substringAfter(" – ").trim()
         val text = Net.get("https://itunes.apple.com/search?entity=song&limit=8&term=" +
             java.net.URLEncoder.encode("$artist $title", "UTF-8"), 6000, 8000, 300_000) ?: return@withContext 0L
         val d = runCatching {
             val arr = org.json.JSONObject(text).optJSONArray("results") ?: return@runCatching 0L
             (0 until arr.length()).asSequence().mapNotNull { arr.optJSONObject(it) }.firstOrNull { o ->
                 o.optLong("trackTimeMillis") in 60_000L..900_000L &&
-                    LiveIndex.Song(Entry("", Kind.TRACK, o.optString("trackName"), o.optString("artistName"), "", "", "")).matches(k)
+                    (LiveIndex.Song(Entry("", Kind.TRACK, o.optString("trackName"), o.optString("artistName"), "", "", "")).matches(key(cl)) ||
+                        looseMatch(o.optString("trackName"), o.optString("artistName"), cl))
             }?.optLong("trackTimeMillis") ?: 0L
         }.getOrDefault(0L)
         durCache[k] = d
