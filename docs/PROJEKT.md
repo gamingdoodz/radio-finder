@@ -91,6 +91,24 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
   - Beim Umzug: auf dem alten Server `hitradar.json` löschen und auf dem neuen neu anmelden.
   - `/health` zeigt `modus`, `modus_quelle`, `meldung`.
 
+## Fernschalter (Not-Aus und Drossel)
+
+Datei `config/schalter.json` im öffentlichen Repo. Nur Kevin (Repo-Besitzer) kann sie ändern, in der App gibt es keine Einstellung dafür.
+Die App holt sie von `raw.githubusercontent.com` (Rückfall jsDelivr), höchstens alle 15 Min., und merkt sich den letzten Stand. Datei fehlt, GitHub down oder kaputt: App läuft normal (nie aus).
+
+- `"aus": true` = App ganz aus: Hinweis mit `meldung`, Radio stoppt, keine Server-Funktionen.
+- `"drossel": 1` = Server-Abfragen 3x seltener. `"drossel": 2` = Server-Funktionen aus, Radio läuft weiter.
+- Wirkt nur in Versionen mit Fernschalter (ab dem Build nach 12.12.). Ältere Versionen ignorieren ihn.
+
+**Am Handy umstellen (GitHub-App oder Browser):**
+1. GitHub öffnen, einloggen, Repo `gamingdoodz/radio-finder`.
+2. Ordner `config` → Datei `schalter.json` öffnen.
+3. Stift-Symbol (Bearbeiten) tippen.
+4. `false` bei `aus` auf `true` ändern (oder `drossel` auf 1 oder 2). Meldungstext darf geändert werden.
+5. „Commit changes“ tippen, bestätigen. Nach spätestens ca. 20 Minuten greift es bei allen.
+6. Zurückstellen genauso (`aus` wieder `false`, `drossel` wieder `0`).
+Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen lassen.
+
 ## Offen
 
 - Android Auto, Hit-Mix, Playlists, Nachrichten im Auto testen (nur gebaut, nicht im Auto geprüft). Ebenso Klang (Equalizer) und Klang-Erkennung (YAMNet).
@@ -113,6 +131,7 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 
 ## Verlauf
 
+- 12.12.: Fernschalter eingebaut (`config/schalter.json`, `Schalter.kt`): Not-Aus und Drossel, fail-open, siehe Abschnitt oben. Kommt mit dem nächsten Build zu den Nutzern.
 - 2.12.: Kevin gab frei: 1.0.204 (alle Verbesserungen vom 2.12.) im internen + geschlossenen Test. Offen: Kevin prüft am Handy/im Auto.
 - 2.12.: Hit-Mix wählt keine Lieder mit wenig Rest mehr (Unsicherheit des Server-Anfangs wird abgezogen; Länge unbekannt: nach 2 statt 3,5 Min. tabu; unter 2,5 Min. Rest weit nach hinten). Liedwechsel zusätzlich am Pegel-Einbruch erkannt (`SoundSense.quietWithin`, `MixLogic.isGap`); auf passendem Sender (Genre/Thema/Favorit) bleibt der Mix bei nahtlos folgendem Lied dran (`stationFits`). Wiedergabeliste (Android Auto zeigte nur 1 Eintrag, weil nur frisch angefangene Hits rein durften): wird jetzt mit weiteren passenden Sendern auf 5 aufgefüllt. Die normale App hat keine eigene Wiedergabeliste (nur Benachrichtigung/Auto).
 - 2.12.: Hit-Mix schneidet nicht mehr mitten ins nächste Lied: Lief nach dem errechneten Liedende (Länge/Server-Anfang ungenau, Sender ohne neuen Titel) hörbar weiter Musik, wurde nach 20 s bzw. 1 Min. trotzdem umgeschaltet. Jetzt wird nur bei Pause/Moderation/Werbung gewechselt (`musicGoesOn`, `SoundSense.mostlyMusic`). Vorschlag „Erkennung lokal auf dem Handy“: `docs/LOKAL-ERKENNUNG.md`.
