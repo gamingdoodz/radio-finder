@@ -131,6 +131,7 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 
 ## Verlauf
 
+- 12.12. (abends): Daumen hoch (`Likes.kt`, •••-Menü → Mein Mix nimmt gemerkte Lieder + Künstler bevorzugt), 0,15 s Ausblenden beim Wechsel (HitMix.switchTo), mehr Werbe-/Ansage-Wörter. Gebaut + Tests grün, noch nicht hochgeladen (heute schon 3 Uploads). Vorladen (warmUp), Einblenden, Daumen runter und Widget mit Hit-Mix-Knopf gab es schon.
 - 12.12.: Fernschalter eingebaut (`config/schalter.json`, `Schalter.kt`): Not-Aus und Drossel, fail-open, siehe Abschnitt oben. Kommt mit dem nächsten Build zu den Nutzern.
 - 2.12.: Betreiber gab frei: 1.0.204 (alle Verbesserungen vom 2.12.) im internen + geschlossenen Test. Offen: Betreiber prüft am Handy/im Auto.
 - 2.12.: Hit-Mix wählt keine Lieder mit wenig Rest mehr (Unsicherheit des Server-Anfangs wird abgezogen; Länge unbekannt: nach 2 statt 3,5 Min. tabu; unter 2,5 Min. Rest weit nach hinten). Liedwechsel zusätzlich am Pegel-Einbruch erkannt (`SoundSense.quietWithin`, `MixLogic.isGap`); auf passendem Sender (Genre/Thema/Favorit) bleibt der Mix bei nahtlos folgendem Lied dran (`stationFits`). Wiedergabeliste (Android Auto zeigte nur 1 Eintrag, weil nur frisch angefangene Hits rein durften): wird jetzt mit weiteren passenden Sendern auf 5 aufgefüllt. Die normale App hat keine eigene Wiedergabeliste (nur Benachrichtigung/Auto).
