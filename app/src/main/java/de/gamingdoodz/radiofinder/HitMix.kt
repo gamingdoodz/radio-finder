@@ -899,7 +899,7 @@ class HitMix(
         val pop = LiveIndex.popularity()
         val rank = HashMap<String, Int>().also { m -> songs.forEachIndexed { i, sg -> m.putIfAbsent(sg.key, i) } }
         // Sender, bei denen beim Umschalten Werbung kommt, nur nehmen, wenn es gar nicht anders geht
-        fun noAds(l: List<Pair<LiveIndex.Now, String>>) = l.filter { (n, _) -> !Ads.likely(context, n.station.id, n.station.url) && !adBad(n.station.id) }
+        fun noAds(l: List<Pair<LiveIndex.Now, String>>) = l.filter { (n, _) -> !Ads.likely(context, n.station.id, n.station.url) && !adBad(n.station.id) && !Radar.talking(n.station.id) }
         val tiers = listOf(fromPrimary, fromList, fromGenre, fromArtist, fromAny)
         // Beim Casten nur Sender mit https (andere lassen sich nicht casten, Weiterleiten über den Server gibt es nicht)
         fun castable(l: List<Pair<LiveIndex.Now, String>>) = if (Cast.active) l.filter { (n, _) -> Cast.isHttps(n.station.url) } else l

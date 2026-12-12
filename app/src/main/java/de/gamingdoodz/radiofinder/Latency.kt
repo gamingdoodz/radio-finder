@@ -25,6 +25,8 @@ object Latency {
         avgCache = null
     }
 
+    fun measured(c: Context, stationId: String) = prefs(c).contains(stationId)
+
     /** Versatz für diesen Sender; unbekannt = Durchschnitt aller gemessenen Sender (ab 3), sonst der gemessene Normalwert. */
     fun of(c: Context, stationId: String): Long {
         val p = prefs(c)

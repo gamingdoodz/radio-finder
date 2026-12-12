@@ -164,7 +164,7 @@ object Radar {
     }
 
     /** Was der Server zuletzt gemeldet hat: Sender-ID -> (Sender, Titel, seit, gesehen). */
-    private class Live(val station: Station, var title: String, var since: Long, var seen: Long, var acc: Int = -1)
+    private class Live(val station: Station, var title: String, var since: Long, var seen: Long, var acc: Int = -1, var talk: Boolean = false)
     /**
      * Liedanfang, wie ihn der Server gesehen hat (auf Handy-Uhr umgerechnet), nur wenn er ihn wirklich beobachtet hat
      * und es derselbe Titel ist. 0 = unbekannt. Für den Ausgleich "Server sieht den Titel früher, als man ihn hört".
@@ -206,12 +206,13 @@ object Radar {
                 val exact = r.length() < 9 || r.optInt(8, 1) == 1
                 // Anfang unbekannt: als negative Zahl, wann der Server das Lied zuerst gesehen hat ("läuft mindestens seit")
                 known[id] = Live(st, r.optString(4), if (exact) r.optLong(5) * 1000L else -(r.optLong(5) * 1000L).coerceAtLeast(2L), r.optLong(6) * 1000L,
-                    if (r.length() >= 10) r.optInt(9, -1) else -1)
+                    if (r.length() >= 10) r.optInt(9, -1) else -1, r.length() >= 11 && r.optInt(10, 0) == 1)
             } else if (r.length() >= 4) {
                 val k = known[id] ?: continue
                 val exact = r.length() < 5 || r.optInt(4, 1) == 1
                 k.title = r.optString(1); k.since = if (exact) r.optLong(2) * 1000L else -(r.optLong(2) * 1000L).coerceAtLeast(2L); k.seen = r.optLong(3) * 1000L
                 k.acc = if (r.length() >= 6) r.optInt(5, -1) else -1
+                k.talk = r.length() >= 7 && r.optInt(6, 0) == 1
             }
         }
         o.optJSONArray("gone")?.let { g -> for (i in 0 until g.length()) known.remove(g.optString(i)) }
@@ -315,6 +316,28 @@ object Radar {
     }
 
     /** Gemessene Werbelänge an den Server melden (nur Sender-ID und Dauer, nichts über dich). */
+    /** Haben Hörer dort gerade Sprache/Werbung gemeldet? (gilt höchstens ~90 s, Hit-Mix meidet den Sender dann) */
+    fun talking(stationId: String): Boolean = synchronized(known) { known[stationId]?.talk == true }
+
+    private val reportedStart = HashSet<String>()
+    private var lastTalkReport = HashMap<String, Long>()
+
+    /** Liedwechsel selbst gehört: genauen Anfang melden (nur Sender, Titel, Zeit – nichts Persönliches). startMs = Handy-Uhr, im Hörzeitpunkt. */
+    fun reportStart(stationId: String, title: String, startMs: Long, latencyMs: Long, accSec: Int) {
+        val key = stationId + "|" + Scanner.normalize(title)
+        synchronized(reportedStart) { if (reportedStart.size > 200) reportedStart.clear(); if (!reportedStart.add(key)) return }
+        val at = (startMs - latencyMs - clockOffset) / 1000.0   // Server-Uhr, so wie der Server den Stream sieht
+        Thread { runCatching { fetch("/start?s=" + URLEncoder.encode(stationId, "UTF-8") + "&q=" + URLEncoder.encode(title, "UTF-8") +
+            "&at=" + String.format(java.util.Locale.US, "%.1f", at) + "&a=$accSec", 5000, 5_000) } }.start()
+    }
+
+    /** Hier läuft schon länger Sprache/Werbung (Klang-Erkennung): anderen Hörern Bescheid geben (höchstens alle 60 s je Sender). */
+    fun reportTalk(stationId: String, ms: Long) {
+        val now = System.currentTimeMillis()
+        synchronized(reportedStart) { if ((lastTalkReport[stationId] ?: 0L) + 60_000L > now) return; lastTalkReport[stationId] = now }
+        Thread { runCatching { fetch("/talk?s=" + URLEncoder.encode(stationId, "UTF-8") + "&ms=$ms", 5000, 5_000) } }.start()
+    }
+
     fun reportAd(stationId: String, ms: Long) {
         Thread { runCatching { fetch("/ad?s=" + URLEncoder.encode(stationId, "UTF-8") + "&ms=$ms", 5000, 10_000) } }.start()
     }

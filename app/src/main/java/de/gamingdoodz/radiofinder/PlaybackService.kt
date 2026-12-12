@@ -716,6 +716,8 @@ class PlaybackService : MediaLibraryService() {
                 NowSong.durMs = Covers.get(clean)?.durMs ?: 0L
                 if (!first) {
                     NowSong.startMs = now
+                    // Anderen Hörern den genauen Anfang melden (nur wenn ein Lied zum Lied wechselte)
+                    if (NowSong.title != null && !first) Radar.reportStart(stationId, clean, now, Latency.of(this, stationId), if (Latency.measured(this, stationId)) 4 else 10)
                     // Versatz zum Server messen, sobald der Server diesen Wechsel kennt (nächste Abgleiche)
                     calibrate(stationId, norm, now)
                 } else if (!NowSong.recall(stationId, clean)) {
@@ -814,6 +816,7 @@ class PlaybackService : MediaLibraryService() {
             }
             // Hit-Mix: Sprache zwischen den Liedern (Moderation, Jingle, Werbung) = stumm, bis wieder Musik kommt
             val talkMute = mixOn && hitMix.muteForTalk()
+            if ((on || mixOn) && id != null && SoundSense.talkFor(20_000)) Radar.reportTalk(id, 20_000L)   // andere Hörer: dort läuft gerade Sprache/Werbung
             if (!on) {
                 if (talkMute && !adMuted) { adMuted = true; p.volume = 0f }
                 else if (!talkMute && adMuted) { adMuted = false; p.volume = baseVolume }
