@@ -28,6 +28,14 @@ object Dislikes {
         cache = null
     }
 
+    /** Daumen runter für dieses Lied wieder aufheben (z. B. wenn es jetzt doch gefällt). */
+    fun remove(c: Context, title: String) {
+        val k = MixLogic.songKey(title)
+        val p = prefs(c)
+        val set = p.getStringSet("songs", emptySet()).orEmpty()
+        if (k in set) { p.edit().putStringSet("songs", set - k).apply(); cache = null }
+    }
+
     fun clear(c: Context) { prefs(c).edit().clear().apply(); cache = null }
 
     fun count(c: Context) = songs(c).size + artists(c).size

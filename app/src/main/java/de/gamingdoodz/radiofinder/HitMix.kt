@@ -332,7 +332,15 @@ class HitMix(
             val ti = t.substringAfter(" - ").substringAfter(" – ").trim()
             Entry("sm:" + t.hashCode(), Kind.TRACK, ti, a, "", "", ti)
         }
-        val all = heard + favTracks + artistSongs + similar
+        // Daumen hoch: Lieder doppelt vorn, dazu die Top-Lieder dieser Künstler
+        val liked = Likes.all(context).takeLast(40).map { t ->
+            val artist = t.substringBefore(" - ").substringBefore(" – ").trim()
+            val title = t.substringAfter(" - ").substringAfter(" – ").trim()
+            Entry("lk:" + t.hashCode(), Kind.TRACK, title, artist, "", "", title)
+        }
+        val likedArtistSongs = liked.map { it.subtitle }.filter { it.isNotBlank() }.distinct().takeLast(3)
+            .flatMap { a -> Deezer.artist(a)?.let { Deezer.artistTop(it.id).take(10) }.orEmpty() }
+        val all = liked + liked + likedArtistSongs + heard + favTracks + artistSongs + similar
         return if (all.size < 5) Deezer.topGermany(100) + all else all
     }
 
@@ -1002,6 +1010,18 @@ class HitMix(
         switchedAt = System.currentTimeMillis()
         confirmed = false
         val p = player() ?: return
+        // Läuft gerade Ton (z. B. "Weiter" oder Daumen runter): kurz ausblenden (~0,15 s), dann erst umschalten
+        val loud = !Cast.active && p.isPlaying && !muted() && p.volume > 0.05f
+        if (!loud) { doSwitch(p, item); return }
+        fadeJob?.cancel()
+        val from = p.volume
+        fadeJob = scope.launch {
+            try { for (i in 4 downTo 1) { p.volume = from * i / 5f; delay(30) } } catch (_: Exception) {}
+            doSwitch(p, item)
+        }
+    }
+
+    private fun doSwitch(p: Player, item: MediaItem) {
         p.setMediaItem(prepareItem(item))
         scope.launch { delay(1_500); refreshQueue() }
         p.prepare()

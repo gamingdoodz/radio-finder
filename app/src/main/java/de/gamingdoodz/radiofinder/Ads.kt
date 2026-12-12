@@ -8,7 +8,7 @@ import android.content.Context
  * zeigt einen Countdown und der Hit-Mix bevorzugt Sender ohne Vorab-Werbung.
  */
 object Ads {
-    private val adWords = Regex("(?i)werbung|advert|commercial|pre-?roll|ad ?break|sponsor|anzeige|adswizz|triton|spot ?block|commercials")
+    private val adWords = Regex("(?i)werbung|advert|commercial|pre-?roll|ad ?break|sponsor|anzeige|adswizz|triton|spot ?block|commercials|werbe(block|pause|spot|einblendung)|reklame|ihre werbung")
 
     fun isAd(title: String?): Boolean = title != null && adWords.containsMatchIn(title)
 
