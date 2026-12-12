@@ -1301,7 +1301,7 @@ class MainActivity : ComponentActivity() {
                 Triple(R.drawable.ic_bolt, "Hit-Mix", { startHitMix(null, "– Charts") }),
                 season?.let { m -> Triple(R.drawable.ic_star, seasonLabel(m), { startHitMix(m.genreKey, "– ${m.title}") }) },
                 Triple(R.drawable.ic_heart, "Mein Mix", { startHitMix("mine", "– Mein Mix") }),
-                Triple(R.drawable.ic_kids, "Kinder", { musicAudience = 1; loadKids(); selectTab(Tab.FIND) }),
+                Triple(R.drawable.ic_kids, "Kinder-Musik", { musicAudience = 1; loadKids(); selectTab(Tab.FIND) }),
             )))
         }
 
@@ -1313,7 +1313,7 @@ class MainActivity : ComponentActivity() {
             val others = Recent.all(this).filter { it.kind != Kind.STATION }.take(6)
             val again = (songs + others).distinctBy { it.id }
             if (again.isNotEmpty()) {
-                rows.add(Row.Header("Weiterhören"))
+                rows.add(Row.Header("Zuletzt gehört"))
                 rows.add(Row.Carousel(again))
             }
         }
@@ -1962,7 +1962,7 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_library, "Kompakte Ansicht", "Kleinere Karten, mehr auf einen Blick",
                 toggle = compact, chevron = false) { Settings.setCompact(this, !compact); render() },
             Row.Setting(R.drawable.ic_home, "Startseite anpassen", "Bereiche ein- und ausblenden") { homeSheet() },
-            Row.Setting(R.drawable.ic_play, "Start mit", null, value = tabName) {
+            Row.Setting(R.drawable.ic_play, "App startet mit", null, value = tabName) {
                 choiceSheet("App startet mit", listOf("Start", "Musik", "Hörspiele", "Bibliothek"), Settings.startTab(this)) {
                     Settings.setStartTab(this, it); render()
                 }
@@ -1976,7 +1976,7 @@ class MainActivity : ComponentActivity() {
         ))
 
         settingsGroup("Kinder", listOf(
-            Row.Setting(R.drawable.ic_kids, "Kinder-Modus", "Nur Kinderinhalte, Beenden mit PIN",
+            Row.Setting(R.drawable.ic_kids, "Kinder-Modus", "Sperrt die App auf Kinderinhalte, Beenden mit PIN",
                 value = "Starten") { startKidsMode() },
         ))
 
@@ -2466,7 +2466,7 @@ class MainActivity : ComponentActivity() {
         if (Dislikes.count(this) > 0)
             opts.add(Option(R.drawable.ic_heart_outline, "Gesperrte Lieder wieder erlauben", "${Dislikes.count(this)} gesperrt") { Dislikes.clear(this); showHint("Alles wieder erlaubt") })
         if (opts.isEmpty()) return
-        sheet("Mehr", song ?: "", null, "", false, null, opts)
+        sheet("Optionen", song ?: "", null, "", false, null, opts)
     }
 
     private fun dislike(song: String, wholeArtist: Boolean) {
