@@ -664,6 +664,8 @@ async def h_stations(req):
 
 # ---------------- Werbung am Senderanfang: von allen Apps gemeldet, für alle gemerkt ----------------
 ADS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ads.json")
+talk_until: dict = {}   # Sender-ID -> bis wann Hörer dort Sprache/Werbung melden (Zeit)
+crowd_start: dict = {}  # Sender-ID -> norm des Liedes, dessen Anfang schon von einem Hörer gemeldet wurde
 ads: dict = {}   # Sender-ID -> [Durchschnitt ms, Anzahl Meldungen]
 _ads_cache = {"t": 0, "body": None}
 
@@ -698,6 +700,51 @@ async def h_ad(req):
     n = min(n + 1, 20)  # neuere Meldungen zählen stärker
     avg = avg + (ms - avg) / n
     ads[sid] = [int(avg), n]
+    return web.json_response({"ok": True})
+
+
+async def h_start(req):
+    """Eine App hat den Liedwechsel selbst gehört: s = Sender, q = Titel, at = Anfang (Server-Zeit, s), a = Genauigkeit (± s).
+    Wird nur übernommen, wenn es zum aktuellen Titel des Senders passt und glaubwürdig ist. Keine Nutzerdaten."""
+    sid = (req.query.get("s") or "")[:64]
+    q = (req.query.get("q") or "")[:200]
+    try:
+        at = float(req.query.get("at", "0"))
+        acc = int(req.query.get("a", "8"))
+    except ValueError:
+        return web.json_response({"ok": False})
+    t = time.time()
+    n = now.get(sid)
+    if not n or sid not in ids_map() or not q or t - n["time"] > 60:
+        return web.json_response({"ok": False})
+    norm = normalize(q)
+    acc = max(2, min(acc, 15))
+    # gleiches Lied wie beim Server, Anfang nicht in der Zukunft und höchstens 9 Minuten her, Genauigkeit besser als bisher
+    if norm != n["norm"] or at > t + 2 or t - at > 540 or (n.get("exact") and n.get("acc", 60) <= acc):
+        return web.json_response({"ok": False})
+    # Schon einmal gemeldet: nur übernehmen, wenn es nahe beieinander liegt (gegen Unsinn-Meldungen)
+    if crowd_start.get(sid) == norm and abs(at - n["since"]) > 20:
+        return web.json_response({"ok": False})
+    n["since"], n["exact"], n["acc"] = min(at, t), True, acc
+    crowd_start[sid] = norm
+    if len(crowd_start) > 5000:
+        crowd_start.clear()
+    return web.json_response({"ok": True})
+
+
+async def h_talk(req):
+    """Eine App hört auf Sender s gerade Sprache/Werbung (ms = wie lange schon). Andere Apps meiden den Sender kurz."""
+    sid = (req.query.get("s") or "")[:64]
+    try:
+        ms = int(req.query.get("ms", "0"))
+    except ValueError:
+        ms = 0
+    if not sid or ms < 15_000 or ms > 600_000 or sid not in ids_map():
+        return web.json_response({"ok": False})
+    t = time.time()
+    if len(talk_until) > 5000:
+        talk_until.clear()
+    talk_until[sid] = max(talk_until.get(sid, 0), t + 90)   # höchstens 90 s, danach melden Hörer erneut
     return web.json_response({"ok": True})
 
 
@@ -1880,7 +1927,8 @@ def snapshot():
         return _snaps[-1]
     # Letzter Wert: Genauigkeit des Anfangs in s (±), -1 = Anfang unbekannt
     snap = {sid: (n["title"], int(n["since"]), int(n["time"]), 1 if n.get("exact") else 0,
-                  int(n.get("acc", 60)) if n.get("exact") else -1)
+                  int(n.get("acc", 60)) if n.get("exact") else -1,
+                  1 if talk_until.get(sid, 0) > t else 0)
             for sid, n in fresh() if is_song(n["title"])}
     _ver["n"] += 1
     _snaps.append((_ver["n"], t, snap))
@@ -1910,8 +1958,8 @@ async def h_sync(req):
             rows = []
             for sid, val in snap.items():
                 o = old.get(sid)
-                if o is not None and o[0] == val[0]:
-                    continue  # unverändert
+                if o is not None and (o[0], o[1], o[3], o[4], o[5:]) == (val[0], val[1], val[3], val[4], val[5:]):
+                    continue  # unverändert (Titel, Anfang, Genauigkeit, Sprach-Hinweis; die Sehzeit allein zählt nicht)
                 if o is not None:
                     rows.append([sid, *val])  # Sender kennt die App schon
                 elif sid in ids:
@@ -1934,7 +1982,7 @@ async def main():
     app.add_routes([web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
                     web.get("/sync", h_sync), web.get("/charts", h_charts),
                     web.get("/similar", h_similar), web.get("/wish", h_wish),
-                    web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/stations", h_stations),
+                    web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/start", h_start), web.get("/talk", h_talk), web.get("/stations", h_stations),
                     web.get("/cover", h_cover), web.get("/verify", h_verify), web.get("/list", h_list),
                     web.get("/event", h_event), web.get("/popular", h_popular),
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)
