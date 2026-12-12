@@ -2445,6 +2445,9 @@ class MainActivity : ComponentActivity() {
         val opts = mutableListOf<Option>()
         if (song != null) {
             opts.add(Option(R.drawable.ic_sparkle, "Mehr davon", "Hit-Mix mit ähnlichen Liedern") { moreLike(song) })
+            val liked = Likes.isLiked(this, song)
+            opts.add(Option(R.drawable.ic_heart, if (liked) "Gefällt mir nicht mehr" else "Gefällt mir (Daumen hoch)",
+                "Mein Mix nimmt mehr davon") { showHint(if (Likes.toggle(this, song)) "👍 Merk ich mir – mehr davon in Mein Mix" else "Wieder entfernt") })
             opts.add(Option(R.drawable.ic_share, "Teilen", null) { shareSong() })
             opts.add(Option(R.drawable.ic_close, "Lied nicht mehr spielen", if (mixOn) "Kommt im Mix nicht mehr, gleich weiter" else "Kommt im Mix nicht mehr") { dislike(song, false) })
             val artist = song.substringBefore(" - ").substringBefore(" – ").trim()
@@ -2458,6 +2461,8 @@ class MainActivity : ComponentActivity() {
                 null) { Favorites.toggle(this, st); showHint(if (fav) "Sender entfernt" else "♥ Sender gemerkt"); updatePlayer() })
         }
         if (mixOn) opts.add(Option(R.drawable.ic_stop, "Mix beenden", null) { stopHitMix(); mixEndedHint(); updatePlayer() })
+        if (Likes.all(this).isNotEmpty())
+            opts.add(Option(R.drawable.ic_heart_outline, "Gemerkte Lieder zurücksetzen", "${Likes.all(this).size} mit Daumen hoch") { Likes.clear(this); showHint("Zurückgesetzt") })
         if (Dislikes.count(this) > 0)
             opts.add(Option(R.drawable.ic_heart_outline, "Gesperrte Lieder wieder erlauben", "${Dislikes.count(this)} gesperrt") { Dislikes.clear(this); showHint("Alles wieder erlaubt") })
         if (opts.isEmpty()) return

@@ -221,7 +221,7 @@ object MixLogic {
 
     // ---------------- Liedtitel oder Ansage? ----------------
 
-    private val talkWords = Regex("(?i)nachrichten|news|verkehr|wetter|werbung|podcast|interview|magazin|sendung|moderation|gewinnspiel")
+    private val talkWords = Regex("(?i)nachrichten|news|verkehr|wetter|werbung|podcast|interview|magazin|sendung|moderation|gewinnspiel|horoskop|b[öo]rsen|sportschau|sportnachrichten|wetterbericht|verkehrsmeldung|h[öo]rspiel|kolumne|werbeblock|werbepause")
 
     private val junk = Regex("(?i)verbraucherinfo|ein angebot de[rs]|livestream|anzeige|hotline|jetzt anrufen|www\\.|" +
         "\\b[\\w-]+\\.(com|de|ch|at|fm|net|org|info|eu|io|radio)\\b|\\d{3,}[\\s/-]\\d{2,}")
