@@ -2927,6 +2927,7 @@ class MainActivity : ComponentActivity() {
             val e = NowSong.elapsed().coerceAtMost(if (NowSong.durMs > 0) NowSong.durMs else Long.MAX_VALUE)
             when {
                 songKnown -> {
+                    seek.thumb?.mutate()?.alpha = 255
                     seek.visibility = View.VISIBLE; seek.isEnabled = false
                     seek.max = NowSong.durMs.toInt().coerceAtLeast(1); seek.progress = e.toInt()
                     // Wie bei Spotify: links wie weit, rechts wie lang das Lied insgesamt ist
@@ -2949,7 +2950,9 @@ class MainActivity : ComponentActivity() {
                         // Länge bekannt, Anfang nicht: Leiste ab "mindestens" (wächst mit, nie zu weit)
                         seek.visibility = View.VISIBLE; seek.isEnabled = false
                         seek.max = d.toInt(); seek.progress = min.toInt()
-                        posText.text = "mind. ${fmt(min)}"; durText.text = fmt(d)
+                        // Anfang unbekannt: der Punkt steht nicht für die echte Stelle, nur "mindestens so weit" -> Punkt ausblenden, Ende offen
+                        seek.thumb?.mutate()?.alpha = 0
+                        posText.text = "mind. ${fmt(min)}"; durText.text = "bis ${fmt(d)}"
                     } else posText.text = if (nt != null && min >= 1_000L) "Lied läuft seit mind. ${fmt(min)}" else ""
                 }
             }
