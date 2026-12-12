@@ -49,6 +49,27 @@ object Covers {
         else Info(hit.artwork, hit.title, hit.subtitle, Deezer.durations[hit.id] ?: 0L).also { cache[k] = it; coverUrls.add(hit.artwork) }
     }
 
+    private val durCache = ConcurrentHashMap<String, Long>()
+
+    /** Reserve für die Liedlänge, wenn Server/Deezer nichts liefern (iTunes-Suche, kostenlos). 0 = unbekannt. */
+    suspend fun durationFallback(radioTitle: String): Long = withContext(Dispatchers.IO) {
+        val k = key(radioTitle)
+        durCache[k]?.let { return@withContext it }
+        val artist = radioTitle.substringBefore(" - ").substringBefore(" – ").trim()
+        val title = radioTitle.substringAfter(" - ").substringAfter(" – ").replace(Regex("\\(.*?\\)|\\[.*?\\]"), "").trim()
+        val text = Net.get("https://itunes.apple.com/search?entity=song&limit=8&term=" +
+            java.net.URLEncoder.encode("$artist $title", "UTF-8"), 6000, 8000, 300_000) ?: return@withContext 0L
+        val d = runCatching {
+            val arr = org.json.JSONObject(text).optJSONArray("results") ?: return@runCatching 0L
+            (0 until arr.length()).asSequence().mapNotNull { arr.optJSONObject(it) }.firstOrNull { o ->
+                o.optLong("trackTimeMillis") in 60_000L..900_000L &&
+                    LiveIndex.Song(Entry("", Kind.TRACK, o.optString("trackName"), o.optString("artistName"), "", "", "")).matches(k)
+            }?.optLong("trackTimeMillis") ?: 0L
+        }.getOrDefault(0L)
+        durCache[k] = d
+        d
+    }
+
     /** Eintrag für einen Sender mit Lied: Cover und schöne Schreibweise, wenn bekannt. */
     fun dress(e: Entry): Entry {
         if (e.kind != Kind.STATION || e.title == e.name) return e
