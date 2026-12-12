@@ -1070,6 +1070,11 @@ class PlaybackService : MediaLibraryService() {
             if (info != null && info.durMs > 0 && NowSong.title == Text.clean(title) && NowSong.durMs != info.durMs) {
                 NowSong.durMs = info.durMs; durNew = true
             }
+            // Länge sonst unbekannt (Server/Deezer ohne Treffer): Reserve-Suche, damit die Laufleiste trotzdem erscheint
+            if (LiveIndex.isMusic(title) && NowSong.title == Text.clean(title) && NowSong.durMs == 0L) {
+                val d = Covers.durationFallback(title)
+                if (d > 0 && NowSong.title == Text.clean(title) && NowSong.durMs == 0L) { NowSong.durMs = d; durNew = true }
+            }
             val target = cover ?: stationLogos[id]
             val p = session?.player ?: return@launch
             val cur = p.currentMediaItem ?: return@launch
