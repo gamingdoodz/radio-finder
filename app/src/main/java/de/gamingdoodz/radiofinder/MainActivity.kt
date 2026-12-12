@@ -1049,7 +1049,7 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
             else @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
         } catch (_: Exception) { null }
-        if (installer == "com.android.vending") return
+        if (installer == "com.android.vending") { playUpdate(); return }
         lifecycleScope.launch {
             val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 Net.get("https://api.github.com/repos/gamingdoodz/radio-finder/releases/latest")
@@ -1070,6 +1070,58 @@ class MainActivity : ComponentActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    private var playUpdateMgr: com.google.android.play.core.appupdate.AppUpdateManager? = null
+    private val playUpdateListener = com.google.android.play.core.install.InstallStateUpdatedListener { st ->
+        when (st.installStatus()) {
+            com.google.android.play.core.install.model.InstallStatus.DOWNLOADED -> playUpdateReady()
+            com.google.android.play.core.install.model.InstallStatus.FAILED,
+            com.google.android.play.core.install.model.InstallStatus.CANCELED -> { updateRow = null; render() }
+            else -> {}
+        }
+    }
+
+    private fun playUpdateReady() {
+        updateRow = Row.Action("Update bereit", "Tippen: Hitradar startet neu und ist danach aktuell", dark = true, icon = R.drawable.ic_star) {
+            runCatching { playUpdateMgr?.completeUpdate() }
+        }
+        render()
+    }
+
+    /** Aus Google Play installiert: Play fragt, ob es eine neuere Version gibt (höchstens alle 12 Stunden, still bei Fehlern). */
+    private fun playUpdate() {
+        try {
+            val p = Settings.prefs(this)
+            val now = System.currentTimeMillis()
+            if (now - p.getLong("play_upd_at", 0L) < 12 * 3600_000L) return
+            p.edit().putLong("play_upd_at", now).apply()
+            val mgr = com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(applicationContext)
+            playUpdateMgr = mgr
+            mgr.registerListener(playUpdateListener)
+            mgr.appUpdateInfo.addOnSuccessListener { info ->
+                try {
+                    if (isFinishing || isDestroyed) return@addOnSuccessListener
+                    val ok = com.google.android.play.core.install.model.AppUpdateType.FLEXIBLE
+                    if (info.installStatus() == com.google.android.play.core.install.model.InstallStatus.DOWNLOADED) {
+                        playUpdateReady()
+                    } else if (info.updateAvailability() == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE &&
+                        info.isUpdateTypeAllowed(ok)) {
+                        updateRow = Row.Action("Neue Version verfügbar", "Tippen zum Aktualisieren – Hitradar läuft dabei weiter", dark = true, icon = R.drawable.ic_star) {
+                            runCatching {
+                                mgr.startUpdateFlow(info, this, com.google.android.play.core.appupdate.AppUpdateOptions.newBuilder(ok).build())
+                            }
+                        }
+                        render()
+                    }
+                } catch (_: Exception) {}
+            }
+        } catch (_: Throwable) {}
+    }
+
+    override fun onDestroy() {
+        runCatching { playUpdateMgr?.unregisterListener(playUpdateListener) }
+        super.onDestroy()
     }
 
     /** Schmaler Balken über dem Player: was gerade im Hintergrund läuft. */
