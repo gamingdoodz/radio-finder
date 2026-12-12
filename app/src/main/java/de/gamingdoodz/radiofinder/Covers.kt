@@ -19,10 +19,8 @@ object Covers {
     /** Ist dieses Bild ein Lied-Cover (und kein Senderlogo)? */
     fun isCover(url: String) = url in coverUrls
 
-    private val ADDONS = Regex("\\{.*?\\}|\\(.*?\\)|\\[.*?\\]|(?i)\\s+-\\s+(remaster(ed)?( \\d{4})?|radio (edit|version|mix)|single version|album version|live|mono|stereo|\\d{4} (remaster|version|mix))\\s*$")
-
     /** Zusätze wie {1984}, (Remastered), [Live], "- Radio Edit" weg, damit Deezer/iTunes das Lied finden. */
-    fun stripAddons(radioTitle: String) = radioTitle.replace(ADDONS, " ").replace(Regex("\\s+"), " ").trim().ifBlank { radioTitle }
+    fun stripAddons(radioTitle: String) = TitleClean.strip(radioTitle)
 
     /** Der Sender kürzt Titel oft ("... Playhouse" statt "... Playhouse Down"): passt, wenn alle Wörter des Sender-Titels (mind. 2) im Treffer stehen und der Künstler stimmt. */
     private fun looseMatch(hitTitle: String, hitArtist: String, cleanRadio: String): Boolean {
