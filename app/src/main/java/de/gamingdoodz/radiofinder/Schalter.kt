@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * Fernschalter: config/schalter.json im öffentlichen Repo (nur der Besitzer kann es ändern).
+ * Fernschalter: schalter.json im eigenen öffentlichen Repo gamingdoodz/hitradar-schalter (Rückfall: config/schalter.json in radio-finder) (nur der Besitzer kann es ändern).
  *  aus=true   -> App ist ganz aus (Hinweis, kein Radio, keine Server-Funktionen).
  *  drossel=1  -> Server seltener fragen (3x längere Abstände).
  *  drossel=2  -> Server-Funktionen aus, Radio läuft weiter.
@@ -13,6 +13,7 @@ import org.json.JSONObject
  */
 object Schalter {
     private val urls = listOf(
+        "https://raw.githubusercontent.com/gamingdoodz/hitradar-schalter/main/schalter.json",
         "https://raw.githubusercontent.com/gamingdoodz/radio-finder/main/config/schalter.json",
         "https://cdn.jsdelivr.net/gh/gamingdoodz/radio-finder@main/config/schalter.json",
     )

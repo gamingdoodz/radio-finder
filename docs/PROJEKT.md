@@ -93,7 +93,7 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 
 ## Fernschalter (Not-Aus und Drossel)
 
-Datei `config/schalter.json` im öffentlichen Repo. Nur Betreiber (Repo-Besitzer) kann sie ändern, in der App gibt es keine Einstellung dafür.
+Datei `schalter.json` im eigenen Repo `gamingdoodz/hitradar-schalter` (muss **öffentlich** sein; so bleibt es nutzbar, auch wenn radio-finder privat wird). Rückfall: `config/schalter.json` in radio-finder. Nur Betreiber (Repo-Besitzer) kann sie ändern, in der App gibt es keine Einstellung dafür.
 Die App holt sie von `raw.githubusercontent.com` (Rückfall jsDelivr), höchstens alle 15 Min., und merkt sich den letzten Stand. Datei fehlt, GitHub down oder kaputt: App läuft normal (nie aus).
 
 - `"aus": true` = App ganz aus: Hinweis mit `meldung`, Radio stoppt, keine Server-Funktionen.
@@ -101,8 +101,8 @@ Die App holt sie von `raw.githubusercontent.com` (Rückfall jsDelivr), höchsten
 - Wirkt nur in Versionen mit Fernschalter (ab dem Build nach 12.12.). Ältere Versionen ignorieren ihn.
 
 **Am Handy umstellen (GitHub-App oder Browser):**
-1. GitHub öffnen, einloggen, Repo `gamingdoodz/radio-finder`.
-2. Ordner `config` → Datei `schalter.json` öffnen.
+1. GitHub öffnen, einloggen, Repo `gamingdoodz/hitradar-schalter`.
+2. Datei `schalter.json` öffnen.
 3. Stift-Symbol (Bearbeiten) tippen.
 4. `false` bei `aus` auf `true` ändern (oder `drossel` auf 1 oder 2). Meldungstext darf geändert werden.
 5. „Commit changes“ tippen, bestätigen. Nach spätestens ca. 20 Minuten greift es bei allen.
