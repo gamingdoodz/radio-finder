@@ -131,6 +131,7 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 
 ## Verlauf
 
+- 12.12. (nachts): Beschriftungen klarer: Start „Zuletzt gehört“ (statt zweimal „Weiterhören“), Kachel „Kinder-Musik“ (≠ Kinder-Modus), „App startet mit“, Player-Menü „Optionen“. Nur Texte, nicht hochgeladen. Offene Geschmacksfragen an Betreiber im Thread „App übersichtlicher machen“.
 - 12.12. (abends): Daumen hoch (`Likes.kt`, •••-Menü → Mein Mix nimmt gemerkte Lieder + Künstler bevorzugt), 0,15 s Ausblenden beim Wechsel (HitMix.switchTo), mehr Werbe-/Ansage-Wörter. Gebaut + Tests grün, noch nicht hochgeladen (heute schon 3 Uploads). Vorladen (warmUp), Einblenden, Daumen runter und Widget mit Hit-Mix-Knopf gab es schon.
 - 12.12.: Fernschalter eingebaut (`config/schalter.json`, `Schalter.kt`): Not-Aus und Drossel, fail-open, siehe Abschnitt oben. Kommt mit dem nächsten Build zu den Nutzern.
 - 2.12.: Betreiber gab frei: 1.0.204 (alle Verbesserungen vom 2.12.) im internen + geschlossenen Test. Offen: Betreiber prüft am Handy/im Auto.
