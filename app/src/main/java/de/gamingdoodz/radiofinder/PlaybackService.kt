@@ -700,7 +700,7 @@ class PlaybackService : MediaLibraryService() {
         val music = LiveIndex.isMusic(clean) && !Ads.isAd(clean) && !MixLogic.isStationJingle(clean, stationName) && !MixLogic.isProgramTitle(clean, LiveIndex.brands)
         // Werbeblock mitten im Programm, vom Sender im Titel gemeldet: stumm, bis wieder Musik kommt
         // Verkehr/Nachrichten/Wetter als Titel: nur im Auto erwünscht, in der normalen App wie Werbung (stumm bis wieder ein Lied kommt)
-        if ((Ads.isAd(clean) || (MixLogic.isServiceTitle(clean) && !carConnected())) && stationId == NowSong.stationId) {
+        if ((Ads.isAd(clean) || (MixLogic.isServiceTitle(clean) && (!carConnected() || (MixLogic.isTrafficTitle(clean) && !Verkehr.relevant(this, stationName))))) && stationId == NowSong.stationId) {
             if (adTitleSince == 0L) {
                 adTitleSince = now
                 sleepHandler.removeCallbacks(adMuteCheck); sleepHandler.post(adMuteCheck)
@@ -1256,18 +1256,22 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var trafficCache: Pair<Long, List<MediaItem>>? = null
+    private var trafficCacheState = ""
 
     /** Regionale Sender mit Verkehrsmeldungen (meist alle 30 Minuten und bei Staus sofort). */
     private suspend fun trafficStations(): List<MediaItem> {
-        trafficCache?.let { (t, l) -> if (System.currentTimeMillis() - t < 24 * 3600_000L && l.isNotEmpty()) return l }
+        val mine = Verkehr.state(this)
+        if (mine.isEmpty()) return emptyList()
+        trafficCache?.let { (t, l) -> if (trafficCacheState == mine && System.currentTimeMillis() - t < 3600_000L && l.isNotEmpty()) return l }
         val list = listOf(
             "Bayern 3" to "Bayern", "Antenne Bayern" to "Bayern", "SWR3" to "Baden-Württemberg, Rheinland-Pfalz",
             "hr3" to "Hessen", "WDR 2" to "Nordrhein-Westfalen", "NDR 2" to "Niedersachsen, Hamburg, Schleswig-Holstein, MV",
             "MDR JUMP" to "Sachsen, Sachsen-Anhalt, Thüringen", "Antenne Brandenburg" to "Berlin, Brandenburg",
             "SR 1" to "Saarland", "Bremen Vier" to "Bremen", "Hitradio Ö3" to "Österreich", "Radio SRF 1" to "Schweiz",
         )
+        // Nur Sender der eigenen Region (Bundesland eingestellt oder grob per Standort). Ohne beides: keine Verkehrsmeldungen.
         val items = coroutineScope {
-            list.map { (name, region) ->
+            list.filter { (name, _) -> mine in Verkehr.regionsOf(name) }.map { (name, region) ->
                 async {
                     val e = Radar.stations(name)?.firstOrNull { Scanner.normalize(it.name).startsWith(Scanner.normalize(name)) }
                         ?: Radar.stations(name)?.firstOrNull()
@@ -1275,7 +1279,7 @@ class PlaybackService : MediaLibraryService() {
                 }
             }.awaitAll().filterNotNull()
         }
-        if (items.isNotEmpty()) trafficCache = System.currentTimeMillis() to items
+        if (items.isNotEmpty()) { trafficCache = System.currentTimeMillis() to items; trafficCacheState = mine }
         return items
     }
 

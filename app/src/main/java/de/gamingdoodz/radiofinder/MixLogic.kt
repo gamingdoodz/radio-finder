@@ -230,6 +230,8 @@ object MixLogic {
     fun isServiceTitle(title: String) = title.isNotBlank() && !title.contains(" - ") && !title.contains(" – ") &&
         Regex("(?i)verkehr|nachrichten|news|wetter|staumeldung|blitzer").containsMatchIn(title)
 
+    fun isTrafficTitle(title: String) = isServiceTitle(title) && Regex("(?i)verkehr|stau|blitzer").containsMatchIn(title)
+
     /** Ein Liedtitel sieht meist so aus: "Künstler - Titel". Sendungen, Nachrichten, Werbung nicht. */
     fun isMusicTitle(title: String) =
         (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
