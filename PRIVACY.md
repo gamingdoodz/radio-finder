@@ -2,7 +2,7 @@
 
 Stand: Dezember 2026
 
-**Verantwortlich (Art. 13 DSGVO):** Kevin Gipp (Entwickler „gamingdoodz“) · E-Mail: gamingdoodz@googlemail.com
+**Verantwortlich (Art. 13 DSGVO):** Kevin Gipp (Entwickler „gamingdoodz“) · E-Mail: hitradar.app@gmail.com
 
 **Kurz gesagt: Hitradar sammelt keine persönlichen Daten und hat keine Konten, keine Werbung und kein Tracking.**
 
@@ -56,10 +56,10 @@ Die App enthält einen Kinder-Modus, erhebt aber auch dort keine Daten.
 Damit alle von beliebten Liedern profitieren („Beliebt bei Hitradar-Hörern“), meldet die App gehörte, gemerkte oder zu Playlists hinzugefügte Lieder sowie gestartete Mix-Arten an den Hitradar-Server. Übertragen wird nur der Liedtitel bzw. die Mix-Art – keine Kennung, kein Konto, kein Gerät. Der Server zählt nur Summen pro Tag und löscht sie nach 7 Tagen. IP-Adressen werden dabei nicht gespeichert. Abschaltbar unter Mehr → Einstellungen → „Anonym beitragen“.
 
 ## Für Radiosender
-Hitradar spielt öffentlich angebotene Streams ab und zeigt die vom Sender mitgeschickten Titel an. Es werden keine Inhalte gespeichert oder aufgezeichnet. Möchte ein Sender nicht in Hitradar erscheinen, genügt eine kurze E-Mail an gamingdoodz@googlemail.com – er wird dann umgehend entfernt.
+Hitradar spielt öffentlich angebotene Streams ab und zeigt die vom Sender mitgeschickten Titel an. Es werden keine Inhalte gespeichert oder aufgezeichnet. Möchte ein Sender nicht in Hitradar erscheinen, genügt eine kurze E-Mail an hitradar.app@gmail.com – er wird dann umgehend entfernt.
 
 ## Deine Rechte
 Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Da Hitradar keine personenbezogenen Daten speichert, liegen in der Regel keine Daten über dich vor.
 
 ## Kontakt
-Kevin Gipp · gamingdoodz@googlemail.com
+Kevin Gipp · hitradar.app@gmail.com
