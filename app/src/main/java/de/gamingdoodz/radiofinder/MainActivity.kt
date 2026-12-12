@@ -1931,6 +1931,8 @@ class MainActivity : ComponentActivity() {
                 toggle = Settings.muteAds(this), chevron = false) { Settings.setMuteAds(this, !Settings.muteAds(this)); render() },
             Row.Setting(R.drawable.ic_eq, "Werbung am Klang erkennen", "Hört kurz nach dem Umschalten, ob Musik oder Sprache läuft (nur auf dem Handy)",
                 toggle = Settings.soundSense(this), chevron = false) { Settings.setSoundSense(this, !Settings.soundSense(this)); render() },
+            Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
+                value = Verkehr.label(this)) { trafficSheet() },
             Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
                 toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
             Row.Setting(R.drawable.ic_note, "Meine Musik-Apps", "Zum Öffnen von Liedern",
@@ -2075,6 +2077,21 @@ class MainActivity : ComponentActivity() {
                     render()
                 }
             })
+    }
+
+    private fun trafficSheet() {
+        val opts = mutableListOf(
+            Option(R.drawable.ic_eq, "Standort nutzen", "Ungefähr, nur auf dem Handy – nichts wird gesendet") {
+                Verkehr.setSetting(this, "auto")
+                if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 7)
+                render()
+            },
+            Option(R.drawable.ic_eq, "Aus", "Keine Verkehrsmeldungen im Auto") { Verkehr.setSetting(this, ""); render() },
+        )
+        Verkehr.states.forEach { (k, n, _) ->
+            opts.add(Option(if (Verkehr.setting(this) == k) R.drawable.ic_play else R.drawable.ic_eq, n, "") { Verkehr.setSetting(this, k); render() })
+        }
+        sheet("Verkehr im Auto", "Nur für Android Auto. In der App selbst werden Verkehrsmeldungen übersprungen.", null, "", false, null, opts)
     }
 
     private fun qualitySheet() {

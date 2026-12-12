@@ -1,6 +1,6 @@
 # Datenschutzerklärung – Hitradar
 
-Stand: November 2026
+Stand: Dezember 2026
 
 **Verantwortlich (Art. 13 DSGVO):** {{ANBIETER_NAME}} (Entwickler „gamingdoodz“) · E-Mail: hitradar.app@gmail.com
 
@@ -22,10 +22,17 @@ Der Server zählt, welche Lieder Radiosender spielen und in welcher Reihenfolge.
 ## Werbung am Senderanfang
 Misst die App, wie lange ein Sender beim Einschalten Werbung spielt, meldet sie **nur die Sender-ID und die Dauer** an den Hitradar-Server. So profitieren alle Nutzer davon. Es werden dabei keine Daten über dich gespeichert.
 
+## Verkehrsmeldungen im Auto (Standort)
+Für Android Auto kann Hitradar Verkehrsmeldungen von Sendern deiner Region anbieten. Dafür fragt die App **einmalig und freiwillig** nach dem **ungefähren Standort** (Berechtigung „Ungefährer Standort“). Daraus bestimmt sie auf deinem Gerät grob dein Bundesland. **Der Standort wird nur auf deinem Gerät verwendet und gespeichert, nie an den Hitradar-Server oder Dritte gesendet.** Alternativ kannst du das Bundesland in den Einstellungen selbst wählen oder die Funktion ausschalten (Mehr → Einstellungen → „Verkehr im Auto“). Ohne Standort und ohne Auswahl gibt es keine Verkehrsmeldungen.
+
+## Hörer-Meldungen (anonym)
+Hört die App selbst, wann ein Lied auf einem Sender anfängt oder dass dort länger Sprache/Werbung läuft, meldet sie **nur Sender-ID, Liedtitel und Zeitpunkt** an den Hitradar-Server. So wird die Laufleiste für alle genauer und Sender mit Werbung können gemieden werden. Es werden keine Kennung und keine IP-Adresse gespeichert.
+
 ## Verbindungen zu anderen Diensten
 Damit die App funktioniert, ruft sie Inhalte direkt von diesen Diensten ab. Dabei sieht der jeweilige Dienst – wie bei jedem Webseitenaufruf – deine IP-Adresse:
 - Internetradio-Sender und radio-browser.info (Senderliste, laufende Titel)
 - Deezer (Charts, Vorschauen), Jamendo, Audius, Internet Archive / LibriVox (freie Musik und Hörbücher)
+- Apple iTunes-Suche (nur Liedlänge, falls andere Quellen sie nicht kennen)
 - Apple Podcasts-Verzeichnis und die jeweiligen Podcast-Anbieter (Hörspiele)
 - GitHub (Prüfung auf neue Versionen, nur bei Installation außerhalb von Google Play)
 
@@ -36,6 +43,7 @@ Um dir beim Öffnen eines Liedes nur passende Apps anzubieten, prüft Hitradar *
 
 ## Berechtigungen
 - **Internet:** zum Abspielen und Suchen
+- **Ungefährer Standort (freiwillig):** nur für Verkehrsmeldungen im Auto, bleibt auf dem Gerät
 - **Benachrichtigungen:** Player, Wächter und Wecker
 - **Wecker:** für den Radio-Wecker
 - **Hintergrund-Dienst:** damit Musik und Wächter bei ausgeschaltetem Bildschirm weiterlaufen
