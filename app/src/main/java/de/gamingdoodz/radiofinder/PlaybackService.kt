@@ -161,6 +161,8 @@ class PlaybackService : MediaLibraryService() {
     private var stationStart = 0L
     private var musicSeen = false
     private var nonMusicSeen = false
+    /** Am Senderanfang wirklich Sprache gehört (Klang-Erkennung) bzw. schon Musik gehört (dann nie mehr nach gelernter Dauer stumm). */
+    private var talkSeen = false
     private var exo: ExoPlayer? = null
     private var dynamics: DynamicsProcessing? = null
     private var equalizer: android.media.audiofx.Equalizer? = null
@@ -526,7 +528,7 @@ class PlaybackService : MediaLibraryService() {
                         val took = System.currentTimeMillis() - stationStart
                         // Erst nach >10 s Musik und vorher Werbung/Ansage: das war Vorab-Werbung
                         // Vorab-Werbung hat meist gar keinen Titel: erstes Lied erst nach >12 s = Werbung davor
-                        if (took in 10_001..170_000 && (nonMusicSeen || Ads.isAd(t) || took > 12_000)) Ads.record(this@PlaybackService, id, took)
+                        if (took in 10_001..170_000 && (nonMusicSeen || Ads.isAd(t) || (took > 12_000 && talkSeen))) Ads.record(this@PlaybackService, id, took)
                         else if (took < 6_000) Ads.clear(this@PlaybackService, id)
                     } else if (t.isNotEmpty()) {
                         nonMusicSeen = true
@@ -592,7 +594,7 @@ class PlaybackService : MediaLibraryService() {
                 // Hit-Mix: in der Wiedergabeliste angetippt oder "Weiter" im Auto
                 if (hitMix.isActive && mediaItem != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
                     hitMix.onJump(mediaItem.mediaId)
-                stationStart = 0L; musicSeen = false; nonMusicSeen = false
+                stationStart = 0L; musicSeen = false; nonMusicSeen = false; talkSeen = false
                 NowSong.tune(mediaItem?.mediaId?.takeIf { it.startsWith("st:") }?.removePrefix("st:"))
                 gainForStation(NowSong.stationId)
                 adMuted = false; soundMuted = false; adTitleSince = 0L
@@ -826,10 +828,12 @@ class PlaybackService : MediaLibraryService() {
             if (sense && !music && known == 0L && since < 90_000L && NowSong.title == null &&
                 Ads.likely(this@PlaybackService, id, p.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()) &&
                 SoundSense.talkFor(5_000)) soundMuted = true
+            if (music) SoundSense.musicHeardSinceReset = true
+            if (sense && !music && NowSong.title == null && SoundSense.talkFor(5_000)) talkSeen = true
             if (music || since > 120_000L) soundMuted = false
             // Bekannte Werbung: ihre Dauer lang stumm (auch wenn der Sender schon den Liedtitel schickt),
             // ohne Titel bis zu 10 s länger, falls der Spot länger dauert
-            val shouldMute = talkMute || !music && (adTitle || soundMuted || known > 0 && (since < known || (NowSong.title == null && since < known + 10_000)))
+            val shouldMute = talkMute || !music && (adTitle || soundMuted || known > 0 && !SoundSense.musicHeardSinceReset && (since < known || (NowSong.title == null && since < known + 10_000)))
             if (shouldMute && !adMuted) { adMuted = true; p.volume = 0f }
             else if (!shouldMute && adMuted) { adMuted = false; p.volume = baseVolume }
         }

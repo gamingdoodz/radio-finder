@@ -68,7 +68,9 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
         private set
 
     /** Neuer Sender: altes Ergebnis vergessen. */
-    fun reset() { quietAt = 0L; state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() } }
+    /** Seit dem Senderwechsel schon mindestens 4 s am Stück Musik gehört: dann nie mehr aus gelernter Werbedauer stumm. */
+    @Volatile var musicHeardSinceReset = false
+    fun reset() { musicHeardSinceReset = false; quietAt = 0L; state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() } }
 
     /** Die letzten Ergebnisse (Zeit, Ergebnis), für "überwiegend Sprache" auch über kurze Wackler hinweg. */
     private val history = ArrayDeque<Pair<Long, State>>()
