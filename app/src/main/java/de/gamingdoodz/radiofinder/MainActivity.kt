@@ -1917,6 +1917,14 @@ class MainActivity : ComponentActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/radio-finder"))) } catch (_: Exception) {}
         })
 
+        settingsGroup("Hilfe", listOf(
+            Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
+                val text = Changes.list.joinToString("\n\n") { (title, items) -> title + "\n" + items.joinToString("\n") { "•  $it" } }
+                android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(text).setPositiveButton("OK", null).show()
+            },
+            Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
+        ))
+
         val q = Settings.quality(this)
         val norm = Settings.normalize(this)
         val mine = Services.all.filter { it.key in Services.mine(this) }
@@ -1927,10 +1935,10 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_eq, "Klang", "Equalizer: Bass, klare Stimmen, Auto", value = Klang.label(this)) { klangSheet() },
             Row.Setting(R.drawable.ic_radio, "Lautstärke angleichen", "Alle Sender gleich laut",
                 toggle = norm, chevron = false) { Settings.setNormalize(this, !norm); render() },
-            Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung am Senderanfang, mit Countdown",
-                toggle = Settings.muteAds(this), chevron = false) { Settings.setMuteAds(this, !Settings.muteAds(this)); render() },
-            Row.Setting(R.drawable.ic_eq, "Werbung am Klang erkennen", "Hört kurz nach dem Umschalten, ob Musik oder Sprache läuft (nur auf dem Handy)",
-                toggle = Settings.soundSense(this), chevron = false) { Settings.setSoundSense(this, !Settings.soundSense(this)); render() },
+            Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
+                toggle = Settings.muteAds(this), chevron = false) {
+                val on = !Settings.muteAds(this); Settings.setMuteAds(this, on); Settings.setSoundSense(this, on); render()
+            },
             Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
                 value = Verkehr.label(this)) { trafficSheet() },
             Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
@@ -1991,14 +1999,6 @@ class MainActivity : ComponentActivity() {
                 loadHome()
                 showHint("Senderlisten werden neu geladen")
             },
-        ))
-
-        settingsGroup("Hilfe", listOf(
-            Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
-                val text = Changes.list.joinToString("\n\n") { (title, items) -> title + "\n" + items.joinToString("\n") { "•  $it" } }
-                android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(text).setPositiveButton("OK", null).show()
-            },
-            Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
         ))
 
         val share = Settings.share(this)
@@ -2457,8 +2457,8 @@ class MainActivity : ComponentActivity() {
         // Sender merken (das Herz im Player merkt sich bei Radio das Lied)
         controller?.currentMediaItem?.takeIf { it.mediaId.startsWith("st:") }?.let { Entry.fromMediaItem(it) }?.let { st ->
             val fav = Favorites.isFav(this, st.id)
-            opts.add(Option(R.drawable.ic_heart, if (fav) "${st.name} aus Lieblingssendern" else "${st.name} als Lieblingssender",
-                null) { Favorites.toggle(this, st); showHint(if (fav) "Sender entfernt" else "♥ Sender gemerkt"); updatePlayer() })
+            opts.add(Option(R.drawable.ic_heart, if (fav) "Sender „${st.name}“ nicht mehr merken" else "Sender „${st.name}“ merken",
+                "Erscheint in der Bibliothek unter Lieblingssender") { Favorites.toggle(this, st); showHint(if (fav) "Sender entfernt" else "♥ Sender gemerkt"); updatePlayer() })
         }
         if (mixOn) opts.add(Option(R.drawable.ic_stop, "Mix beenden", null) { stopHitMix(); mixEndedHint(); updatePlayer() })
         if (Likes.all(this).isNotEmpty())
