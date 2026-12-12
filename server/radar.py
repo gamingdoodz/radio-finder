@@ -431,6 +431,7 @@ async def cover_worker():
 COVERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "covers.json")
 covers: dict = {}          # norm -> {"art","title","artist"} oder {} (= nichts gefunden)
 _cover_sem = asyncio.Semaphore(4)
+_cover_last = {"t": 0.0}
 
 
 def load_covers():
@@ -464,9 +465,16 @@ async def find_cover(title: str):
         data = {}
         for q in dict.fromkeys([f"{artist} {song}", f"{main_artist} {song}"]):
             async with _cover_sem:
+                # Deezer erlaubt ~50 Abfragen je 5 s: höchstens ~6 pro Sekunde
+                wait = _cover_last["t"] + 0.17 - time.time()
+                _cover_last["t"] = max(time.time(), _cover_last["t"] + 0.17)
+                if wait > 0:
+                    await asyncio.sleep(wait)
                 async with SHARED["session"].get("https://api.deezer.com/search", params={"q": q, "limit": "5"},
                                                  timeout=aiohttp.ClientTimeout(total=8)) as r:
                     data = await r.json(content_type=None)
+            if isinstance(data, dict) and data.get("error"):
+                return None  # Limit erreicht o. Ä.: nicht als "kein Cover" merken, später nochmal
             if data.get("data"):
                 break
         words_t = [w for w in normalize(song).split() if len(w) >= 2]
@@ -502,6 +510,9 @@ async def h_verify(req):
     sts = [m[i] for i in ids if i in m]
 
     async def one(st):
+        n0 = now.get(st["id"])
+        if n0 and time.time() - n0["time"] < 6:
+            return  # gerade erst geprüft (Antwort gilt bis 15 s)
         try:
             await asyncio.wait_for(check(SHARED["session"], st), timeout=7)
         except Exception:
@@ -623,10 +634,17 @@ async def h_popular(req):
 _station_names = {"n": -1, "list": []}
 
 
+_stations_cache: dict = {}   # Wörter -> (Zeit, Antwort)
+
+
 async def h_stations(req):
     words = [w for w in normalize(req.query.get("q", "")).split() if w]
     if not words:
         return web.json_response([])
+    ck = tuple(words)
+    hit = _stations_cache.get(ck)
+    if hit and time.time() - hit[0] < 30:
+        return gz(web.json_response(hit[1]))
     if _station_names["n"] != len(stations):
         _station_names.update(n=len(stations), list=[(normalize(st["name"]), st) for st in stations])
     out = []
@@ -638,6 +656,9 @@ async def h_stations(req):
                         "title": n["title"] if n and time.time() - n["time"] < FRESH_SECONDS else ""})
             if len(out) >= 30:
                 break
+    if len(_stations_cache) > 2000:
+        _stations_cache.clear()
+    _stations_cache[ck] = (time.time(), out)
     return gz(web.json_response(out))
 
 
@@ -782,7 +803,7 @@ async def h_wish(req):
         return web.json_response(hit)
     # Eindeutige Stichwörter ("ruhig", "Party", "90er" …) sofort beantworten, die KI nur für den Rest
     res = wish_rules(q)
-    if res is None and not SPAR["low"]:
+    if res is None and not SPAR["low"] and (key in _wish_tasks or len(_wish_tasks) < 3):
         task = _wish_tasks.get(key)
         if task is None or task.done():
             task = _wish_tasks[key] = asyncio.create_task(_wish_ai(q, key))
@@ -1341,11 +1362,12 @@ relays = {"n": 0}
 
 
 def tx_bytes() -> int:
-    """Gesendete Bytes des ganzen Servers (alle Netzwerkkarten außer lo) – zählt auch andere Dienste mit."""
+    """Gesendete Bytes des ganzen Servers (nur echte Netzwerkkarten, ohne lo/docker/veth) – zählt auch andere Dienste mit."""
     total = 0
     try:
         for dev in os.listdir("/sys/class/net"):
-            if dev == "lo":
+            # Echte Karten haben /device; Docker-Brücken und veth-Paare nicht (deren Bytes würden doppelt zählen)
+            if dev == "lo" or not os.path.exists(f"/sys/class/net/{dev}/device"):
                 continue
             with open(f"/sys/class/net/{dev}/statistics/tx_bytes") as f:
                 total += int(f.read().strip())
