@@ -348,6 +348,19 @@ class MainActivity : ComponentActivity() {
         if (Settings.theme(this) == 0 && before != -1 && before != night) recreate()
     }
     private var lastNight = -1
+    private var ausDialog: AlertDialog? = null
+
+    private fun zeigeAus() {
+        runCatching { controller?.stop() }
+        if (isFinishing || ausDialog?.isShowing == true) return
+        val text = Schalter.meldung.ifBlank { "Hitradar ist vorübergehend nicht verfügbar." }
+        ausDialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Hitradar")
+            .setMessage(text)
+            .setCancelable(false)
+            .setPositiveButton("Schließen") { _, _ -> finishAffinity() }
+            .show()
+    }
 
     override fun onStart() {
         super.onStart()
@@ -370,6 +383,11 @@ class MainActivity : ComponentActivity() {
             pendingAction?.let { a -> pendingAction = null; a() }
         }, ContextCompat.getMainExecutor(this))
         ticker.post(tick)
+        // Fernschalter: ist die App abgeschaltet, Radio stoppen und Hinweis zeigen
+        lifecycleScope.launch {
+            val aus = withContext(Dispatchers.IO) { Schalter.pruefen(applicationContext) }
+            if (aus) zeigeAus()
+        }
         // Wecker neu planen (z. B. nachdem "Genaue Wecker" erlaubt wurde: dann pünktlich statt ungefähr)
         try { AlarmScheduler.schedule(this) } catch (_: Exception) {}
         Jamendo.highQuality = Settings.highQuality(this)
