@@ -2185,7 +2185,25 @@ class MainActivity : ComponentActivity() {
     private var tapJob: kotlinx.coroutines.Job? = null
 
     /** Der Nutzer hat selbst etwas Neues gewählt: ein altes Wunsch-Lied darf das nicht mehr überstimmen. */
-    private fun forgetWanted() { wanted = null; tapJob?.cancel(); tapJob = null }
+    private fun forgetWanted() { wanted = null; tapJob?.cancel(); tapJob = null; followMix = null }
+
+    /** Lied aus "Jetzt im Radio"/Suche angetippt: ist es vorbei, läuft ein passender Hit-Mix weiter (Musikplayer, kein Radio). */
+    private class Follow(val songNorm: String, val key: String, val at: Long)
+    private var followMix: Follow? = null
+
+    private fun checkFollow(live: String?) {
+        val f = followMix ?: return
+        if (HitMix.activeName(this) != null) { followMix = null; return }
+        val now = System.currentTimeMillis()
+        if (now - f.at < 15_000L) return
+        if (now - f.at > 12 * 60_000L) { followMix = null; return }
+        val changed = live != null && !MixLogic.sameSong(Scanner.normalize(live), f.songNorm)
+        val nearlyOver = NowSong.known() && NowSong.elapsed() > NowSong.durMs - 6_000L
+        if (changed || nearlyOver) {
+            followMix = null
+            startHitMix(f.key, "– Mehr wie dieses")
+        }
+    }
 
     /** Läuft im Stream etwas anderes als gewünscht? Dann den nächsten Sender versuchen. */
     private fun checkWanted(live: String?) {
@@ -2302,6 +2320,8 @@ class MainActivity : ComponentActivity() {
                 val left = if (t - now.since > 3 * 60_000L) " (läuft schon länger)" else ""
                 showHint("Läuft auf ${ok.station.name}$left" + if (ads) " – evtl. kurz Werbung vorab" else "")
                 play(ok.station.toEntry(now.title), emptyList(), keepWanted = true)
+                // Danach läuft ein passender Mix weiter statt Moderation und Werbung des Senders
+                followMix = Follow(Scanner.normalize(title.let { "$artist - $it" }), "similar:$artist - $title", System.currentTimeMillis())
             } else {
                 render()
                 if (preview != null) songDialog(preview, "Das Lied ist gerade zu Ende gegangen.")
@@ -2788,6 +2808,7 @@ class MainActivity : ComponentActivity() {
         val title = pretty ?: raw?.let { Text.clean(it) } ?: m.title?.toString()?.takeIf { it.isNotBlank() } ?: entry?.name ?: ""
         if (isStation && live == null) checkStationTitle(item.mediaId, entry)
         checkWanted(live)
+        checkFollow(live)
         val ad = adInfo(c, item.mediaId, live)
         val sub = when {
             c.playbackState == Player.STATE_BUFFERING -> "Verbinde…"
