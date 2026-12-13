@@ -562,6 +562,18 @@ class HitMix(
         } catch (_: Exception) {}
     }
 
+    /** Wie oft kam auf diesem Sender zuletzt Werbung/Sprache im Mix? (bleibt 7 Tage, bis 10 gezählt) */
+    private fun adScore(id: String): Int {
+        val p = prefs(context)
+        if (System.currentTimeMillis() - p.getLong("adt_$id", 0L) > 7 * 24 * 3_600_000L) return 0
+        return p.getInt("adc_$id", 0)
+    }
+    private fun addAdScore(id: String?) {
+        id ?: return
+        val p = prefs(context)
+        p.edit().putInt("adc_$id", (adScore(id) + 1).coerceAtMost(10)).putLong("adt_$id", System.currentTimeMillis()).apply()
+    }
+
     @Volatile private var mutedSince = 0L
     @Volatile private var longMutedSince = 0L
     private val muteJumps = ArrayDeque<Long>()
@@ -599,7 +611,7 @@ class HitMix(
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
-                switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
+                addAdScore(currentStationId); switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
             }
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
             // Nur, wenn der Sender wirklich spielt (nicht beim Verbinden/Puffern: sonst Endlosschleife) und nicht gleich nach einem Sprung
@@ -609,6 +621,7 @@ class HitMix(
                     // Gleich nach dem Umschalten stumm = dieser Sender hat Werbung/Ansage am Anfang: einige Stunden nicht mehr als Ziel
                     val sid = currentStationId
                     if (sid != null && System.currentTimeMillis() - switchedAt < 45_000L) { adBad[sid] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear() }
+                    addAdScore(sid)
                     mutedSince = 0L
                     // Sicherung gegen Schleifen: höchstens 3 solche Sprünge in 2 Minuten
                     val nowT = System.currentTimeMillis()
@@ -987,7 +1000,7 @@ class HitMix(
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
                 val foreign = n.station.country.let { c -> if (c.isNotEmpty() && c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
-                Triple(n, key, foreign + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
+                Triple(n, key, foreign + adScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
