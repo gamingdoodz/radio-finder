@@ -34,7 +34,12 @@ class EndToEndTest {
     }
 
     private fun cmd(action: String, args: Bundle = Bundle.EMPTY) {
-        inst.runOnMainSync { c.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args) }
+        var f: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult>? = null
+        inst.runOnMainSync { f = c.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args) }
+        if (action == "NEXT_HIT" || action == "PREV_HIT") {
+            val code = try { f!!.get(30, java.util.concurrent.TimeUnit.SECONDS).resultCode } catch (e: Exception) { -999 }
+            Log.i(tag, "CMD $action -> Ergebnis $code (0 = ok) | ${HitMix.prefs(inst.targetContext).getString("now", "")}")
+        }
     }
 
     private fun sample(label: String) {
