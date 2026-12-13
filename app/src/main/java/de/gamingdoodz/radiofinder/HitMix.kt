@@ -593,7 +593,7 @@ class HitMix(
                 (!musicGoesOn() || (SoundSense.quietWithin(3_500) && !stationFits()))
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken, why = if (broken) "Sender kaputt" else "Lied laut Länge vorbei"); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
-            if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
+            if (muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
                 switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
             }
@@ -979,7 +979,9 @@ class HitMix(
                 val short = if (left != null && left < 150_000L) 240_000L else 0L
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
-                Triple(n, key, age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
+                // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
+                val foreign = n.station.country.let { c -> if (c.isNotEmpty() && c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
+                Triple(n, key, foreign + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
