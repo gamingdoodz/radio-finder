@@ -65,3 +65,14 @@ class TitleCleanTest {
         assertEquals(true, s2.matches(Scanner.normalize(c("Reinhard Mey - Ueber den Wolken"))) || s2.matches(Scanner.normalize(c("Reinhard Mey - Uber den Wolken"))))
     }
 }
+
+class SenderKennungTest {
+    @Test fun senderKennungKeinLied() {
+        assertEquals(true, MixLogic.isStationTag("*** NDR 2 - ndr.de/ndr2"))
+        assertEquals(true, MixLogic.isStationTag("NDR 2 - ndr.de/ndr2"))
+        assertEquals(true, MixLogic.isStationTag("### Radio XY ###"))
+        assertEquals(false, MixLogic.isStationTag("*** Verkehr"))
+        assertEquals(false, MixLogic.isStationTag("Adele - Hello"))
+        assertEquals(false, MixLogic.isStationTag("Wham! - Last Christmas"))
+    }
+}
