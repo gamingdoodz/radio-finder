@@ -1959,6 +1959,10 @@ class MainActivity : ComponentActivity() {
                 android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(text).setPositiveButton("OK", null).show()
             },
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
+            Row.Setting(R.drawable.ic_radar, "Wechsel-Protokoll", "Wann und warum der Hit-Mix umgeschaltet hat") {
+                val text = HitMix.prefs(this).getString("switchlog", "")!!.ifBlank { "Noch nichts aufgezeichnet." }
+                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel").setMessage(text).setPositiveButton("OK", null).show()
+            },
         ))
 
         val q = Settings.quality(this)
