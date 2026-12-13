@@ -9,3 +9,4 @@ curl -s -m 5 http://localhost:8081/health | head -c 600; echo
 echo "== Gesamtserver =="; uptime; free -m | head -2; nproc
 echo "== Verlauf Abfragen/live letzte 6 h =="; journalctl -u radar --since "-6 hours" --no-pager | grep -E "live:" | awk 'NR%12==1' | cut -c1-110
 cat /etc/systemd/system/radar.service.d/*.conf 2>/dev/null | grep -v "^#" | head -12
+# gemessen 17:12
