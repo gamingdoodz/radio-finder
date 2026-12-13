@@ -323,4 +323,12 @@ class MixLogicTest {
         assertEquals("Sia - Snowman", Text.clean("/ Sia - Snowman"))
         assertEquals("Queen - Radio Ga Ga", Text.clean("Queen - Radio Ga Ga"))
     }
+
+    @Test fun wortsender() {
+        assertTrue(MixLogic.isTalkStation("news,talk", "Irgendwas"))
+        assertTrue(MixLogic.isTalkStation("", "Radio SRF 4 News"))
+        assertFalse(MixLogic.isTalkStation("pop,hits", "Radio SRF 3"))
+        assertTrue(MixLogic.isProgramTitle("Radio SRF 1 - Ein Angebot der SRG", setOf("srf1")))
+        assertFalse(MixLogic.isProgramTitle("Radio Futura - Corazon De Tiza", setOf("srf1")))
+    }
 }

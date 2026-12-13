@@ -907,7 +907,8 @@ class HitMix(
         val noSongs = Dislikes.songs(context); val noArtists = Dislikes.artists(context)
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
-                LiveIndex.isMusic(it.title) && (relaxed || !almostOver(it, t)) &&
+                LiveIndex.isMusic(it.title) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
+                !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && (relaxed || !almostOver(it, t)) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
         }

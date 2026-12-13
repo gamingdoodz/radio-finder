@@ -223,7 +223,7 @@ object MixLogic {
         val brand = artist.length >= 4 && (artist in brands || brands.any { it.startsWith(artist) && it.length - artist.length <= 25 })
         val programSong = song.split(" ").all { it in programWords || it.all(Char::isDigit) }
         // Sendername mit Vorsilbe ("Radio Burgenland" bei "ORF Radio Burgenland") und Slogan als Titel
-        val brandInside = radioish && artist.length >= 8 && brands.any { it.contains(artist) }
+        val brandInside = radioish && artist.length >= 8 && brands.any { it.contains(artist) || (it.length >= 4 && artist.contains(it)) }
         return (programSong && (radioish || brand)) || (brand && radioish) || brandInside || artistRaw == "jingle"
     }
 
@@ -434,4 +434,10 @@ object MixLogic {
         }
         return best
     }
+
+    private val talkTags = Regex("(?i)\\b(news|talk|nachrichten|politik|politics|sprache|spoken|hörspiel|podcast|information|wort)\\b")
+    private val talkNames = Regex("(?i)\\bnews\\b|nachrichten|\\bsrf ?4\\b|\\btalk\\b|info(radio| radio)|\\bwort\\b|deutschlandfunk|\\bdlf\\b|bbc radio 4|\\bnpr\\b")
+
+    /** Wortsender (Nachrichten, Gespräche): kommt in Musik-Mixen nie infrage, auch wenn dort gerade ein "Titel" steht. */
+    fun isTalkStation(tags: String, name: String): Boolean = talkTags.containsMatchIn(tags) || talkNames.containsMatchIn(name)
 }
