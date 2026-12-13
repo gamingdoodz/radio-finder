@@ -259,6 +259,16 @@
               "name": {
                 "value": "hits"
               }
+            },
+            {
+              "name": {
+                "value": "weihnachts"
+              }
+            },
+            {
+              "name": {
+                "value": "weihnachtsmix"
+              }
             }
           ]
         }
