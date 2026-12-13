@@ -1,7 +1,8 @@
 #!/bin/bash
-# Nur lesen: Alexa-Endpunkt prüfen.
-echo "radar seit: $(systemctl show -p ActiveEnterTimestamp --value radar)"
-echo "alexa lokal: $(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST -d '{}' http://localhost:8081/alexa)"
-echo "alexa 443: $(curl -s -m 8 -o /dev/null -w '%{http_code}' -X POST -d '{}' https://130-61-78-232.sslip.io/alexa)"
-python3 -c "import cryptography;print('cryptography',cryptography.__version__)" 2>&1 | tail -1
-journalctl -u radar --since "-30 min" --no-pager | grep -i "alexa" | cut -c1-200 | tail -10
+# Nur lesen: Alexa-Auswahl prüfen.
+curl -s -m 5 http://localhost:8081/health | head -c 600; echo
+python3 - <<'P'
+import json,urllib.request
+d=json.load(urllib.request.urlopen("http://localhost:8081/now?limit=20000&music=1",timeout=10))
+print("frisch mit Lied:",len(d),"https:",sum(1 for x in d if x["url"].startswith("https://")))
+P
