@@ -95,7 +95,9 @@ fun main() {
     say("- Uhr-Abweichung Server/Runner: ${offset / 1000} s")
 
     // ---- Titel: was hält die App für Musik? ----
-    val music = live.values.filter { MixLogic.isMusicTitle(it.title) && !MixLogic.isStationJingle(it.title, it.name) }
+    val brandSet = HashSet<String>().also { b -> live.values.forEach { MixLogic.stationBrands(it.name).forEach { x -> b.add(x) } } }
+    val adRx = Regex("(?i)werbung|advert|commercial|pre-?roll|ad ?break|sponsor|anzeige|adswizz|triton|spot ?block|commercials|werbe(block|pause|spot|einblendung)|reklame|ihre werbung")
+    val music = live.values.filter { MixLogic.isMusicTitle(it.title) && !MixLogic.isStationJingle(it.title, it.name) && !MixLogic.isProgramTitle(it.title, brandSet) && !adRx.containsMatchIn(it.title) }
     val notMusic = live.values.filter { !MixLogic.isMusicTitle(it.title) }
     say()
     say("## Titel")
