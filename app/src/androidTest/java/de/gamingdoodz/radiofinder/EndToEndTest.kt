@@ -237,6 +237,48 @@ class EndToEndTest {
         summary()
     }
 
+    /**
+     * Normale App wie ein neugieriger Nutzer: jeder Reiter, jeder antippbare Knopf (je Reiter bis 14), zurück;
+     * danach 1500 zufällige Eingaben (Android-Monkey). Gesucht: Abstürze, "reagiert nicht", hängengebliebene Fremd-Apps.
+     */
+    @Test fun alles() {
+        setup()
+        val d = device()
+        val pkg = inst.targetContext.packageName
+        d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+        if (d.findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { d.pressBack(); Thread.sleep(1500) }
+        fun crashed(): Boolean = d.findObject(androidx.test.uiautomator.By.textContains("keeps stopping")) != null ||
+            d.findObject(androidx.test.uiautomator.By.textContains("isn't responding")) != null ||
+            d.findObject(androidx.test.uiautomator.By.textContains("hat angehalten")) != null
+        var fehler = 0
+        for (tab in listOf("Start", "Musik", "Hörspiele", "Bibliothek", "Mehr")) {
+            tapText(tab); Thread.sleep(3000)
+            val n = d.findObjects(androidx.test.uiautomator.By.pkg(pkg).clickable(true)).size
+            Log.i(tag, "ALLES Reiter $tab: $n antippbare Elemente")
+            for (i in 0 until minOf(n, 14)) {
+                try {
+                    val list = d.findObjects(androidx.test.uiautomator.By.pkg(pkg).clickable(true))
+                    val el = list.getOrNull(i) ?: break
+                    val name = (el.text ?: el.contentDescription ?: el.className ?: "?").toString().take(40)
+                    if (name.contains("Beenden", true) || name.contains("Löschen", true) || name.contains("Zurücksetzen", true)) continue
+                    el.click(); Thread.sleep(2500)
+                    val cur = d.currentPackageName
+                    if (crashed() || cur != pkg) { fehler++; Log.i(tag, "ALLES-FEHLER $tab/$name: Paket jetzt $cur, Absturz=${crashed()}") ; if (crashed()) d.findObject(androidx.test.uiautomator.By.textContains("OK"))?.click() }
+                    else Log.i(tag, "ALLES ok $tab/$name")
+                    d.pressBack(); Thread.sleep(800)
+                    if (d.currentPackageName != pkg) { d.pressBack(); Thread.sleep(500); ActivityScenario.launch(MainActivity::class.java); Thread.sleep(2000) }
+                    tapText(tab); Thread.sleep(1000)
+                } catch (e: Exception) { Log.i(tag, "ALLES-FEHLER $tab #$i: $e") ; fehler++ }
+            }
+        }
+        Log.i(tag, "ALLES Rundgang fertig, Fehler=$fehler")
+        val out = d.executeShellCommand("monkey -p $pkg --throttle 250 --ignore-timeouts --ignore-security-exceptions -s 7 -v 1200")
+        val lines = out.lines()
+        Log.i(tag, "MONKEY Ende: " + lines.filter { it.contains("Events injected") || it.contains("CRASH") || it.contains("ANR") || it.contains("Exception") }.take(12))
+        Thread.sleep(2000)
+        summary()
+    }
+
     /** Bildschirmfoto klein (JPEG) als Text ins Protokoll, damit man die Oberfläche ansehen kann. */
     private fun shot(name: String) {
         try {
