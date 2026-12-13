@@ -545,6 +545,7 @@ class HitMix(
     }
 
     @Volatile private var mutedSince = 0L
+    @Volatile private var longMutedSince = 0L
     private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -598,6 +599,12 @@ class HitMix(
                     continue
                 }
             } else mutedSince = 0L
+            // Sicherung: nie minutenlang stumm hängen bleiben (Sprünge oben sind begrenzt, Sprecher-Sender ohne Titel o. Ä.).
+            // Länger als 15 s am Stück stumm = zu einem anderen Sender, auch wenn die Sprung-Grenze oben schon erreicht ist.
+            if (muted() && p.isPlaying) {
+                if (longMutedSince == 0L) longMutedSince = System.currentTimeMillis()
+                if (System.currentTimeMillis() - longMutedSince > 15_000L) { longMutedSince = 0L; switchNow(force = true); continue }
+            } else longMutedSince = 0L
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
             if (waitingForNext && tick % 3 == 0) { switchNow(); continue }
