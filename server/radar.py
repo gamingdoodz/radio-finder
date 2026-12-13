@@ -980,7 +980,8 @@ def save_charts():
         hours = {str(h): dict(sorted(c.items(), key=lambda kv: -kv[1])[:3000]) for h, c in chart_hours.items()}
         keep = {k for c in hours.values() for k in c}
         with open(CHARTS_FILE + ".tmp", "w", encoding="utf-8") as f:
-            json.dump({"hours": hours, "titles": {k: v for k, v in chart_titles.items() if k in keep}}, f)
+            json.dump({"hours": hours, "titles": {k: v for k, v in chart_titles.items() if k in keep},
+                       "seen": {k: int(v) for k, v in list(song_seen.items())[:6000]}}, f)
         os.replace(CHARTS_FILE + ".tmp", CHARTS_FILE)
     except Exception as e:
         print("Charts speichern:", e, flush=True)
@@ -995,6 +996,10 @@ def load_charts():
             if int(h) >= now_h - 24:
                 chart_hours[int(h)] = c
         chart_titles.update(d.get("titles", {}))
+        # Kernliste über Neustarts merken (sonst Aufwärmen von ~1 Std.): nur was in den letzten 3 h Musik lief
+        for k, v in d.get("seen", {}).items():
+            if time.time() - v < 3 * 3600:
+                song_seen[k] = v
         print(f"Charts geladen: {len(chart_hours)} Stunden", flush=True)
     except Exception:
         pass
