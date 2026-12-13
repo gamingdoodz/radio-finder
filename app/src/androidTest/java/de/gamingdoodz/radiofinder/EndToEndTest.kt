@@ -194,6 +194,44 @@ class EndToEndTest {
         summary()
     }
 
+    /** Bildschirmfoto klein (JPEG) als Text ins Protokoll, damit man die Oberfläche ansehen kann. */
+    private fun shot(name: String) {
+        try {
+            val f = java.io.File(inst.targetContext.cacheDir, "s.png")
+            device().takeScreenshot(f)
+            val bmp = android.graphics.BitmapFactory.decodeFile(f.path) ?: return
+            val sm = android.graphics.Bitmap.createScaledBitmap(bmp, bmp.width * 4 / 10, bmp.height * 4 / 10, true)
+            val out = java.io.ByteArrayOutputStream()
+            sm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, out)
+            val b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            b64.chunked(3000).forEachIndexed { i, part -> Log.i(tag, "SHOT $name $i $part") }
+            Log.i(tag, "SHOT $name END")
+        } catch (e: Exception) { Log.i(tag, "SHOT Fehler $e") }
+    }
+
+    /** Aussehen: alle Bereiche der App durchklicken und fotografieren. */
+    @Test fun ansicht() {
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("Willkommen")), 20_000)
+        shot("0-willkommen")
+        if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
+        Thread.sleep(5000)
+        shot("1-start")
+        for ((i, tab) in listOf("Musik", "Hörspiele", "Bibliothek", "Mehr").withIndex()) {
+            tapText(tab); Thread.sleep(4000); shot("${i + 2}-$tab")
+        }
+        tapText("Musik"); Thread.sleep(2000)
+        tapText("Lied, Künstler oder Sender"); Thread.sleep(1000)
+        device().executeShellCommand("input text eminem"); device().pressEnter(); Thread.sleep(12000)
+        shot("6-suche")
+        device().pressBack(); Thread.sleep(1000)
+        tapText("Start"); Thread.sleep(2000)
+        tapText("Hit-Mix"); Thread.sleep(20000)
+        shot("7-hitmix")
+        tapDesc("Weiter"); Thread.sleep(5000); shot("8-weiter")
+    }
+
     private fun summary() {
         fun block(name: String, list: List<Tick>) {
             val playing = list.filter { it.playing }
