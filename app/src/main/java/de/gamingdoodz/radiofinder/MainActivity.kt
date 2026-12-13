@@ -673,7 +673,7 @@ class MainActivity : ComponentActivity() {
         val chip = findViewById<TextView>(R.id.liveChip)
         val n = LiveIndex.fresh().size
         chip.visibility = if (page == null && tab == Tab.HOME && n > 0) View.VISIBLE else View.GONE
-        chip.text = "● ${"%,d".format(n).replace(',', '.')} Sender live"
+        chip.text = "● ${"%,d".format(n).replace(',', '.')} live"
         backCallback.isEnabled = page != null || full.visibility == View.VISIBLE ||
             (!kids() && tab != Tab.HOME)
         pageTitle.text = when (val p = page) {
@@ -1161,7 +1161,7 @@ class MainActivity : ComponentActivity() {
         val btn = findViewById<TextView>(R.id.watchBtn)
         val n = WatchService.queries(this).size
         btn.visibility = if (n > 0 && !kids()) View.VISIBLE else View.GONE
-        btn.text = if (n > 1) "$n Wünsche" else "1 Wunsch"
+        btn.text = "🔔 $n"
         btn.setOnClickListener { watchSheet() }
     }
 
@@ -1357,7 +1357,7 @@ class MainActivity : ComponentActivity() {
             val liveOthers = LiveIndex.topMusic().take(60).map { it.station.toEntry(it.title) }
             val live = dedupe(chartsLive + liveEntries(popular.take(80)) + liveOthers).take(25)
             loadCovers(live)
-            rows.add(Row.Header("Jetzt im Radio", if (chartsLive.isNotEmpty()) "${chartsLive.size} Chart-Hits laufen gerade" else null))
+            rows.add(Row.Header("Jetzt im Radio", if (chartsLive.isNotEmpty()) if (chartsLive.size == 1) "1 Chart-Hit läuft gerade" else "${chartsLive.size} Chart-Hits laufen gerade" else null))
             if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
                 else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.map { Covers.dress(it) }, live = true))
         }
