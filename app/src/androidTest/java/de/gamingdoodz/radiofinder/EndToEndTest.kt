@@ -1,0 +1,109 @@
+package de.gamingdoodz.radiofinder
+
+import android.content.ComponentName
+import android.os.Bundle
+import android.util.Log
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionToken
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.FileInputStream
+
+/**
+ * Echter Durchlauf auf einem Emulator: Hit-Mix starten, weiter/zurück drücken, Netz wegnehmen.
+ * Gemessen wird nur (Werte ins Log), nichts wird gespeichert: pro Sekunde Sender, Titel, Klang-Erkennung, Lautstärke.
+ */
+@RunWith(AndroidJUnit4::class)
+class EndToEndTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val tag = "E2E"
+    private class Tick(val t: Long, val label: String, val station: String?, val title: String?, val state: SoundSense.State, val vol: Float, val playing: Boolean)
+    private val ticks = ArrayList<Tick>()
+    private lateinit var c: MediaController
+    private var t0 = 0L
+
+    private fun sh(cmd: String) {
+        val pfd = inst.uiAutomation.executeShellCommand(cmd)
+        FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+    }
+
+    private fun cmd(action: String, args: Bundle = Bundle.EMPTY) {
+        inst.runOnMainSync { c.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args) }
+    }
+
+    private fun sample(label: String) {
+        var vol = 1f; var playing = false
+        inst.runOnMainSync { vol = c.volume; playing = c.isPlaying }
+        val t = Tick((System.currentTimeMillis() - t0) / 1000, label, NowSong.stationId, NowSong.title, SoundSense.state, vol, playing)
+        ticks.add(t)
+        Log.i(tag, "tick ${t.t}s [$label] st=${t.station?.take(8)} title=${t.title} sound=${t.state} vol=${t.vol} play=${t.playing}")
+    }
+
+    private fun watch(sec: Int, label: String, every: Int = 1, onEvery: (() -> Unit)? = null) {
+        for (i in 0 until sec) {
+            sample(label)
+            if (onEvery != null && i % every == 0) onEvery()
+            Thread.sleep(1000)
+        }
+    }
+
+    @Test fun durchlauf() {
+        sh("pm grant ${inst.targetContext.packageName} android.permission.POST_NOTIFICATIONS")
+        ActivityScenario.launch(MainActivity::class.java)
+        Thread.sleep(3000)
+        val token = SessionToken(inst.targetContext, ComponentName(inst.targetContext, PlaybackService::class.java))
+        var fut: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+        inst.runOnMainSync { fut = MediaController.Builder(inst.targetContext, token).buildAsync() }
+        c = fut!!.get()
+        t0 = System.currentTimeMillis()
+
+        Log.i(tag, "== Phase 1: Rock-Mix 5 Min. ruhig hören")
+        cmd("HITMIX", Bundle().apply { putString("genre", "rock") })
+        watch(300, "ruhig")
+
+        Log.i(tag, "== Phase 2: 20x Weiter (alle 4 s), 5x Zurück")
+        watch(80, "weiter", 4) { cmd("NEXT_HIT") }
+        watch(20, "zurueck", 4) { cmd("PREV_HIT") }
+
+        Log.i(tag, "== Phase 3: schnelles Tippen, 12x Weiter im 0,7-s-Takt")
+        for (i in 0 until 12) { cmd("NEXT_HIT"); sample("schnell"); Thread.sleep(700) }
+        watch(30, "nach-schnell")
+
+        Log.i(tag, "== Phase 4: Netz weg 25 s")
+        sh("svc wifi disable"); sh("svc data disable")
+        watch(25, "netz-weg")
+        sh("svc wifi enable"); sh("svc data enable")
+        watch(60, "netz-zurueck")
+        cmd("NEXT_HIT")
+        watch(30, "nach-netz")
+
+        Log.i(tag, "== Phase 5: Charts-Mix 4 Min.")
+        cmd("HITMIX", Bundle().apply { putString("genre", "") })
+        watch(240, "charts")
+
+        cmd("HITMIX", Bundle().apply { putBoolean("stop", true) })
+        summary()
+    }
+
+    private fun summary() {
+        fun block(name: String, list: List<Tick>) {
+            val playing = list.filter { it.playing }
+            val audibleTalk = playing.count { it.state == SoundSense.State.TALK && it.vol > 0.01f }
+            val mutedTalk = playing.count { it.state == SoundSense.State.TALK && it.vol <= 0.01f }
+            val nonMusicTitle = playing.count { it.vol > 0.01f && it.title != null && !MixLogic.isMusicTitle(it.title!!) }
+            val stalled = list.count { !it.playing }
+            var longest = 0; var run = 0
+            for (t in list) { if (t.playing && t.state == SoundSense.State.TALK && t.vol > 0.01f) { run++; if (run > longest) longest = run } else run = 0 }
+            val switches = list.zipWithNext().count { (a, b) -> a.station != b.station }
+            Log.i(tag, "SUMMARY $name: ${list.size} s, spielt ${playing.size} s, nicht spielend $stalled s, " +
+                "Sprache hoerbar $audibleTalk s (laengste Folge $longest s), Sprache stumm gestellt $mutedTalk s, " +
+                "Nicht-Lied-Titel hoerbar $nonMusicTitle s, Senderwechsel $switches")
+        }
+        block("GESAMT", ticks)
+        for (l in ticks.map { it.label }.distinct()) block(l, ticks.filter { it.label == l })
+    }
+}
