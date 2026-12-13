@@ -590,7 +590,7 @@ class HitMix(
     private suspend fun loop(myGen: Int) {
         var tick = 0
         while (currentCoroutineContext().isActive && gen == myGen) {
-            delay(3_000)
+            delay(if (muted()) 1_000L else 3_000L)   // stumm: schneller reagieren, damit die Stille kurz bleibt
             if (gen != myGen) return
             tick++
             val p = player() ?: continue

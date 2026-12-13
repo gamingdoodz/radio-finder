@@ -19,7 +19,7 @@ import java.util.concurrent.Executors
 object SoundSense : TeeAudioProcessor.AudioBufferSink {
     private const val RATE = 16_000
     private const val WINDOW = 15_600          // 0,975 s bei 16 kHz (YAMNet-Eingabe)
-    private const val EVERY_MS = 2_000L
+    private const val EVERY_MS = 1_000L
 
     enum class State { MUSIC, TALK, UNKNOWN }
 
@@ -218,7 +218,7 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
                 else -> State.UNKNOWN
             }
             if (now != state) { state = now; streakSince = lastRun }
-            synchronized(history) { history.addLast(lastRun to now); while (history.size > 30) history.removeFirst() }
+            synchronized(history) { history.addLast(lastRun to now); while (history.size > 60) history.removeFirst() }
             // Lautstärke nur bei Musik messen (für gleiche Lautstärke zwischen Sendern)
             if (now == State.MUSIC) {
                 val db = MixLogic.rmsDb(samples)
