@@ -195,8 +195,11 @@ class MixLogicTest {
             "TOGGO Radio Party", "Radio Teddy - Gute Nacht Musik", "Radio21 Leer vf", "Best Of Rock.FM Soft Rock", "Queen FM", "Radiohead Radio")
         val brands = names.flatMap { MixLogic.stationBrands(it) }.toSet()
         for (t in listOf("RADIO BOB - Classic Rock", "SUNSHINE LIVE - Techno", "sunshine live - Drum n Bass", "Rockland Radio - Neuwied",
-            "RADIO BOB - 80er Rock RWI Test B", "TOGGO Radio - Party", "Radio TEDDY - Gute Nacht Musik", "RADIO 21 - Leer", "RADIO BOB - Mittelalter Rock"))
+            "RADIO BOB - 80er Rock RWI Test B", "TOGGO Radio - Party", "Radio TEDDY - Gute Nacht Musik", "RADIO 21 - Leer", "RADIO BOB - Mittelalter Rock", "JINGLE - RIW SHORT ECHO"))
             assertTrue(t, MixLogic.isProgramTitle(t, brands))
+        val orf = names.flatMap { MixLogic.stationBrands(it) }.toSet() + MixLogic.stationBrands("ORF Radio Burgenland")
+        assertTrue(MixLogic.isProgramTitle("Radio Burgenland - Da bin ich daheim", orf))
+        assertFalse(MixLogic.isProgramTitle("Radio Futura - Corazón De Tiza", orf))
         for (t in listOf("Queen - Bohemian Rhapsody", "Radiohead - Creep", "Live - Lightning Crashes", "Soundgarden - Black Rain [Radio Edit]",
             "Bon Jovi - Runaway", "Kate Bush - Running up that hill", "The Rolling Stones - Paint It Black"))
             assertFalse(t, MixLogic.isProgramTitle(t, brands))

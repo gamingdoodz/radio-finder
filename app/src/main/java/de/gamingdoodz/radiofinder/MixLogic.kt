@@ -222,7 +222,9 @@ object MixLogic {
         val radioish = radioWord.containsMatchIn(artistRaw)
         val brand = artist.length >= 4 && (artist in brands || brands.any { it.startsWith(artist) && it.length - artist.length <= 25 })
         val programSong = song.split(" ").all { it in programWords || it.all(Char::isDigit) }
-        return (programSong && (radioish || brand)) || (brand && radioish)
+        // Sendername mit Vorsilbe ("Radio Burgenland" bei "ORF Radio Burgenland") und Slogan als Titel
+        val brandInside = radioish && artist.length >= 8 && brands.any { it.contains(artist) }
+        return (programSong && (radioish || brand)) || (brand && radioish) || brandInside || artistRaw == "jingle"
     }
 
     private val stationNoise = setOf("radio", "fm", "live", "stream", "webradio", "online", "de", "the", "das", "der", "die")
