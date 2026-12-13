@@ -1,11 +1,6 @@
 #!/bin/bash
-# 13.12.: Betreiber hat diesen einen Neustart von Hitradars eigenem Dienst (radar) ausdrücklich freigegeben. Nichts vom Spiel.
-R=/root/radio-finder
-AB="python3 $R/server/absprache.py"
-pkill -f "/usr/local/bin/radar-update" 2>/dev/null; sleep 1
-cd $R && git log --oneline | head -1
-systemctl restart radar
-rm -f /var/lib/hitradar-neustart-offen
-$AB melde leicht
-sleep 5
-echo "radar: $(systemctl is-active radar), seit $(systemctl show -p ActiveEnterTimestamp --value radar)"
+# Nur lesen: Stand und live-Verlauf.
+echo "radar seit: $(systemctl show -p ActiveEnterTimestamp --value radar)"
+curl -s -m 5 http://localhost:8081/health | head -c 700; echo
+PID=$(systemctl show -p MainPID --value radar); echo "CPU-Zeit radar bisher: $(ps -o cputime= -p $PID), Laufzeit: $(ps -o etime= -p $PID)"
+journalctl -u radar --since "-90 min" --no-pager | grep -E "live:" | awk 'NR%3==1' | cut -c1-110 | tail -20
