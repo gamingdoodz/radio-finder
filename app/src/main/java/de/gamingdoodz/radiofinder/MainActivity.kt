@@ -2941,7 +2941,10 @@ class MainActivity : ComponentActivity() {
         if (!isStation && dur > 0) { miniP.max = dur.toInt(); miniP.progress = pos.toInt() }
         // Radio-Lied mit bekanntem Anfang und Länge: Laufleiste wie bei einem normalen Lied
         // Länge überschritten (Sender schickt keinen neuen Titel, andere Fassung): keine volle Leiste mit -0:00
-        val songKnown = isStation && NowSong.known() && !NowSong.overrun() && NowSong.stationId == item.mediaId.removePrefix("st:")
+        // Läuft laut Anzeige kein Lied (Senderkennung, Nachrichten, Werbetext): keine Laufleiste und kein Lied-Timer
+        val shownTitle = c.mediaMetadata.title?.toString().orEmpty()
+        val shownIsSong = !isStation || (MixLogic.isMusicTitle(shownTitle) && !MixLogic.isStationTag(shownTitle))
+        val songKnown = isStation && shownIsSong && NowSong.known() && !NowSong.overrun() && NowSong.stationId == item.mediaId.removePrefix("st:")
         if (songKnown && adInfo(c, item.mediaId, c.mediaMetadata.title?.toString()) == null) {
             miniP.visibility = View.VISIBLE
             miniP.max = NowSong.durMs.toInt()
@@ -2961,6 +2964,7 @@ class MainActivity : ComponentActivity() {
         if (isStation) {
             val e = NowSong.elapsed().coerceAtMost(if (NowSong.durMs > 0) NowSong.durMs else Long.MAX_VALUE)
             when {
+                !shownIsSong -> { seek.visibility = View.INVISIBLE; posText.text = ""; durText.text = "LIVE" }
                 songKnown -> {
                     seek.thumb?.mutate()?.alpha = 255
                     seek.visibility = View.VISIBLE; seek.isEnabled = false

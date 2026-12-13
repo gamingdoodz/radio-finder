@@ -85,3 +85,11 @@ class MarkeTest {
         assertEquals(false, MixLogic.isStationJingle("Adele - Hello", "Adele Fan Radio"))
     }
 }
+
+class SenderTextTest {
+    @Test fun senderTextMitAdresseKeinLied() {
+        val t = "Radio SRF 3 - Ein Angebot der SRG SSR - srf3.ch - studio@srf3.ch - instagram/srf3"
+        assertEquals(false, MixLogic.isMusicTitle(t))
+        assertEquals(true, MixLogic.isStationTag(t))
+    }
+}
