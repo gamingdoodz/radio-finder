@@ -318,4 +318,9 @@ class MixLogicTest {
         assertEquals("Antenne Bayern", MixLogic.didYouMean("antene bayrn", listOf("Antenne Bayern", "Radio Bob")))
         assertNull(MixLogic.didYouMean("xyzxyz", listOf("Antenne Bayern", "Radio Bob")))
     }
+
+    @Test fun zierzeichenVorneWeg() {
+        assertEquals("Sia - Snowman", Text.clean("/ Sia - Snowman"))
+        assertEquals("Queen - Radio Ga Ga", Text.clean("Queen - Radio Ga Ga"))
+    }
 }
