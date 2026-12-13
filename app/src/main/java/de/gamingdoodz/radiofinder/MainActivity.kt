@@ -2276,7 +2276,8 @@ class MainActivity : ComponentActivity() {
                 .thenByDescending { it.since }))
             .take(6)
         if (candidates.isEmpty()) {
-            if (station != null) play(station, emptyList()) else preview?.let { songDialog(it) }
+            if (station != null && tab == Tab.FIND && query.isNotEmpty()) { showHint("„$title“ läuft gerade nicht mehr – nichts abgespielt", long = true); render() }
+            else if (station != null) play(station, emptyList()) else preview?.let { songDialog(it) }
             return
         }
         showHint("Prüfe, wo das Lied gerade läuft…")
@@ -2304,6 +2305,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 render()
                 if (preview != null) songDialog(preview, "Das Lied ist gerade zu Ende gegangen.")
+                else if (station != null && tab == Tab.FIND && query.isNotEmpty()) showHint("„$title“ läuft gerade nicht mehr – nichts abgespielt", long = true)
                 else if (station != null) {
                     showHint("Das Lied ist gerade zu Ende – ${station.name} läuft trotzdem")
                     play(station, emptyList())
