@@ -690,6 +690,8 @@ def region_allows(reg: str, cc: str) -> bool:
 
 
 _rb_cache: dict = {}
+rb_known: dict = {}      # Sender aus der Zusatzsuche (id -> Daten), nur diese darf ein Hörer melden
+rb_extra: set = set()    # davon schon in die Liste übernommen
 _rb_last = {"t": 0.0}
 
 
@@ -727,6 +729,9 @@ async def rb_name_search(q: str) -> list:
                 if not _blocked(st):
                     st["cc"] = (o.get("countrycode") or "").upper()
                     out.append({**st, "title": "", "tags": (o.get("tags") or "").lower()[:200]})
+                    if len(rb_known) > 20000:
+                        rb_known.clear()
+                    rb_known[sid] = out[-1]
             break
         except Exception:
             continue
@@ -789,6 +794,14 @@ async def h_start(req):
     except ValueError:
         return web.json_response({"ok": False})
     t = time.time()
+    # Sender nur aus der Zusatzsuche (nicht in der Serverliste): Hörer meldet den Titel -> Sender kommt vorübergehend
+    # in die Liste, ohne dass der Server ihn je selbst abfragt (die Abdeckung wächst durch die Hörer)
+    if sid in rb_known and sid not in ids_map() and 3 <= len(q) <= 200 and len(rb_extra) < 3000:
+        st = rb_known[sid]
+        rb_extra.add(sid)
+        stations.append({k: st.get(k, "") for k in ("id", "name", "url", "favicon", "cc", "tags")})
+        put(stations[-1], q)
+        return web.json_response({"ok": True})
     n = now.get(sid)
     if not n or sid not in ids_map() or not q or t - n["time"] > 60:
         return web.json_response({"ok": False})
