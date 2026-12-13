@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       test:
-        description: "durchlauf (Hit-Mix) oder sender (gezielt Sender anhören)"
+        description: "durchlauf (Hit-Mix), sender (gezielt Sender) oder nutzer (Knöpfe wie ein echter Nutzer)"
         default: "durchlauf"
 
 permissions:

@@ -459,7 +459,7 @@ class HitMix(
         val norm = Scanner.normalize(title)
         val sinceSwitch = now - switchedAt
         // Daumen runter für dieses Lied/diesen Künstler: gleich weiter
-        if (music && Dislikes.isDisliked(context, title)) { switchNow(force = true); return }
+        if (music && Dislikes.isDisliked(context, title)) { switchNow(force = true, why = "Daumen runter"); return }
         if (music && (switchedTitle == null || sameSong(norm, switchedTitle))) {
             // Läuft wie erwartet
             switchedTitle = norm; confirmed = true; waitingForNext = false
@@ -489,7 +489,7 @@ class HitMix(
                 prefs(context).edit().putString("now", Text.clean(title)).apply()
                 return
             }
-            switchNow()
+            switchNow(why = "anderer Titel als erwartet")
             return
         }
         // Keine Musik mehr laut Titel (Moderation, Jingle, Werbung): weiter.
@@ -497,7 +497,7 @@ class HitMix(
         // Viele Sender schicken mitten im Lied ihren Slogan oder "Jetzt auf Radio X" als Titel: hört die
         // Klang-Erkennung noch Musik, ist das Lied nicht vorbei (die Ansage-Erkennung übernimmt, wenn Sprache kommt).
         if (stillMusic()) return
-        if (confirmed || sinceSwitch > 25_000) switchNow()
+        if (confirmed || sinceSwitch > 25_000) switchNow(why = "Titel ist kein Lied mehr")
     }
 
     private val autoSwitches = ArrayDeque<Long>()
@@ -532,8 +532,9 @@ class HitMix(
         return true
     }
 
-    private suspend fun switchNow(force: Boolean = false) {
+    private suspend fun switchNow(force: Boolean = false, why: String = "") {
         if (switching) return
+        logSwitch(why.ifBlank { "weiter" })
         val g = gen
         val at = switchedAt
         // Lieber andere Musik als Moderation: notfalls auch ein schon gespieltes oder irgendein Lied (nicht bei Themen-Mixen)
@@ -542,6 +543,19 @@ class HitMix(
         }
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
         if (!done && g == gen && at == switchedAt) waitingForNext = true
+    }
+
+    /** Protokoll der letzten Wechsel (nur Text, kein Ton): wann, warum, was lief. Mehr → Wechsel-Protokoll. */
+    private fun logSwitch(why: String) {
+        try {
+            val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
+            val title = NowSong.title ?: "kein Titel"
+            val el = NowSong.elapsed() / 1000
+            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
+                " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"}"
+            val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
+            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
+        } catch (_: Exception) {}
     }
 
     @Volatile private var mutedSince = 0L
@@ -577,11 +591,11 @@ class HitMix(
             val overrun = NowSong.stationId == currentStationId && NowSong.overrun() &&
                 NowSong.title?.let { sameSong(Scanner.normalize(it), switchedTitle) } == true &&
                 (!musicGoesOn() || (SoundSense.quietWithin(3_500) && !stationFits()))
-            if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken); continue }
+            if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken, why = if (broken) "Sender kaputt" else "Lied laut Länge vorbei"); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(4_000) || SoundSense.mostlyTalk(8_000))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
-                switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L); continue
+                switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
             }
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
             // Nur, wenn der Sender wirklich spielt (nicht beim Verbinden/Puffern: sonst Endlosschleife) und nicht gleich nach einem Sprung
@@ -595,7 +609,7 @@ class HitMix(
                     // Sicherung gegen Schleifen: höchstens 3 solche Sprünge in 2 Minuten
                     val nowT = System.currentTimeMillis()
                     while (muteJumps.isNotEmpty() && nowT - muteJumps.first() > 120_000L) muteJumps.removeFirst()
-                    if (muteJumps.size < 3) { muteJumps.addLast(nowT); switchNow(force = true) }
+                    if (muteJumps.size < 3) { muteJumps.addLast(nowT); switchNow(force = true, why = "stumm seit 5 s") }
                     continue
                 }
             } else mutedSince = 0L
@@ -603,11 +617,11 @@ class HitMix(
             // Länger als 15 s am Stück stumm = zu einem anderen Sender, auch wenn die Sprung-Grenze oben schon erreicht ist.
             if (muted() && p.isPlaying) {
                 if (longMutedSince == 0L) longMutedSince = System.currentTimeMillis()
-                if (System.currentTimeMillis() - longMutedSince > 15_000L) { longMutedSince = 0L; switchNow(force = true); continue }
+                if (System.currentTimeMillis() - longMutedSince > 15_000L) { longMutedSince = 0L; switchNow(force = true, why = "stumm seit 15 s"); continue }
             } else longMutedSince = 0L
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
-            if (waitingForNext && tick % 3 == 0) { switchNow(); continue }
+            if (waitingForNext && tick % 3 == 0) { switchNow(why = "wartet auf nächsten Hit"); continue }
             if (tick % 7 != 0) continue   // ca. alle 20 Sekunden: Server-Stand + nächsten Kandidaten vorbereiten
             poll(force = false)
             if (gen != myGen) return
@@ -631,7 +645,7 @@ class HitMix(
                 if (LiveIndex.isMusic(now.title) && fitsTitle(now.normalized, now.station.id) && now.normalized !in played) {
                     switchedTitle = now.normalized; songStartedAt = startOf(now)
                     addPlayed(now.normalized)
-                } else switchNow()
+                } else switchNow(why = "Server: Lied vorbei")
             }
         }
     }
@@ -668,7 +682,7 @@ class HitMix(
             fun quietNow(ms: Long) = SoundSense.quietWithin(ms) && NowSong.elapsed() >= NowSong.durMs - 1_000L
             while (musicGoesOn() && (fits || !quietNow(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
             if (musicGoesOn() && (fits || !quietNow(2_000))) return@launch
-            if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow()
+            if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow(why = "Liedende (geplant)")
         }
     }
 
