@@ -43,7 +43,7 @@ DIENST_FILE = os.environ.get("ABSPRACHE_DIENST", "/var/lib/serverabsprache/diens
 GAME_LAST_URL = os.environ.get("GAME_LAST_URL", "http://127.0.0.1:8100/api/last")
 SPAR = {"low": False, "pause": False, "modus": "frei", "quelle": "start", "stufe": 0, "since": 0}
 MELDUNG = {"jetzt": "leicht", "bis": 0, "am": 0}
-NACHT = {"an": False}     # 1–6 Uhr (Berlin): Hitradar geht selbst auf "ruhe" und fragt halb so oft ab (Vorgabe von Betreiber, 13.12.)
+NACHT = {"an": False}     # 1–6 Uhr (Berlin): Meldung bleibt "leicht", Hitradar fragt halb so oft ab (Vorgabe von Betreiber, 13.12.)
 
 
 def ist_nacht() -> bool:
@@ -263,7 +263,7 @@ async def follow_game():
                 hinweise_lesen()
             # Bei "pause" braucht Hitradar kaum etwas: "ruhe", dann bekommen die anderen die Leistung
             NACHT["an"] = ist_nacht()
-            soll = "ruhe" if (modus == "pause" or NACHT["an"]) else "leicht"
+            soll = "ruhe" if modus == "pause" else "leicht"      # nachts weiter "leicht" (Vorgabe Valdrakor), nur halbe Abfragerate
             if MELDUNG["jetzt"] == "update":      # Update vorbei? Dann gilt wieder, was in der Datei steht
                 try:
                     with open(DIENST_FILE, encoding="utf-8") as h:
