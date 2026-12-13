@@ -5,7 +5,12 @@ package de.gamingdoodz.radiofinder
 object Text {
     private val entity = Regex("&(#\\d+|#x[0-9a-fA-F]+|amp|quot|apos|lt|gt|nbsp);")
 
-    fun clean(raw: String): String {
+    /** Zierzeichen vorn (Schraegstrich, senkrechter Strich ...) weg, z. B. "/ Sia - Snowman". */
+    private fun lead(t: String) = t.trimStart('/', '\\', '|', '>', '~', ' ', '\u00a0')
+
+    fun clean(raw: String): String = lead(cleanRaw(raw))
+
+    private fun cleanRaw(raw: String): String {
         // "Eminem_Lose_Yourself" -> "Eminem Lose Yourself"
         val s = if (raw.contains('_')) raw.replace(Regex("_+"), " ").replace(Regex("\\s+"), " ") else raw
         if (!s.contains('&')) return s.trim()

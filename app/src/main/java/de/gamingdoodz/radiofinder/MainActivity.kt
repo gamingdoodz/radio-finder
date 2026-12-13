@@ -49,6 +49,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -1232,8 +1233,10 @@ class MainActivity : ComponentActivity() {
         if (todo.isEmpty() || coverJob?.isActive == true) return
         coverJob = lifecycleScope.launch {
             var found = false
-            todo.take(25).forEach { if (Covers.load(it.title) != null) found = true }
-            if (found) render()
+            todo.take(25).chunked(5).forEach { part ->
+                val r = part.map { async { Covers.load(it.title) } }.awaitAll()
+                if (r.any { it != null }) { found = true; render() }
+            }
         }
     }
 
