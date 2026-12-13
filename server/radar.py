@@ -641,7 +641,7 @@ async def h_stations(req):
     words = [w for w in normalize(req.query.get("q", "")).split() if w]
     if not words:
         return web.json_response([])
-    ck = tuple(words)
+    ck = tuple(words) + (req.query.get("r", "all"),)
     hit = _stations_cache.get(ck)
     if hit and time.time() - hit[0] < 30:
         return gz(web.json_response(hit[1]))
@@ -661,13 +661,32 @@ async def h_stations(req):
     if len(out) < 8 and len("".join(words)) >= 3 and "session" in SHARED:
         extra = await rb_name_search(" ".join(words))
         have = {o["id"] for o in out}
+        reg = req.query.get("r", "all")
         for o in extra:
-            if o["id"] not in have and len(out) < 30:
+            if o["id"] not in have and len(out) < 30 and region_allows(reg, o.get("cc", "")):
                 out.append(o)
     if len(_stations_cache) > 2000:
         _stations_cache.clear()
     _stations_cache[ck] = (time.time(), out)
     return gz(web.json_response(out))
+
+
+_DACH = {"DE", "AT", "CH", "LI", "LU"}
+_ENG = {"GB", "US", "IE", "CA", "AU", "NZ"}
+_EUR = _DACH | {"GB", "IE", "NL", "BE", "FR", "IT", "ES", "PT", "DK", "SE", "NO", "FI", "PL", "CZ", "SK", "HU", "SI", "HR", "RO",
+                "BG", "GR", "EE", "LV", "LT", "IS", "MT", "CY", "RS", "BA", "ME", "MK", "AL"}
+
+
+def region_allows(reg: str, cc: str) -> bool:
+    """Wie Region.kt in der App: dach / dach_en / eu / all."""
+    cc = (cc or "").upper()
+    if reg == "all":
+        return True
+    if reg == "eu":
+        return cc in _EUR
+    if reg == "dach_en":
+        return cc in _DACH or cc in _ENG
+    return cc in _DACH
 
 
 _rb_cache: dict = {}
@@ -706,6 +725,7 @@ async def rb_name_search(q: str) -> list:
                 st = {"id": sid, "name": re.sub(r"\s+", " ", re.sub(r"[_#*|~=]+", " ", o.get("name") or "")).strip() or "Radio",
                       "url": u, "favicon": (o.get("favicon") or "").strip()}
                 if not _blocked(st):
+                    st["cc"] = (o.get("countrycode") or "").upper()
                     out.append({**st, "title": "", "tags": (o.get("tags") or "").lower()[:200]})
             break
         except Exception:
@@ -928,6 +948,8 @@ chart_hours: dict = {}     # Stunde -> {norm: Anzahl Sender}
 chart_seen: dict = {}      # Stunde -> set((norm, sender)) – jeder Sender zählt pro Stunde nur einmal
 chart_titles: dict = {}    # norm -> schönster Titel
 _charts_cache = {"t": 0, "body": None}
+chart_cc: dict = {}        # Land -> Stunde -> {norm: Anzahl Sender} (nur im Speicher)
+_charts_cc_cache: dict = {}
 
 
 def count_play(norm, title, sid, t):
@@ -939,6 +961,15 @@ def count_play(norm, title, sid, t):
     c = chart_hours.setdefault(hour, {})
     c[norm] = c.get(norm, 0) + 1
     chart_titles[norm] = title
+    # Zusätzlich je Land (Hörer wollen Lieder, die in ihrem Land laufen); DE/AT/CH gelten zusammen als "DE"
+    cc = (ids_map().get(sid) or {}).get("cc") or ""
+    cc = "DE" if cc in ("DE", "AT", "CH") else cc
+    if cc:
+        chart_cc.setdefault(cc, {}).setdefault(hour, {})
+        cch = chart_cc[cc][hour]
+        cch[norm] = cch.get(norm, 0) + 1
+        for h in [h for h in chart_cc[cc] if h < hour - 24]:
+            chart_cc[cc].pop(h, None)
     for h in [h for h in chart_hours if h < hour - 24]:
         chart_hours.pop(h, None)
         chart_seen.pop(h, None)
@@ -969,7 +1000,36 @@ def load_charts():
         pass
 
 
+async def h_charts_cc(req, cc: str):
+    """Charts eines Landes (Sender dort); zu wenig Daten -> weltweite Liste."""
+    hit = _charts_cc_cache.get(cc)
+    if not hit or time.time() - hit[0] > 300:
+        total: dict = {}
+        now_h = int(time.time() // 3600)
+        for h, c in chart_cc.get(cc, {}).items():
+            if h >= now_h - 24:
+                for k, n in c.items():
+                    total[k] = total.get(k, 0) + n
+        top = sorted(((k, n) for k, n in total.items() if is_song(chart_titles.get(k, k))), key=lambda kv: -kv[1])[:160]
+        top = [(k, n) for k, n in top if real_song(k, chart_titles.get(k, k))][:100]
+        out = [{"title": chart_titles.get(k, k), "plays": n} for k, n in top if n >= 2]
+        body = gzip.compress(json.dumps(out, ensure_ascii=False).encode(), 6) if len(out) >= 20 else None
+        if len(_charts_cc_cache) > 80:
+            _charts_cc_cache.clear()
+        _charts_cc_cache[cc] = hit = (time.time(), body)
+    if hit[1] is None:
+        return None
+    if "gzip" in req.headers.get("Accept-Encoding", ""):
+        return web.Response(body=hit[1], content_type="application/json", headers={"Content-Encoding": "gzip"})
+    return web.Response(body=gzip.decompress(hit[1]), content_type="application/json")
+
+
 async def h_charts(req):
+    cc = (req.query.get("cc") or "").upper()[:2]
+    if cc.isalpha():
+        r = await h_charts_cc(req, cc)
+        if r is not None:
+            return r
     # Alle 5 Minuten neu berechnen, sonst fertige Antwort
     if not _charts_cache["body"] or time.time() - _charts_cache["t"] > 300:
         total: dict = {}

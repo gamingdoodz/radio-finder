@@ -291,7 +291,7 @@ object Radar {
 
     suspend fun charts(): List<Pair<String, Int>> = withContext(Dispatchers.IO) {
         chartsCache?.let { (at, l) -> if (System.currentTimeMillis() - at < 10 * 60_000L && l.isNotEmpty()) return@withContext l }
-        val text = fetchCached("/charts", 10 * 60_000L, 8000, 2_000_000) ?: return@withContext chartsCache?.second.orEmpty()
+        val text = fetchCached("/charts?cc=" + Region.country(), 10 * 60_000L, 8000, 2_000_000) ?: return@withContext chartsCache?.second.orEmpty()
         val list = runCatching {
             val arr = JSONArray(text)
             (0 until arr.length()).mapNotNull { i ->
@@ -369,7 +369,7 @@ object Radar {
 
     /** Radiosender nach Namen suchen (alle ~50.000 auf dem Server). null = Server nicht erreichbar. */
     suspend fun stations(query: String): List<Entry>? = withContext(Dispatchers.IO) {
-        val text = fetch("/stations?q=" + URLEncoder.encode(query, "UTF-8"), 8000, 2_000_000) ?: return@withContext null
+        val text = fetch("/stations?q=" + URLEncoder.encode(query, "UTF-8") + "&r=" + Region.regionKey(), 8000, 2_000_000) ?: return@withContext null
         runCatching {
             val arr = JSONArray(text)
             (0 until arr.length()).mapNotNull { i ->
