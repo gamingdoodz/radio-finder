@@ -656,10 +656,62 @@ async def h_stations(req):
                         "title": n["title"] if n and time.time() - n["time"] < FRESH_SECONDS else ""})
             if len(out) >= 30:
                 break
+    # Wenige Treffer: zusätzlich bei radio-browser nach dem Namen suchen (alle ~50.000 Sender, nur zum Suchen,
+    # keine Titelabfrage). Ergebnis 30 Min. gemerkt, höchstens 1 Anfrage/s, Sperrliste gilt.
+    if len(out) < 8 and len("".join(words)) >= 3 and "session" in SHARED:
+        extra = await rb_name_search(" ".join(words))
+        have = {o["id"] for o in out}
+        for o in extra:
+            if o["id"] not in have and len(out) < 30:
+                out.append(o)
     if len(_stations_cache) > 2000:
         _stations_cache.clear()
     _stations_cache[ck] = (time.time(), out)
     return gz(web.json_response(out))
+
+
+_rb_cache: dict = {}
+_rb_last = {"t": 0.0}
+
+
+def _blocked(st: dict) -> bool:
+    try:
+        block = [l.strip().lower() for l in open(os.path.join(os.path.dirname(__file__), "blocklist.txt"), encoding="utf-8")
+                 if l.strip() and not l.startswith("#")]
+    except Exception:
+        return False
+    return st["id"].lower() in block or any("." in b and b in st["url"].lower() for b in block)
+
+
+async def rb_name_search(q: str) -> list:
+    t = time.time()
+    hit = _rb_cache.get(q)
+    if hit and t - hit[0] < 1800:
+        return hit[1]
+    if t - _rb_last["t"] < 1.0 or len(_rb_cache) > 1000 and not _rb_cache.clear():
+        return []
+    _rb_last["t"] = t
+    out = []
+    for host in RB_SERVERS[:2]:
+        try:
+            async with SHARED["session"].get(f"https://{host}/json/stations/search", ssl=True,
+                                             params={"name": q, "limit": "30", "order": "clickcount", "reverse": "true", "hidebroken": "true"},
+                                             timeout=aiohttp.ClientTimeout(total=6)) as r:
+                data = await r.json(content_type=None)
+            for o in data:
+                u = (o.get("url_resolved") or o.get("url") or "").strip()
+                sid = o.get("stationuuid")
+                if not sid or not u or o.get("hls") == 1:
+                    continue
+                st = {"id": sid, "name": re.sub(r"\s+", " ", re.sub(r"[_#*|~=]+", " ", o.get("name") or "")).strip() or "Radio",
+                      "url": u, "favicon": (o.get("favicon") or "").strip()}
+                if not _blocked(st):
+                    out.append({**st, "title": "", "tags": (o.get("tags") or "").lower()[:200]})
+            break
+        except Exception:
+            continue
+    _rb_cache[q] = (t, out)
+    return out
 
 
 # ---------------- Werbung am Senderanfang: von allen Apps gemeldet, für alle gemerkt ----------------
