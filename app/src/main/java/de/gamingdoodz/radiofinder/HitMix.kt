@@ -650,6 +650,7 @@ class HitMix(
             val prepared = withContext(Dispatchers.Default) { choose() }
             if (gen != myGen) return
             candidate = prepared?.let { System.currentTimeMillis() to it }
+            verifyCandidate(myGen)
             refreshQueue()
             // Ohne Titel im Stream (z. B. beim Casten oder Sender ohne Titel): Server-Stand entscheidet
             val local = !Cast.active && System.currentTimeMillis() - lastLocal < 10 * 60_000L
@@ -668,6 +669,35 @@ class HitMix(
     }
 
     private var endTimer: Job? = null
+
+    @Volatile private var probing = false
+    private val probed = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Vorhören: den nächsten Sender kurz stumm anhören. Läuft dort Sprache/Werbung, wird er verworfen und ein anderer
+     * gewählt, bevor der Mix umschaltet. Nur im WLAN, nichts wird gespeichert.
+     */
+    private fun verifyCandidate(myGen: Int) {
+        val c = candidate?.second ?: return
+        val id = c.now.station.id
+        if (probing || Cast.active || !Net.isUnmetered(context)) return
+        if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) return
+        probing = true
+        scope.launch {
+            try {
+                val st = SoundProbe(context).listen(c.now.station.url)
+                probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
+                if (gen != myGen) return@launch
+                if (st == SoundSense.State.TALK) {
+                    adBad[id] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear()
+                    addAdScore(id)
+                    logSwitch("Vorhören: Sprache auf ${c.now.station.name}")
+                    val next = withContext(Dispatchers.Default) { choose() }
+                    if (gen == myGen && candidate?.second === c) candidate = next?.let { System.currentTimeMillis() to it }
+                }
+            } finally { probing = false }
+        }
+    }
 
     /** Läuft ein Lied mit sekundengenau bekanntem Anfang und bekannter Länge, kurz vor dem Ende umschalten. */
     private fun planEndSwitch(myGen: Int) {
