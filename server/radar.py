@@ -8,6 +8,7 @@ API:
   GET /now?limit=<n>         -> alles, was gerade läuft (neueste zuerst)
 """
 import asyncio
+import datetime
 import base64
 import gzip
 import html
@@ -42,6 +43,17 @@ DIENST_FILE = os.environ.get("ABSPRACHE_DIENST", "/var/lib/serverabsprache/diens
 GAME_LAST_URL = os.environ.get("GAME_LAST_URL", "http://127.0.0.1:8100/api/last")
 SPAR = {"low": False, "pause": False, "modus": "frei", "quelle": "start", "stufe": 0, "since": 0}
 MELDUNG = {"jetzt": "leicht", "bis": 0, "am": 0}
+NACHT = {"an": False}     # 1–6 Uhr (Berlin): Hitradar geht selbst auf "ruhe" und fragt halb so oft ab (Vorgabe von Kevin, 13.12.)
+
+
+def ist_nacht() -> bool:
+    try:
+        from zoneinfo import ZoneInfo
+        h = datetime.datetime.now(ZoneInfo("Europe/Berlin")).hour
+    except Exception:
+        h = (time.gmtime().tm_hour + 1) % 24
+    return 1 <= h < 6
+
 
 
 def _level(d):
@@ -250,7 +262,8 @@ async def follow_game():
             if time.time() - HINWEISE["am"] > 24 * 3600:
                 hinweise_lesen()
             # Bei "pause" braucht Hitradar kaum etwas: "ruhe", dann bekommen die anderen die Leistung
-            soll = "ruhe" if modus == "pause" else "leicht"
+            NACHT["an"] = ist_nacht()
+            soll = "ruhe" if (modus == "pause" or NACHT["an"]) else "leicht"
             if MELDUNG["jetzt"] == "update":      # Update vorbei? Dann gilt wieder, was in der Datei steht
                 try:
                     with open(DIENST_FILE, encoding="utf-8") as h:
@@ -1378,8 +1391,8 @@ def update_core():
     stau = sum(1 for w, _ in due if w < t - 10) > max(30, len(CORE["ids"]) // 10)
     alt_cap = CORE.get("cap", 0)
     if stau:
-        # Nicht schlagartig auf die gemessene Rate fallen (nach Neustart staut sich immer alles): höchstens 5 % je Runde
-        cap = max(rate, alt_cap * 0.95)
+        # Nicht schlagartig auf die gemessene Rate fallen (nach Neustart staut sich immer alles): höchstens 10 % je Runde
+        cap = max(rate, alt_cap * 0.9)
     elif rate >= 0.8 * alt_cap:
         cap = min(200.0, max(rate, alt_cap * 1.1, 5.0))     # ausgelastet ohne Stau: etwas mehr zutrauen
     else:
@@ -1462,7 +1475,7 @@ async def worker(session, ids):
         # Nicht in der Kernliste: nur selten nachsehen (findet neue Musik-Sender für die Kernliste)
         if CORE["ids"] and sid not in CORE["ids"]:
             nxt = max(nxt, CORE["rest"])
-        if SPAR["low"]:
+        if SPAR["low"] or NACHT["an"]:
             nxt *= 1.5
         heapq.heappush(due, (time.time() + nxt, sid))
         running["n"] -= 1
@@ -1480,7 +1493,7 @@ async def worker(session, ids):
             await asyncio.sleep(min(wait, 2))
             continue
         # sparsam: halb so viele gleichzeitig (warten auf Sender kostet kaum CPU, die Grenzen des Spiels gelten ohnehin)
-        grenze = max(1, CONCURRENCY // 2) if SPAR["low"] else CONCURRENCY
+        grenze = max(1, CONCURRENCY // 2) if (SPAR["low"] or NACHT["an"]) else CONCURRENCY
         if running["n"] >= grenze:
             frei.clear()
             try:
