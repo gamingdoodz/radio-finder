@@ -283,7 +283,9 @@ class HitMix(
     }
 
     /** Sender der Richtung als Ersatz: am liebsten einer, auf dem gerade Musik läuft. */
-    private fun genreFallback(list: List<Station>): MediaItem? {
+    private fun genreFallback(all: List<Station>): MediaItem? {
+        // Sprecher-/Nachrichtensender und Sender mit oft erkannter Werbung nie als Notlösung (Handwerker Radio: 91 s Sprache im Test)
+        val list = all.filter { !MixLogic.isTalkStation(it.tags, it.name) && !adBad(it.id) && adScore(it.id) < 3 && !Radar.talking(it.id) }
         if (list.isEmpty()) return null
         val tNow = System.currentTimeMillis()
         // Nur Sender, deren Lied wirklich noch laufen kann (nicht veraltet, nicht schon vorbei laut Länge): sonst springt Weiter
@@ -412,7 +414,7 @@ class HitMix(
         }?.takeIf { g == gen }?.let { commit(it) } ?: run {
             if (g != gen) return false
             // Gar nichts im Speicher: dann doch kurz nachsehen
-            if (!Radar.sync(force = true)) {
+            if (withTimeoutOrNull(5_000) { Radar.sync(force = true) } != true) {
                 val priority = (stations.filter { it.id in genreIds } + stations).distinctBy { it.id }.take(40)
                 withTimeoutOrNull(4_000) { LiveIndex.refresh(priority, maxAgeMs = 10_000L) }
             }
