@@ -17,8 +17,15 @@ object Region {
     )
 
     @Volatile private var current = "dach"
+    fun regionKey() = current
 
     fun load(c: Context) { current = Settings.region(c) }
+
+    /** Land für "bekannte Lieder": DE bei Deutsch-Einstellung, sonst Land des Handys (Sprache/Region, kein Standort). */
+    fun country(): String = when (current) {
+        "dach", "dach_en" -> "DE"
+        else -> java.util.Locale.getDefault().country.uppercase().let { if (it.length == 2) it else "DE" }
+    }
 
     fun label(c: Context) = when (Settings.region(c)) { "dach" -> "DE, AT, CH"; "eu" -> "Europa"; "dach_en" -> "DE, AT, CH + Englisch"; "all" -> "Weltweit"; else -> "DE, AT, CH" }
 
