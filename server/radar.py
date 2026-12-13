@@ -1400,7 +1400,7 @@ def update_core():
     cap = max(cap, 1.0)
     CORE["cap"] = round(cap, 1)
     # 70 % der Abfragen für die Kernliste (alle ~80 s je Sender), 30 % für alle anderen
-    size = int(min(3000, max(150, cap * 0.7 * 100)))    # Sender mit bekannter Liedlänge brauchen weniger Abfragen
+    size = int(min(3000, max(150, cap * 0.7 * 80)))     # Takt ~80 s: längerer Takt macht Liedanfänge ungenau (13.12.: anfang_bekannt fiel mit 100 s auf 5)
     pos = {st["id"]: i for i, st in enumerate(stations)}
     ccs = {st["id"]: st.get("cc") for st in stations}
     cand = []
