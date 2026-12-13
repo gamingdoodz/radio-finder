@@ -76,3 +76,12 @@ class SenderKennungTest {
         assertEquals(false, MixLogic.isStationTag("Wham! - Last Christmas"))
     }
 }
+
+class MarkeTest {
+    @Test fun markeVornImSendernamen() {
+        assertEquals(true, MixLogic.isStationJingle("90s90s - DIGITAL WEB", "90s90s Hits"))
+        assertEquals(true, MixLogic.isStationJingle("90s90s - HipHop", "90s90s HipHop Charts"))
+        assertEquals(false, MixLogic.isStationJingle("Queen - Bohemian Rhapsody", "Queen Radio"))
+        assertEquals(false, MixLogic.isStationJingle("Adele - Hello", "Adele Fan Radio"))
+    }
+}
