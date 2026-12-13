@@ -65,7 +65,7 @@ class EndToEndTest {
     /** Sender suchen (radio-browser) und gezielt anhören: wie viel Sprache/Werbung kommt durch? */
     @Test fun sender() {
         setup()
-        val names = listOf("Antenne Thüringen", "Ella Radio Christmas Jazz", "NDR 2")
+        val names = listOf("Antenne Thüringen", "Ella Christmas", "NDR 2")
         for (n in names) {
             val st = findStation(n)
             if (st == null) { Log.i(tag, "Sender nicht gefunden: $n"); continue }

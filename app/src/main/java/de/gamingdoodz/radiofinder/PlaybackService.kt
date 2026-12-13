@@ -859,7 +859,12 @@ class PlaybackService : MediaLibraryService() {
             if (music || since > 120_000L) soundMuted = false
             // Bekannte Werbung: ihre Dauer lang stumm (auch wenn der Sender schon den Liedtitel schickt),
             // ohne Titel bis zu 10 s länger, falls der Spot länger dauert
-            val shouldMute = talkMute || !music && (adTitle || soundMuted || known > 0 && !SoundSense.musicHeardSinceReset && (since < known || (NowSong.title == null && since < known + 10_000)))
+            // Normales Radio: Liedtitel steht seit über 25 s, aber die Klang-Erkennung hört seit 10 s nur Sprache (Moderation, Werbung,
+            // Nachrichten bei stehen gebliebenem Titel) = stumm, bis wieder Musik kommt. Mitten in einem Lied mit bekannter Länge nie.
+            val stuckTalk = sense && !mixOn && NowSong.title != null && LiveIndex.isMusic(NowSong.title!!) && NowSong.titleAt > 0L &&
+                System.currentTimeMillis() - NowSong.titleAt > 25_000L && SoundSense.talkFor(10_000) &&
+                !(NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L)
+            val shouldMute = talkMute || !music && (adTitle || soundMuted || stuckTalk || known > 0 && !SoundSense.musicHeardSinceReset && (since < known || (NowSong.title == null && since < known + 10_000)))
             if (shouldMute && !adMuted) { adMuted = true; p.volume = 0f }
             else if (!shouldMute && adMuted) { adMuted = false; p.volume = baseVolume }
         }
