@@ -209,7 +209,13 @@ object LiveIndex {
 
     /** Laufende Lieder: bekannte zuerst, dann frisch angefangene (je Lied nur einmal). */
     /** Lied ist gleich zu Ende (weniger als 1 Minute übrig, oder ohne bekannte Länge schon über 4 Minuten). */
+    /** Lieder, die laut Prüfung beim Antippen schon vorbei waren (Sender + Titel): 15 Min. lang überall ausblenden. */
+    private val dead = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    fun markDead(n: Now) { dead[n.station.id + "|" + n.normalized] = System.currentTimeMillis(); gen++ }
+    private fun isDead(n: Now, t: Long): Boolean = dead.isNotEmpty() && (dead[n.station.id + "|" + n.normalized]?.let { t - it < 15 * 60_000L } == true)
+
     fun endingSoon(n: Now, t: Long = System.currentTimeMillis()): Boolean {
+        if (isDead(n, t)) return true
         if (!sinceKnown(n, t)) return false     // Anfang unbekannt: nicht als "fast vorbei" werten
         val age = t - n.since
         val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
