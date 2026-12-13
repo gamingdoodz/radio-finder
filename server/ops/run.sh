@@ -1,12 +1,5 @@
 #!/bin/bash
-# 13.12.: Kevin (Besitzer von Server und Spiel) hat diesen einen Hitradar-Neustart ausdrücklich freigegeben,
-# obwohl lage.json updateErlaubt noch false meldet. Nur Hitradars eigener Dienst (radar), nichts vom Spiel.
-R=/root/radio-finder
-AB="python3 $R/server/absprache.py"
-pkill -f "/usr/local/bin/radar-update" 2>/dev/null; sleep 1   # wartender Lauf (sonst zweiter Neustart später)
-cd $R && git log --oneline | head -1
-systemctl restart radar
-rm -f /var/lib/hitradar-neustart-offen
-$AB melde leicht
-sleep 5
-echo "radar: $(systemctl is-active radar), seit $(systemctl show -p ActiveEnterTimestamp --value radar)"
+# Nur lesen: Stand von radar und Freigabe.
+python3 /root/radio-finder/server/absprache.py darf 2>&1
+echo "radar seit: $(systemctl show -p ActiveEnterTimestamp --value radar)"
+curl -s -m 5 http://localhost:8081/health | head -c 600; echo
