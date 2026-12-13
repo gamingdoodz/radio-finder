@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Signieren nur mit dem geheimen Upload-Schlüssel. Kein Schlüssel im (öffentlichen) Repo.
@@ -82,6 +83,8 @@ dependencies {
     // Klang-Erkennung (YAMNet) auf dem Handy, Apache 2.0
     implementation("com.google.ai.edge.litert:litert:1.4.0")
 
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
     testImplementation("junit:junit:4.13.2")
     // Echtes org.json für Tests (im Android-Stub fehlt es)
     testImplementation("org.json:json:20240303")
