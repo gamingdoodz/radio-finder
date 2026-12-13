@@ -1245,7 +1245,7 @@ class MainActivity : ComponentActivity() {
             }
 
     private fun liveText(e: Entry): String? =
-        if (e.preview) LiveIndex.findSong(e.title, e.subtitle)?.let { "● LIVE auf ${it.station.name}" } else null
+        if (e.preview) LiveIndex.findSong(e.title, e.subtitle)?.let { "● LIVE" } else null
 
     private fun addSongs(list: List<Entry>, ranked: Boolean) {
         list.forEachIndexed { i, e -> rows.add(Row.Item(e, list, liveText(e), if (ranked) i + 1 else null)) }

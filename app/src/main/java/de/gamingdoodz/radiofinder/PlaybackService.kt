@@ -761,7 +761,11 @@ class PlaybackService : MediaLibraryService() {
             }
             NowSong.musicSinceTune = true   // auch bei gleichem Titel nach Neu-Verbinden: ab jetzt hören wir Wechsel selbst
             NowSong.localAt = now
-            LiveIndex.titleFromStream(stationId, clean, if (NowSong.startLocal) NowSong.startMs else 0L)
+            val heard = exo?.currentMediaItem?.takeIf { it.mediaId == "st:$stationId" }?.let { mi ->
+                val u = mi.localConfiguration?.uri?.toString().orEmpty()
+                if (u.isBlank()) null else Station(stationId, mi.mediaMetadata.extras?.getString("name") ?: stationName ?: "Radio", u, "", false)
+            }
+            LiveIndex.titleFromStream(stationId, clean, if (NowSong.startLocal) NowSong.startMs else 0L, heard)
         } else if (NowSong.title != null && stationId == NowSong.stationId && !Ads.isAd(clean) && midSong(now)) {
             // Sender schiebt mitten im Lied Slogan/Sendername/leeren Titel ein: Lied läuft weiter, Titel und Balken bleiben
             heldTitle = NowSong.title
