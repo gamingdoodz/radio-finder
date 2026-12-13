@@ -46,9 +46,11 @@ object Scanner {
     fun stationsByName(all: List<Station>, words: List<String>, n: Int): List<Station> {
         if (words.isEmpty()) return emptyList()
         val names = all.map { it to normalize(it.name) }
-        return names.filter { MixLogic.stationNameMatches(it.second, words) }.ifEmpty {
+        val byName = names.filter { MixLogic.stationNameMatches(it.second, words) }.ifEmpty {
             names.filter { MixLogic.stationNameMatches(it.second, words, fuzzy = true) }
-        }.take(n).map { it.first }
+        }.map { it.first }
+        val code = MixLogic.countryCodeOf(words) ?: return byName.take(n)
+        return (byName.take(n / 2 + 1) + all.filter { it.country == code }).distinctBy { it.id }.take(n)
     }
 
     /** Fragt bei allen Sendern ab, was gerade läuft, und meldet jeden Titel. */

@@ -404,4 +404,34 @@ object MixLogic {
         val v = values.sorted()
         return if (v.size % 2 == 1) v[v.size / 2] else (v[v.size / 2 - 1] + v[v.size / 2]) / 2
     }
+
+    private val countryNames = mapOf(
+        "deutschland" to "DE", "germany" to "DE", "oesterreich" to "AT", "osterreich" to "AT", "austria" to "AT",
+        "schweiz" to "CH", "switzerland" to "CH", "england" to "GB", "grossbritannien" to "GB", "uk" to "GB",
+        "usa" to "US", "amerika" to "US", "frankreich" to "FR", "france" to "FR", "italien" to "IT", "italia" to "IT",
+        "spanien" to "ES", "espana" to "ES", "niederlande" to "NL", "holland" to "NL", "polen" to "PL", "tuerkei" to "TR", "turkei" to "TR",
+    )
+
+    /** Suche nur nach einem Land ("Österreich", "radio schweiz")? Dann der Ländercode, sonst null. */
+    fun countryCodeOf(words: List<String>): String? {
+        val rest = words.filter { it != "radio" && it != "sender" && it != "radios" }
+        if (rest.size != 1) return null
+        return countryNames[rest[0].replace("ö", "oe").replace("ü", "ue").replace("ä", "ae")]
+    }
+
+    /** "Meintest du …?": der ähnlichste Name (Sender oder Richtung) zur Eingabe, null wenn nichts nah genug ist. */
+    fun didYouMean(query: String, candidates: Collection<String>): String? {
+        val q = query.trim().lowercase()
+        if (q.length < 4) return null
+        val max = if (q.length >= 8) 3 else 2
+        var best: String? = null
+        var bestD = max + 1
+        for (c in candidates) {
+            val n = c.trim().lowercase()
+            if (n == q || n.isEmpty()) continue
+            val d = editDistance(q, n, max)
+            if (d < bestD) { bestD = d; best = c.trim() }
+        }
+        return best
+    }
 }
