@@ -263,12 +263,17 @@ class HitMix(
         if (stale()) return null
         // Nichts Passendes gefunden: bei einem Mix mit fester Richtung einen Sender dieser Richtung spielen
         // (vorher kam irgendein Musiksender, z. B. Pop im Rock-Mix), bis woanders ein passendes Lied anfängt
-        val bridge = if (found == null && artist != null) similarBridge(artist.getOrNull(2).orEmpty(), hits) else null
-        val first = found?.let { commit(it) } ?: bridge ?: if (focused) genreFallback(genreStations) ?: artistFallback() else null
-        if (found == null && bridge != null) {
-            val nm = artist?.getOrNull(2).orEmpty()
-            prefs(context).edit().putString("now", "Gerade kein $nm – ähnliche Musik läuft, ich schalte um, sobald $nm kommt").apply()
+        // Künstler-Mix, gerade kein Lied von ihm: Sender der gleichen Richtung (z. B. Hip-Hop), sonst ähnliches Lied
+        var bridge: MediaItem? = null
+        if (found == null && artist != null) {
+            val nm = artist.getOrNull(2).orEmpty()
+            val dg = Deezer.artistGenre(artist.getOrNull(1)?.toLongOrNull() ?: 0L)
+            val g = dg?.let { id -> Genres.all.firstOrNull { it.deezerGenre == id && it.key != "charts" } }
+            if (g != null) bridge = genreFallback(genreStationsFor(g))
+            if (bridge == null) bridge = similarBridge(nm, hits)
+            if (bridge != null) prefs(context).edit().putString("now", "Gerade kein $nm – ähnliche Musik läuft, ich schalte um, sobald $nm kommt").apply()
         }
+        val first = found?.let { commit(it) } ?: bridge ?: if (focused) genreFallback(genreStations) ?: artistFallback() else null
         switchedAt = System.currentTimeMillis(); confirmed = false
         // Nichts gefunden: solange läuft ein Ersatz-Sender, der Mix springt um, sobald ein passender Hit anfängt
         waitingForNext = found == null
