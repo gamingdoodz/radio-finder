@@ -48,9 +48,11 @@ object LiveIndex {
 
     /** Titel aus dem laufenden Stream übernehmen (Sender ist schon bekannt). */
     /** startMs > 0: Liedanfang selbst gehört (sekundengenau). 0 = unbekannt (erster Titel nach dem Einschalten). */
-    fun titleFromStream(stationId: String, title: String, startMs: Long = 0L) {
-        val old = map[stationId] ?: return
-        put(old.station, title, startMs)
+    fun titleFromStream(stationId: String, title: String, startMs: Long = 0L, fallback: Station? = null) {
+        // Sender noch nicht bekannt (z. B. per Suche gefunden, anderes Land): den gerade gehörten trotzdem aufnehmen,
+        // damit "Läuft jetzt auf …" in Charts/Suche stimmt und man das Lied direkt hören kann
+        val station = map[stationId]?.station ?: fallback ?: return
+        put(station, title, startMs)
     }
 
     /**
