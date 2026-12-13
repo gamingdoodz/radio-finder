@@ -1319,10 +1319,52 @@ icy_only: set = set()          # Sender, deren Statusseite einen veralteten/frem
 _status_ok: dict = {}          # Sender -> wann der Titel der Statusseite zuletzt am Datenstrom geprüft wurde
 
 
+LAUT_RX = re.compile(r"(?i)^https?://(?:stream\.)?laut\.fm/([a-z0-9_-]+)")
+
+
+def _laut_time(x: str) -> float:
+    try:
+        return datetime.datetime.strptime(x.strip(), "%Y-%m-%d %H:%M:%S %z").timestamp()
+    except Exception:
+        return 0.0
+
+
+async def laut_current(session, name: str):
+    """laut.fm: eine kleine JSON-Antwort mit sekundengenauem Anfang/Ende statt Datenstrom (weniger CPU, genauer)."""
+    try:
+        async with session.get(f"https://api.laut.fm/station/{name}/current_song", ssl=True,
+                               timeout=aiohttp.ClientTimeout(total=4)) as r:
+            if r.status != 200:
+                return None
+            o = json.loads(await r.content.read(50_000))
+        start, end = _laut_time(o.get("started_at") or ""), _laut_time(o.get("ends_at") or "")
+        artist = ((o.get("artist") or {}).get("name") or "").strip()
+        title = (o.get("title") or "").strip()
+        if start <= 0 or not title:
+            return None
+        return (f"{artist} - {title}" if artist else title), start, end
+    except Exception:
+        return None
+
+
 async def check(session, st):
     key = server_key(st["url"])
     sid = st["id"]
     t = None
+    m = LAUT_RX.match(st["url"])
+    if m:
+        lf = await laut_current(session, m.group(1).lower())
+        if lf:
+            title, start, end = lf
+            stats["checked"] += 1
+            put(st, title)
+            n = now.get(sid)
+            if n and abs(n["since"] - start) > 1:
+                n["since"], n["exact"], n["acc"] = min(start, time.time()), True, 2   # laut.fm kennt den Anfang genau
+            fails[sid] = 0
+            if end > time.time():
+                return max(5, min(end - time.time() + 1, 200))
+            return 8
     if sid not in icy_only:
         titles = await status_for(session, key)
         if titles:
@@ -2035,9 +2077,34 @@ async def h_alexa(req):
 
 # ---------------- API ----------------
 
+TALK_TAGS = re.compile(r"(?i)\b(news|talk|spoken|speech|nachrichten|politik|podcast|audiobook|h[öo]rspiel|sport|weather)\b")
+MUSIC_TAGS = re.compile(r"(?i)\b(pop|rock|hits|music|musik|dance|classical|classic|jazz|schlager|oldies|hip|rap|electro|house|techno|metal|country|soul|top40|charts)\b")
+_wort_cache: dict = {}
+
+
+def is_wort(sid: str) -> bool:
+    """Wortsender (Nachrichten/Talk/Podcast ohne Musik-Tags): Titel dort sind keine Lieder."""
+    r = _wort_cache.get(sid)
+    if r is None:
+        tags = (ids_map().get(sid) or {}).get("tags", "")
+        r = bool(TALK_TAGS.search(tags)) and not MUSIC_TAGS.search(tags)
+        if len(_wort_cache) > 30000:
+            _wort_cache.clear()
+        _wort_cache[sid] = r
+    return r
+
+
+def stale(n: dict, t: float) -> bool:
+    """Titel sicher veraltet: länger als Liedlänge + 60 s (ohne Länge: 8 Min.) auf dem Sender. Der Anfang ist nie zu früh
+    angesetzt (unbekannt = erstes Sehen), also nie fälschlich veraltet."""
+    dur = (covers.get(n.get("norm", "")) or {}).get("dur", 0)
+    return t - n["since"] > (dur + 60 if dur else 480)
+
+
 def fresh():
     t = time.time()
-    return [(sid, n) for sid, n in now.items() if t - n["time"] < FRESH_SECONDS]
+    return [(sid, n) for sid, n in now.items()
+            if t - n["time"] < FRESH_SECONDS and not stale(n, t) and not is_wort(sid)]
 
 
 by_id = lambda: {s["id"]: s for s in stations}
