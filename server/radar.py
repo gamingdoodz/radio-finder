@@ -703,6 +703,9 @@ async def h_ad(req):
     return web.json_response({"ok": True})
 
 
+crowd_seen: dict = {}      # Sender -> wann ein Hörer zuletzt den Liedstart gemeldet hat
+
+
 async def h_start(req):
     """Eine App hat den Liedwechsel selbst gehört: s = Sender, q = Titel, at = Anfang (Server-Zeit, s), a = Genauigkeit (± s).
     Wird nur übernommen, wenn es zum aktuellen Titel des Senders passt und glaubwürdig ist. Keine Nutzerdaten."""
@@ -727,6 +730,7 @@ async def h_start(req):
         return web.json_response({"ok": False})
     n["since"], n["exact"], n["acc"] = min(at, t), True, acc
     crowd_start[sid] = norm
+    crowd_seen[sid] = t      # ein Hörer beobachtet den Sender: der Server muss ihn kurz nicht selbst abfragen
     if len(crowd_start) > 5000:
         crowd_start.clear()
     return web.json_response({"ok": True})
@@ -1297,6 +1301,12 @@ async def worker(session, ids):
     frei.set()
 
     async def one(st, sid):
+        # Hörer hat gerade den Liedstart gemeldet: Titel ist frisch, Abfrage sparen (Serverlast)
+        if time.time() - crowd_seen.get(sid, 0) < 45:
+            heapq.heappush(due, (time.time() + 45, sid))
+            running["n"] -= 1
+            frei.set()
+            return
         try:
             nxt = await check(session, st)
         except Exception:
