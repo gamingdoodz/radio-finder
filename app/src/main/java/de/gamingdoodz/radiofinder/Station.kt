@@ -94,7 +94,7 @@ object StationRepository {
         if (big) loadList(context, "stations_big.json", bigQueries)
         else loadList(context, "stations.json", smallQueries)
 
-    suspend fun kids(context: Context): List<Station> = loadList(context, "kids.json", kidsQueries)
+    suspend fun kids(context: Context): List<Station> = loadList(context, "kids.json", kidsQueries.distinct())
 
     /** Gespeicherte Senderlisten löschen (werden neu geladen). */
     fun clear(context: Context) {
