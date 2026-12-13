@@ -733,7 +733,9 @@ class MainActivity : ComponentActivity() {
             launch {
                 val local = withContext(Dispatchers.Default) { LiveIndex.find(q) }
                 if (myId == searchId) {
-                    local.forEach { n -> if (radioHits.none { it.id == "st:" + n.station.id }) radioHits.add(n.station.toEntry(n.title)) }
+                    val tNow = System.currentTimeMillis()
+                    // Veraltete Treffer (Lied wohl schon vorbei, Angabe zu alt) nicht als "läuft gerade" zeigen
+                    local.filter { tNow - it.time < 120_000L && !LiveIndex.endingSoon(it, tNow) }.forEach { n -> if (radioHits.none { it.id == "st:" + n.station.id }) radioHits.add(n.station.toEntry(n.title)) }
                     render()
                 }
             }

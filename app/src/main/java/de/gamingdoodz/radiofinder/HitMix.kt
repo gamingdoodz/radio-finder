@@ -263,7 +263,12 @@ class HitMix(
         if (stale()) return null
         // Nichts Passendes gefunden: bei einem Mix mit fester Richtung einen Sender dieser Richtung spielen
         // (vorher kam irgendein Musiksender, z. B. Pop im Rock-Mix), bis woanders ein passendes Lied anfängt
-        val first = found?.let { commit(it) } ?: if (focused) genreFallback(genreStations) ?: artistFallback() else null
+        val bridge = if (found == null && artist != null) similarBridge(artist.getOrNull(2).orEmpty(), hits) else null
+        val first = found?.let { commit(it) } ?: bridge ?: if (focused) genreFallback(genreStations) ?: artistFallback() else null
+        if (found == null && bridge != null) {
+            val nm = artist?.getOrNull(2).orEmpty()
+            prefs(context).edit().putString("now", "Gerade kein $nm – ähnliche Musik läuft, ich schalte um, sobald $nm kommt").apply()
+        }
         switchedAt = System.currentTimeMillis(); confirmed = false
         // Nichts gefunden: solange läuft ein Ersatz-Sender, der Mix springt um, sobald ein passender Hit anfängt
         waitingForNext = found == null
@@ -287,6 +292,22 @@ class HitMix(
         val song = now?.title?.takeIf { LiveIndex.isMusic(it) }
         prefs(context).edit().putString("now", "${st.name} · ich springe, sobald woanders ein passendes Lied anfängt").apply()
         return st.toEntry(song).toMediaItem()
+    }
+
+    /** Künstler-Mix, gerade kein Lied des Künstlers im Radio: ein ähnliches Lied als Überbrückung (statt irgendwelcher Charts). */
+    private suspend fun similarBridge(name: String, hits: List<Entry>): MediaItem? {
+        val top = hits.firstOrNull()?.title ?: return null
+        val sim = Radar.similar("$name - $top").take(30)
+        val n = withContext(Dispatchers.Default) {
+            sim.map { t ->
+                val a = t.substringBefore(" - ").substringBefore(" – ").trim()
+                val ti = t.substringAfter(" - ").substringAfter(" – ").trim()
+                LiveIndex.Song(Entry("sm:" + t.hashCode(), Kind.TRACK, ti, a, "", "", ti))
+            }.flatMap { LiveIndex.matching(it) }
+                .filter { LiveIndex.isMusic(it.title) && !LiveIndex.endingSoon(it) && LiveIndex.sinceKnown(it) }
+                .maxByOrNull { it.since }
+        } ?: return null
+        return genreFallback(listOf(n.station))
     }
 
     /** Künstler-/Ähnlich-Mix ohne passendes Genre: ein Sender, auf dem gerade etwas von diesen Künstlern läuft. */
