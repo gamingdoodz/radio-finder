@@ -179,10 +179,15 @@ class EndToEndTest {
     }
 
     /** Lange Hit-Mix-Läufe: Titelwechsel/Balken prüfen, regelmäßig schnell hintereinander Weiter. */
-    @Test fun dauer() {
+    @Test fun dauer() = dauerLauf(4)
+
+    /** Eine Stunde am Stück (Betreiber-Wunsch): 13 Runden zu je ca. 4,5 Min. */
+    @Test fun stunde() = dauerLauf(13)
+
+    private fun dauerLauf(rounds: Int) {
         setup()
         cmd("HITMIX", Bundle().apply { putString("genre", "") })
-        for (round in 1..4) {
+        for (round in 1..rounds) {
             Log.i(tag, "== Dauer Runde $round: 4 Min. hören")
             watch(240, "dauer$round")
             Log.i(tag, "== Dauer Runde $round: 8x Weiter im 0,8-s-Takt")
@@ -192,6 +197,43 @@ class EndToEndTest {
         cmd("HITMIX", Bundle().apply { putBoolean("stop", true) })
         Log.i(tag, "BALKEN-FEHLER gesamt: $balkenFehler")
         dumpSwitchLog()
+        summary()
+    }
+
+    /**
+     * Android Auto wie ein Auto-Gerät: über den Media-Browser (so fragt Android Auto die App) Ordner durchblättern,
+     * Hit-Mix aus der Liste starten, Weiter drücken. Das echte Auto-Display (Desktop Head Unit) und Chromecast gehen im Emulator nicht.
+     */
+    @Test fun auto() {
+        ActivityScenario.launch(MainActivity::class.java)
+        Thread.sleep(3000)
+        val token = SessionToken(inst.targetContext, ComponentName(inst.targetContext, PlaybackService::class.java))
+        var fut: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser>? = null
+        inst.runOnMainSync { fut = androidx.media3.session.MediaBrowser.Builder(inst.targetContext, token).buildAsync() }
+        val b = fut!!.get(30, java.util.concurrent.TimeUnit.SECONDS)
+        fun <T> main(f: () -> T): T { var r: T? = null; inst.runOnMainSync { r = f() }; return r!! }
+        val root = main { b.getLibraryRoot(null) }.get(30, java.util.concurrent.TimeUnit.SECONDS)
+        Log.i(tag, "AUTO Wurzel: code=${root.resultCode} ${root.value?.mediaMetadata?.title}")
+        val top = main { b.getChildren(root.value!!.mediaId, 0, 50, null) }.get(30, java.util.concurrent.TimeUnit.SECONDS).value ?: emptyList()
+        Log.i(tag, "AUTO Reiter (${top.size}): " + top.joinToString { it.mediaMetadata.title.toString() })
+        var firstPlayable: androidx.media3.common.MediaItem? = null
+        for (f in top) {
+            val r = try { main { b.getChildren(f.mediaId, 0, 50, null) }.get(30, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { Log.i(tag, "AUTO-FEHLER ${f.mediaMetadata.title}: $e"); continue }
+            val list = r.value ?: emptyList()
+            val bad = list.count { it.mediaMetadata.title.isNullOrBlank() }
+            Log.i(tag, "AUTO Ordner ${f.mediaMetadata.title}: code=${r.resultCode} ${list.size} Einträge, ohne Titel=$bad: " + list.take(6).joinToString { it.mediaMetadata.title.toString() })
+            if (firstPlayable == null && f.mediaMetadata.title.toString().contains("dich")) firstPlayable = list.firstOrNull { it.mediaMetadata.isPlayable == true }
+            if (list.isEmpty()) Log.i(tag, "AUTO-FEHLER leerer Ordner ${f.mediaMetadata.title}")
+        }
+        val item = firstPlayable ?: run { Log.i(tag, "AUTO-FEHLER kein abspielbarer Eintrag in Für dich"); b.release(); return }
+        Log.i(tag, "AUTO starte: ${item.mediaMetadata.title}")
+        inst.runOnMainSync { b.setMediaItem(item); b.prepare(); b.play() }
+        c = b
+        t0 = System.currentTimeMillis()
+        watch(60, "auto")
+        for (i in 0 until 3) { cmd("NEXT_HIT"); watch(25, "auto-weiter") }
+        val found = main { b.search("Queen", null) }
+        Log.i(tag, "AUTO Suche: code=${try { found.get(20, java.util.concurrent.TimeUnit.SECONDS).resultCode } catch (e: Exception) { e.toString() }}")
         summary()
     }
 
