@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity() {
     private var songHits: List<Entry> = emptyList()
     private val radioHits = mutableListOf<Entry>()
     private var stationHits: List<Entry> = emptyList()
+    private var knownNames: List<String> = emptyList()
     private var freeHits: List<Entry> = emptyList()
     private var songLoading = false
     private var freeLoading = false
@@ -754,6 +755,7 @@ class MainActivity : ComponentActivity() {
             }
             val all = try { StationRepository.scanList(applicationContext) } catch (_: Exception) { emptyList() }
             if (myId != searchId) return@launch
+            knownNames = all.map { it.name }.distinct().take(8000)
             if (!deep) {
                 val words = Scanner.words(q)
                 stationHits = withContext(Dispatchers.Default) { Scanner.stationsByName(all, words, 8).map { it.toEntry() } }
@@ -1619,11 +1621,25 @@ class MainActivity : ComponentActivity() {
             val sugg = Genres.all.filter { g -> Scanner.normalize(g.name).split(" ").any { it.startsWith(nq) } }.take(3)
             if (sugg.isNotEmpty()) rows.add(Row.Chips(sugg.map { it.name }, -1) { i -> sugg.getOrNull(i)?.let { startSearch(it.name) } })
         }
+        // Eigene Sender (Favoriten, zuletzt gehört) zuerst, wenn der Name passt
+        if (asGenre == null && query.length >= 2 && searchFilter <= 1) {
+            val qw = Scanner.words(query)
+            val mine = (Favorites.all(this) + Recent.all(this)).filter { it.kind == Kind.STATION }.distinctBy { it.id }
+                .filter { MixLogic.stationNameMatches(Scanner.normalize(it.name), qw, fuzzy = query.length >= 4) }.take(3)
+            if (mine.isNotEmpty()) {
+                rows.add(Row.Header("Deine Sender"))
+                mine.forEach { rows.add(Row.Item(it, mine)) }
+            }
+        }
         if (asGenre != null) {
             // Musikrichtung: der Mix ganz oben, er spielt nur diese Richtung
             rows.add(button(R.drawable.ic_bolt, "Hit-Mix: ${asGenre.name} starten") { startHitMix(asGenre.key, "– ${asGenre.name}") })
         }
         if (searchFilter == 0) topRow()?.let { rows.add(it) }
+        if (asGenre == null && !songLoading && !scanning && radioHits.isEmpty() && songHits.isEmpty() && stationHits.isEmpty()) {
+            val guess = MixLogic.didYouMean(query, knownNames + Genres.all.map { it.name })
+            if (guess != null) rows.add(Row.Chips(listOf("Meintest du „$guess“?"), -1) { startSearch(guess) })
+        }
         if (scanning) rows.add(Row.Status(statusText(), scanDone, scanTotal))
         else if (!deepSearch) rows.add(Row.More(if (asGenre != null) "📻 Mehr ${asGenre.name}-Sender abfragen" else "📻 Alle Radios nach „$query“ durchsuchen") { startSearch() })
 
