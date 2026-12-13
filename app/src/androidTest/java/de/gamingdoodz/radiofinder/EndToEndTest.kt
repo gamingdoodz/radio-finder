@@ -135,6 +135,8 @@ class EndToEndTest {
     @Test fun nutzer() {
         setup()
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+        if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
         Log.i(tag, "== UI 1: Live-Karte antippen")
         tapText("LIVE", contains = true)
         Thread.sleep(8000)
@@ -144,7 +146,6 @@ class EndToEndTest {
         Log.i(tag, "== UI 2: 6x Weiter (Knopf im Player)")
         watch(48, "weiter-ui", 8) { tapDesc("Weiter") }
         Log.i(tag, "== UI 3: Hit-Mix-Kachel")
-        device().pressBack(); Thread.sleep(1500)
         tapText("Hit-Mix")
         watch(60, "mix-start")
         Log.i(tag, "== UI 4: 10x Weiter im Mix")
