@@ -1888,6 +1888,23 @@ def alexa_pick(query: str = "", genre: str = "", exclude: str = ""):
     return best
 
 
+def alexa_station(query: str, exclude: str = ""):
+    """Sender nach Name ("SWR3", "Antenne Bayern"): nur https, bevorzugt der mit Live-Titel und die kürzeste Namensabweichung."""
+    q = normalize(query).replace(" ", "")
+    if len(q) < 3:
+        return None
+    best, score = None, None
+    for st in stations:
+        nm = normalize(st["name"]).replace(" ", "")
+        if not nm or st["id"] == exclude or not st["url"].startswith("https://") or not (nm == q or nm.startswith(q) and len(q) >= 4):
+            continue
+        n = now.get(st["id"])
+        sc = (0 if n and time.time() - n["time"] < FRESH_SECONDS else 1000) + (len(nm) - len(q))
+        if score is None or sc < score:
+            best, score = st, sc
+    return best
+
+
 def alexa_play(st, n, token: str, speech: str = ""):
     # Rechtssicher: Alexa spielt den Sender direkt von dessen Server. Hitradar schneidet nichts zusammen
     # und leitet keine Musik weiter ("Weiter" wählt einen anderen Sender, wie Umschalten am Radio).
@@ -1934,6 +1951,10 @@ async def h_alexa(req):
         slots = {k: (v.get("value") or "") for k, v in (intent.get("slots") or {}).items()}
         if name == "PlaySongIntent" and slots.get("song"):
             q = slots["song"]
+            sst = alexa_station(q)
+            if sst:
+                n = now.get(sst["id"]) or {"title": sst["name"]}
+                return web.json_response(alexa_play(sst, n, f"st|{q}|{sst['id']}", f"{sst['name']}."))
             hit = alexa_pick(query=q)
             if not hit:
                 return web.json_response(alexa_say(f"{q} läuft gerade auf keinem Sender. Sag zum Beispiel: Hit-Mix.", end=False))
@@ -1961,6 +1982,9 @@ async def h_alexa(req):
         if name == "AMAZON.FallbackIntent":
             return web.json_response(alexa_say("Das habe ich nicht verstanden. Sag zum Beispiel: spiel Last Christmas.", end=False))
         return web.json_response(alexa_say("Das geht bei Hit Radar leider nicht."))
+    if typ == "AudioPlayer.PlaybackFailed" and token.startswith("st|"):
+        return web.json_response({"version": "1.0", "response": {"directives": [
+            {"type": "AudioPlayer.Stop"}], "outputSpeech": {"type": "PlainText", "text": "Dieser Sender geht gerade nicht."}}})
     if typ == "AudioPlayer.PlaybackFailed" and token:
         # Sender geht nicht: gleiches Lied woanders oder nächster Hit
         kind, q, sid = (token.split("|") + ["", "", ""])[:3]
