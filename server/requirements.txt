@@ -1,1 +1,2 @@
 aiohttp==3.10.10
+uvloop>=0.19
