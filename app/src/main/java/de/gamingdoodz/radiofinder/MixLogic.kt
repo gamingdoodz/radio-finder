@@ -175,6 +175,8 @@ object MixLogic {
      * das ist ein Jingle/Slogan, kein Lied. Nur wenn der Teil vor dem Strich genau der Sendername ist
      * (so bleibt "Bob Marley - Jamming" auf Radio Bob ein Lied).
      */
+    private val jingleWords = setOf("web", "digital", "stream", "online", "webradio", "live", "radio", "hits", "mix", "channel", "hq", "hd", "aac", "mp3", "hiphop", "hip", "hop", "rock", "pop", "dance", "charts", "music")
+
     fun isStationJingle(title: String, stationName: String?): Boolean {
         if (stationName.isNullOrBlank()) return false
         val artist = normalize(title.substringBefore(" - ").substringBefore(" – "))
@@ -182,7 +184,13 @@ object MixLogic {
         val name = normalize(stationName)
         if (name.length < 3) return false
         val core = name.split(" ").filter { it !in stationNoise }.joinToString(" ")
-        return artist == name || (core.length >= 3 && artist == core)
+        if (artist == name || (core.length >= 3 && artist == core)) return true
+        // Marke vorn im Sendernamen ("90s90s - DIGITAL WEB" bei "90s90s Hits"): Ziffern in der Marke oder Beschreibung wie web/hiphop/stream
+        if (artist.length >= 4 && name.startsWith("$artist ")) {
+            val song = normalize(title.substringAfter(" - ").substringAfter(" – "))
+            if (artist.any { it.isDigit() } || song.split(" ").all { it in jingleWords || it in name.split(" ") }) return true
+        }
+        return false
     }
 
     /** Markenname eines Senders ohne Leerzeichen ("RADIO BOB! Classic Rock" -> "radiobob", "Sunshine Live - Techno" -> "sunshinelive"). */
