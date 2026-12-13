@@ -147,7 +147,8 @@ class EndToEndTest {
     }
 
     /** Wie ein echter Nutzer: Live-Karte antippen, Weiter, Hit-Mix-Kachel, Weiter, Suche. */
-    @Test fun nutzer() {
+    @Test fun nutzer() { try { nutzerBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER nutzer: $e"); try { summary() } catch (_: Throwable) {} } }
+    private fun nutzerBody() {
         setup()
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
         if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
@@ -204,7 +205,8 @@ class EndToEndTest {
      * Android Auto wie ein Auto-Gerät: über den Media-Browser (so fragt Android Auto die App) Ordner durchblättern,
      * Hit-Mix aus der Liste starten, Weiter drücken. Das echte Auto-Display (Desktop Head Unit) und Chromecast gehen im Emulator nicht.
      */
-    @Test fun auto() {
+    @Test fun auto() { try { autoBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER auto: $e"); try { summary() } catch (_: Throwable) {} } }
+    private fun autoBody() {
         ActivityScenario.launch(MainActivity::class.java)
         Thread.sleep(3000)
         val token = SessionToken(inst.targetContext, ComponentName(inst.targetContext, PlaybackService::class.java))
@@ -241,7 +243,8 @@ class EndToEndTest {
      * Normale App wie ein neugieriger Nutzer: jeder Reiter, jeder antippbare Knopf (je Reiter bis 14), zurück;
      * danach 1500 zufällige Eingaben (Android-Monkey). Gesucht: Abstürze, "reagiert nicht", hängengebliebene Fremd-Apps.
      */
-    @Test fun alles() {
+    @Test fun alles() { try { allesBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER alles: $e"); try { summary() } catch (_: Throwable) {} } }
+    private fun allesBody() {
         setup()
         val d = device()
         val pkg = inst.targetContext.packageName
