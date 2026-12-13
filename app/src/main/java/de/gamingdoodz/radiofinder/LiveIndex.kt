@@ -282,7 +282,9 @@ object LiveIndex {
         // Nur Titel, die das seltenste Wort enthalten, genauer prüfen
         val candidates = words.map { idx[it].orEmpty() }.minByOrNull { it.size } ?: return emptyList()
         val t = System.currentTimeMillis()
-        return candidates.filter { song.matches(it.normalized) && t - it.since < 5 * 60_000L }.sortedByDescending { it.since }
+        // "LIVE" muss stimmen: Stand höchstens 3 Min. alt und das Lied laut Länge nicht schon (fast) vorbei
+        return candidates.filter { song.matches(it.normalized) && t - it.since < 5 * 60_000L && t - it.time < 180_000L && !endingSoon(it, t) }
+            .sortedByDescending { it.since }
     }
 
     /** Aktualisiert die Liste für die angegebenen Sender (nur einmal gleichzeitig). */
