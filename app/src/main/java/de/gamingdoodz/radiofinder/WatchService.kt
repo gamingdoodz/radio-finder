@@ -162,7 +162,14 @@ class WatchService : Service() {
                 getSystemService(NotificationManager::class.java).cancel(ID_HIT)
                 prefs(this).edit().remove("pending").apply()
                 if (json != null) scope.launch {
-                    try { playNow(Entry.fromJson(org.json.JSONObject(json))) } catch (_: Exception) {}
+                    try {
+                        val e = Entry.fromJson(org.json.JSONObject(json))
+                        val st = Station(e.id.removePrefix("st:"), e.name, e.url, e.artwork, false)
+                        // Lied inzwischen vorbei (Benachrichtigung getippt, als der Sender schon weiter war)? Dann nicht auf irgendein Lied schalten
+                        val song = prefs(this@WatchService).getString("pendingTitle", null)
+                        if (song == null || stillThere(st, song)) playNow(e)
+                        else notifyHit("Das Lied läuft dort nicht mehr", "Ich sage Bescheid, sobald es wieder läuft.", null)
+                    } catch (_: Exception) {}
                     if (job?.isActive != true) finish()
                 }
                 if (job?.isActive == true) return START_NOT_STICKY
@@ -204,7 +211,7 @@ class WatchService : Service() {
                 found = kotlinx.coroutines.withContext(Dispatchers.Default) {
                     val live = LiveIndex.fresh()
                     matchers.firstNotNullOfOrNull { (q, w) ->
-                        live.firstOrNull { matchesWish(it.title, w) && !skipped(q, it.station.id) }?.let { q to Scanner.Hit(it.station, it.title) }
+                        live.firstOrNull { matchesWish(it.title, w) && !skipped(q, it.station.id) && justStarted(it) }?.let { q to Scanner.Hit(it.station, it.title) }
                     }
                 }
             }
@@ -221,7 +228,12 @@ class WatchService : Service() {
                 }
             } catch (_: FoundSignal) {
             }
-            val f = found
+            var f = found
+            // Vor dem Melden am Stream selbst prüfen: läuft das Lied dort wirklich noch (Serverdaten können alt sein)?
+            if (f != null && !stillThere(f.second.station, f.second.title)) {
+                prefs(this).edit().putString("skip:${f.first}", f.second.station.id + "|" + (System.currentTimeMillis() + 3 * 60_000L)).apply()
+                f = null
+            }
             if (f != null) {
                 onFound(f.first, f.second)
                 if (queries(this).isEmpty()) break
@@ -230,7 +242,7 @@ class WatchService : Service() {
                 waitFor(4 * 60_000L)
             } else {
                 setStatus("Noch nicht gefunden – nächste Suche in 1 Minute", false)
-                waitFor(60_000L)
+                waitFor(45_000L)
             }
         }
         if (queries(this).isNotEmpty()) {
@@ -267,10 +279,21 @@ class WatchService : Service() {
             notifyHit("Gefunden: „$query“ 🎉", "${hit.title}\nläuft jetzt auf ${hit.station.name}", null)
             playNow(entry)
         } else {
-            prefs(this).edit().putString("pending", entry.toJson().toString()).apply()
+            prefs(this).edit().putString("pending", entry.toJson().toString()).putString("pendingTitle", hit.title).apply()
             notifyHit("„$query“ läuft gerade! 🎉", "${hit.title}\nauf ${hit.station.name} – tippe auf „Jetzt hören“",
                 serviceIntent(ACTION_PLAY, 3))
         }
+    }
+
+    /** Lied hat gerade erst angefangen (Anfang bekannt, höchstens 45 s her): sonst auf den nächsten Liedstart warten. */
+    private fun justStarted(n: LiveIndex.Now): Boolean =
+        LiveIndex.sinceKnown(n) && System.currentTimeMillis() - n.since in 0L..45_000L
+
+    /** Direkt am Stream nachsehen, was jetzt läuft. Nicht lesbar = nicht widersprechen (true). */
+    private suspend fun stillThere(station: Station, title: String): Boolean {
+        if (station.hls) return true
+        val now = try { kotlinx.coroutines.withContext(Dispatchers.IO) { IcyReader.fetchTitle(station.url) } } catch (_: Exception) { null }
+        return now == null || MixLogic.sameSong(Scanner.normalize(title), Scanner.normalize(Text.clean(now)))
     }
 
     private suspend fun playNow(entry: Entry) {
