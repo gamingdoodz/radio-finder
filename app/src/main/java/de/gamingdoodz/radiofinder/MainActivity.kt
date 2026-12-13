@@ -161,6 +161,13 @@ class MainActivity : ComponentActivity() {
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
+            // Tastatur offen: der erste Zurück-Druck schließt nur sie (Suchtext und Treffer bleiben)
+            val ime = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+            if (ime) {
+                (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(input.windowToken, 0)
+                input.clearFocus()
+                return
+            }
             when {
                 full.visibility == View.VISIBLE -> showFull(false)
                 page != null -> { page = null; render(); recycler.scrollToPosition(0) }
