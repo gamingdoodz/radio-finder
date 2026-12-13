@@ -1361,7 +1361,9 @@ def update_core():
     CORE["rate"] = round(rate, 1)
     # Gemessen wird, wie viele Abfragen fällig waren, nicht wie viele gehen würden. Nur wenn sich Arbeit staut,
     # ist das die echte Leistung; sonst vorsichtig mehr zutrauen (sonst schrumpft die Kernliste immer weiter).
-    stau = bool(due) and due[0][0] < t - 10
+    # Echter Stau: viele Abfragen mehr als 10 s überfällig (ein einzelner langsamer Sender am Kopf zählt nicht,
+    # sonst kippt die Leistung bei jedem Wackler nach unten und die Kernliste schrumpft immer weiter)
+    stau = sum(1 for w, _ in due if w < t - 10) > max(30, len(CORE["ids"]) // 10)
     alt_cap = CORE.get("cap", 0)
     if stau:
         # Nicht schlagartig auf die gemessene Rate fallen (nach Neustart staut sich immer alles): höchstens 5 % je Runde
