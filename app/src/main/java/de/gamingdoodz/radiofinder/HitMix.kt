@@ -285,7 +285,11 @@ class HitMix(
     /** Sender der Richtung als Ersatz: am liebsten einer, auf dem gerade Musik läuft. */
     private fun genreFallback(list: List<Station>): MediaItem? {
         if (list.isEmpty()) return null
-        val withMusic = list.firstOrNull { st -> LiveIndex.get(st.id)?.let { LiveIndex.isMusic(it.title) && !Ads.likely(context, st.id, st.url) } == true }
+        val tNow = System.currentTimeMillis()
+        // Nur Sender, deren Lied wirklich noch laufen kann (nicht veraltet, nicht schon vorbei laut Länge): sonst springt Weiter
+        // immer wieder auf Sender mit stehendem Titel (Sendung "FM4 Zimmerservice" mit altem Lied)
+        val withMusic = list.firstOrNull { st -> LiveIndex.get(st.id)?.let {
+            LiveIndex.isMusic(it.title) && !LiveIndex.endingSoon(it, tNow) && tNow - it.time < 4 * 60_000L && !Ads.likely(context, st.id, st.url) } == true }
         val st = (withMusic ?: list.firstOrNull { !Ads.likely(context, it.id, it.url) } ?: list.first())
             .takeIf { !Cast.active || Cast.isHttps(it.url) } ?: list.firstOrNull { Cast.isHttps(it.url) } ?: return null
         val now = LiveIndex.get(st.id)
