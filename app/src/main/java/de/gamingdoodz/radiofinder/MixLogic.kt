@@ -237,6 +237,15 @@ object MixLogic {
         (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
             !decorated.containsMatchIn(title.trim())
 
+    private val urlLike = Regex("(?i)\\b[\\w-]+\\.(com|de|ch|at|fm|net|org|info|eu|io|radio)\\b|www\\.")
+
+    /** Senderkennung statt Lied ("*** NDR 2 - ndr.de/ndr2"): nicht als Titel zeigen, lieber den Sendernamen. Verkehr/Nachrichten bleiben sichtbar. */
+    fun isStationTag(title: String): Boolean {
+        val t = title.trim()
+        if (t.isEmpty() || isServiceTitle(t.trimStart('*', '#', '+', '=', '>', '~', '_', '|', ' '))) return false
+        return decorated.containsMatchIn(t) || (urlLike.containsMatchIn(t) && !isMusicTitle(t))
+    }
+
     /** Senderkennungen mit Zierzeichen vorn ("*** Bayern 1 - Gehört ins Leben", "### Sender ###") sind kein Lied. */
     private val decorated = Regex("^[*#+=>~_|]{2,}")
 
