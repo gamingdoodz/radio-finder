@@ -8,5 +8,5 @@ adb logcat -d -s E2E:I AndroidRuntime:E > e2e.log
 grep -E "== Phase|== UI|== Dauer|TITELWECHSEL|BALKEN|UI:|SWITCH|== Sender|nicht gefunden|SUMMARY" e2e.log
 echo "--- Sprache oder Stille ---"
 grep -E "sound=TALK|play=false|title=[^|]*(Werbung|Radio|FM)" e2e.log | sed "s/^.*E2E *: //" | cut -c1-170 | head -150
-tail -n 30 gradle.log | grep -E "FAIL|BUILD|Tests" 
+grep -E "^e: |What went wrong|FAILED|BUILD|Tests" gradle.log | head -20
 exit 0

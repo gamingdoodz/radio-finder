@@ -45,7 +45,7 @@ class EndToEndTest {
         if (t.title != lastTitle && t.title != null && lastTitle != null) {
             val now = System.currentTimeMillis()
             val diff = if (NowSong.startMs > 0) (now - NowSong.startMs) / 1000 else -1
-            Log.i(tag, "TITELWECHSEL ${t.t}s: Lied-Anfang laut App vor $diff s (selbst gehört=${NowSong.startLocal}, ±${NowSong.startAccMs / 1000} s, Länge ${NowSong.durMs / 1000} s) -> $title".replace("-> \$title", "-> ${t.title}"))
+            Log.i(tag, "TITELWECHSEL ${t.t}s: Lied-Anfang laut App vor $diff s (selbst gehört=${NowSong.startLocal}, ±${NowSong.startAccMs / 1000} s, Länge ${NowSong.durMs / 1000} s) -> ${t.title}")
             if (NowSong.startLocal && diff > 4) { balkenFehler++; Log.i(tag, "BALKEN-FEHLER: selbst gehörter Anfang liegt $diff s zurück, sollte ~0 sein") }
         }
         lastTitle = t.title
