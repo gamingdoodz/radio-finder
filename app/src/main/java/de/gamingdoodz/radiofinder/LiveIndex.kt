@@ -216,7 +216,7 @@ object LiveIndex {
         val g = gen
         val pop = popularity()
         val t = System.currentTimeMillis()
-        return fresh().filter { isMusic(it.title) && !endingSoon(it, t) }
+        return fresh().filter { isMusic(it.title) && !endingSoon(it, t) && !MixLogic.isTalkStation(it.station.tags, it.station.name) }
             .sortedByDescending { score(it, pop, t) }
             .distinctBy { it.normalized }
             .take(300)
