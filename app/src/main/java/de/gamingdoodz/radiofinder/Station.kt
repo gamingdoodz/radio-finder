@@ -19,6 +19,8 @@ data class Station(
     val hls: Boolean,
     /** Tags von radio-browser (z. B. "rock,classic rock"), klein geschrieben. Leer = unbekannt. */
     val tags: String = "",
+    /** Ländercode von radio-browser ("DE", "AT" …), leer = unbekannt. */
+    val country: String = "",
 )
 
 /** Holt die Senderliste von radio-browser.info und merkt sie sich einen Tag lang. */
@@ -200,6 +202,7 @@ object StationRepository {
             favicon = o.optString("favicon").trim(),
             hls = o.optInt("hls", 0) == 1,
             tags = o.optString("tags").lowercase().take(300),
+            country = o.optString("countrycode").uppercase().take(2),
         )
     }
 
@@ -231,6 +234,7 @@ object StationRepository {
                     .put("favicon", s.favicon)
                     .put("hls", if (s.hls) 1 else 0)
                     .put("tags", s.tags)
+                    .put("countrycode", s.country)
             )
         }
         try { file.writeText(arr.toString()) } catch (_: Exception) {}

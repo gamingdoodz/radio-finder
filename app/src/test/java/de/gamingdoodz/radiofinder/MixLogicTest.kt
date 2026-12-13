@@ -310,4 +310,12 @@ class MixLogicTest {
         assertEquals(-90f, MixLogic.levelDb(0.0, 10), 0.01f)
         assertEquals(-20f, MixLogic.levelDb(0.01 * 4, 4), 0.01f)
     }
+
+    @Test fun landUndMeintestDu() {
+        assertEquals("AT", MixLogic.countryCodeOf(listOf("oesterreich")))
+        assertEquals("CH", MixLogic.countryCodeOf(listOf("radio", "schweiz")))
+        assertNull(MixLogic.countryCodeOf(listOf("radio", "hamburg")))
+        assertEquals("Antenne Bayern", MixLogic.didYouMean("antene bayrn", listOf("Antenne Bayern", "Radio Bob")))
+        assertNull(MixLogic.didYouMean("xyzxyz", listOf("Antenne Bayern", "Radio Bob")))
+    }
 }
