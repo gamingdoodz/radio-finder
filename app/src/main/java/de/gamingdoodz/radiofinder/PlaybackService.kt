@@ -633,9 +633,9 @@ class PlaybackService : MediaLibraryService() {
                 val t = m.title?.toString() ?: return m
                 val c = Text.clean(t)
                 // Senderkennung als Titel ("*** NDR 2 - ndr.de/ndr2"): Sendernamen zeigen statt eines falschen Liedes
-                if (id?.startsWith("st:") == true && MixLogic.isStationTag(c)) {
+                if (id?.startsWith("st:") == true) {
                     val name = m.extras?.getString("name")?.takeIf { it.isNotBlank() } ?: m.artist?.toString()?.takeIf { it.isNotBlank() }
-                    if (name != null) return m.buildUpon().setTitle(name).build()
+                    if (name != null && (MixLogic.isStationTag(c) || MixLogic.isStationJingle(c, name))) return m.buildUpon().setTitle(name).build()
                 }
                 return if (c == t) m else m.buildUpon().setTitle(c).build()
             }
