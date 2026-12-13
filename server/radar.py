@@ -1825,7 +1825,9 @@ async def alexa_verify(req, body: bytes) -> bool:
             _alexa_certs[url] = certs
         c = certs[0]
         nowdt = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
-        if not (c.not_valid_before_utc <= nowdt <= c.not_valid_after_utc):
+        nb = getattr(c, "not_valid_before_utc", None) or c.not_valid_before.replace(tzinfo=nowdt.tzinfo)
+        na = getattr(c, "not_valid_after_utc", None) or c.not_valid_after.replace(tzinfo=nowdt.tzinfo)
+        if not (nb <= nowdt <= na):
             _alexa_certs.pop(url, None)
             return False
         c.public_key().verify(base64.b64decode(sig), body, padding.PKCS1v15(), hashes.SHA256())
@@ -1833,7 +1835,7 @@ async def alexa_verify(req, body: bytes) -> bool:
         t = __import__("datetime").datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
         return abs(time.time() - t) <= 150
     except Exception as e:
-        print("Alexa-Prüfung fehlgeschlagen:", e, flush=True)
+        print("Alexa-Prüfung fehlgeschlagen:", repr(e), flush=True)
         return False
 
 
