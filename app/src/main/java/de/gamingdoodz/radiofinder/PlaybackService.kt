@@ -694,6 +694,8 @@ class PlaybackService : MediaLibraryService() {
     private var soundMuted = false
     /** Seit wann meldet der Sender mitten im Programm ausdrücklich Werbung im Titel (0 = nicht). */
     private var adTitleSince = 0L
+    /** Sender -> wann hier zuletzt länger Sprache/Werbung gehört wurde (nur diese Sitzung). */
+    private val talkStations = HashMap<String, Long>()
 
     /** Titel direkt aus dem Stream (genau zum Hören passend, ohne Verzögerung). */
     private fun onStreamTitle(stationId: String, raw: String) {
@@ -815,7 +817,10 @@ class PlaybackService : MediaLibraryService() {
             // Mitten in einem Lied mit genau bekanntem Anfang und Länge muss im Mix niemand zuhören:
             // Klang-Erkennung erst kurz vor dem Liedende wieder an (spart den größten Teil der Rechenzeit)
             val e = NowSong.elapsed()
-            val midSong = mixOn && !on && !adMuted && !adTitle && NowSong.known() && NowSong.startLocal &&
+            // Sender, auf denen hier oder bei anderen Hörern zuletzt Sprache/Werbung mitten im Programm kam, immer weiter abhören
+            // (Werbung bei stehen gebliebenem Liedtitel wurde sonst bis kurz vor Liedende nicht bemerkt)
+            val adStation = id != null && (Radar.talking(id) || (talkStations[id] ?: 0L) > System.currentTimeMillis() - 30 * 60_000L)
+            val midSong = mixOn && !on && !adMuted && !adTitle && !adStation && NowSong.known() && NowSong.startLocal &&
                 e in 40_000L..(NowSong.durMs * 7 / 10)   // Radio-Fassungen sind oft kürzer: ab 70 % wieder zuhören
             // Klang-Erkennung nur in diesem kurzen Fenster bzw. während des Hit-Mix (spart Akku)
             SoundSense.active = sense && (on || mixOn) && !midSong
@@ -827,6 +832,7 @@ class PlaybackService : MediaLibraryService() {
             }
             // Hit-Mix: Sprache zwischen den Liedern (Moderation, Jingle, Werbung) = stumm, bis wieder Musik kommt
             val talkMute = mixOn && hitMix.muteForTalk()
+            if (id != null && (talkMute || SoundSense.talkFor(8_000)) && NowSong.title != null && !Ads.isAd(NowSong.title)) talkStations[id] = System.currentTimeMillis()
             if (adTitle && id != null) Radar.reportTalk(id, 20_000L)
             if ((on || mixOn) && id != null && SoundSense.talkFor(20_000)) Radar.reportTalk(id, 20_000L)   // andere Hörer: dort läuft gerade Sprache/Werbung
             if (!on) {
