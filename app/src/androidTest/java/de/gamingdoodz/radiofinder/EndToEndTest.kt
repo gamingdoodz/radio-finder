@@ -51,7 +51,7 @@ class EndToEndTest {
         }
     }
 
-    @Test fun durchlauf() {
+    private fun setup() {
         sh("pm grant ${inst.targetContext.packageName} android.permission.POST_NOTIFICATIONS")
         ActivityScenario.launch(MainActivity::class.java)
         Thread.sleep(3000)
@@ -60,6 +60,32 @@ class EndToEndTest {
         inst.runOnMainSync { fut = MediaController.Builder(inst.targetContext, token).buildAsync() }
         c = fut!!.get()
         t0 = System.currentTimeMillis()
+    }
+
+    /** Sender suchen (radio-browser) und gezielt anhören: wie viel Sprache/Werbung kommt durch? */
+    @Test fun sender() {
+        setup()
+        val names = listOf("Antenne Thüringen", "Ella Radio Christmas Jazz", "NDR 2")
+        for (n in names) {
+            val st = findStation(n)
+            if (st == null) { Log.i(tag, "Sender nicht gefunden: $n"); continue }
+            Log.i(tag, "== Sender $n -> ${st.name}")
+            inst.runOnMainSync { c.setMediaItem(st.toEntry(null).toMediaItem()); c.prepare(); c.play() }
+            watch(420, n)
+        }
+        summary()
+    }
+
+    private fun findStation(name: String): Station? = try {
+        val q = java.net.URLEncoder.encode(name, "UTF-8")
+        val txt = java.net.URL("https://de1.api.radio-browser.info/json/stations/search?name=$q&limit=5&order=votes&reverse=true&hidebroken=true").readText()
+        val a = org.json.JSONArray(txt)
+        val o = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("url_resolved").startsWith("http") }
+        o?.let { Station(it.optString("stationuuid"), it.optString("name"), it.optString("url_resolved"), "", false) }
+    } catch (e: Exception) { Log.i(tag, "Suche fehlgeschlagen: $e"); null }
+
+    @Test fun durchlauf() {
+        setup()
 
         Log.i(tag, "== Phase 1: Rock-Mix 5 Min. ruhig hören")
         cmd("HITMIX", Bundle().apply { putString("genre", "rock") })
