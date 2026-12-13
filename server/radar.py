@@ -329,6 +329,7 @@ def put(st: dict, title: str):
 SIMILAR_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "similar.json")
 last_song: dict = {}     # Sender -> zuletzt gespieltes Lied (norm)
 neighbors: dict = {}     # norm -> {norm: Anzahl}
+_neighbors_pruned = {"t": 0.0}
 song_titles: dict = {}   # norm -> Titel
 
 
@@ -344,9 +345,17 @@ def learn_neighbors(sid, norm, title):
         if len(d) > 60:  # nur die häufigsten Nachbarn behalten
             for k, _ in sorted(d.items(), key=lambda kv: kv[1])[:20]:
                 del d[k]
-    if len(neighbors) > 400_000:  # Speicher begrenzen: seltene Lieder vergessen
-        for k in [k for k, d in neighbors.items() if sum(d.values()) < 3]:
-            neighbors.pop(k, None)
+    # Speicher begrenzen: seltene Lieder vergessen. Höchstens alle 5 Min. (der Durchlauf über alle Einträge kostete
+    # bei jedem Liedwechsel ~90 % der CPU von radar, gemessen mit py-spy am 13.12.) und gleich bis 300.000 herunter
+    if len(neighbors) > 400_000 and time.time() - _neighbors_pruned["t"] > 300:
+        _neighbors_pruned["t"] = time.time()
+        thr = 3
+        while True:
+            for k in [k for k, d in neighbors.items() if sum(d.values()) < thr]:
+                neighbors.pop(k, None)
+            if len(neighbors) <= 300_000 or thr > 100:
+                break
+            thr *= 2
 
 
 def save_similar():
