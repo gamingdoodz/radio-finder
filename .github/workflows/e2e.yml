@@ -3,6 +3,10 @@ name: Echter Test im Emulator
 # Nur von Hand: Hit-Mix im Android-Emulator durchspielen (Weiter/Zurück, Netz weg), Werte ins Protokoll. Kein Mitschnitt.
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: "durchlauf (Hit-Mix) oder sender (gezielt Sender anhören)"
+        default: "durchlauf"
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash tools/e2e/run.sh
+          script: bash tools/e2e/run.sh ${{ github.event.inputs.test }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-log, path: e2e.log }
