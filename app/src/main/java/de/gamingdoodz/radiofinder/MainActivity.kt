@@ -440,6 +440,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Sofort frischen Stand vom Server holen und die Karten neu zeichnen (veraltete Lieder verschwinden). */
+    private fun refreshLiveNow() {
+        lifecycleScope.launch {
+            try { Radar.sync(force = true) } catch (_: Exception) {}
+            withContext(kotlinx.coroutines.Dispatchers.Default) { LiveIndex.rebuild() }
+            render()
+        }
+    }
+
     /** Schaut regelmäßig, was auf den beliebten Sendern läuft (mobil nur einmal, im WLAN alle 3 Minuten). */
     private fun startLiveRefresh() {
         liveJob?.cancel()
@@ -463,8 +472,16 @@ class MainActivity : ComponentActivity() {
                 }
                 // "Jetzt im Radio" darf nicht bei "Schaue nach…" hängen bleiben: bis zu 6 Versuche alle 20 s
                 if (LiveIndex.fresh().isEmpty() && emptyTries < 6) { emptyTries++; delay(20_000); continue }
-                if (!wifi) break
-                delay(180_000)
+                // Solange die App sichtbar ist, alle 25 s den Server-Stand holen (klein): abgelaufene Lieder verschwinden
+                // von selbst. Mobil gilt das auch, nur das große Durchsuchen der Sender bleibt dem WLAN vorbehalten.
+                var waited = 0
+                while (waited < (if (wifi) 180_000 else 600_000)) {
+                    delay(25_000); waited += 25_000
+                    if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) continue
+                    try { Radar.sync(force = true) } catch (_: Exception) {}
+                    withContext(kotlinx.coroutines.Dispatchers.Default) { LiveIndex.rebuild() }
+                    if (!(tab == Tab.FIND && query.isNotEmpty())) render()   // nicht mitten in der Suche umbauen
+                }
             }
         }
     }
@@ -2320,8 +2337,8 @@ class MainActivity : ComponentActivity() {
                 .thenByDescending { it.since }))
             .take(6)
         if (candidates.isEmpty()) {
-            if (station != null && tab == Tab.FIND && query.isNotEmpty()) { showHint("„$title“ läuft gerade nicht mehr – nichts abgespielt", long = true); render() }
-            else if (station != null) play(station, emptyList()) else preview?.let { songDialog(it) }
+            if (station != null) { showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true); render(); refreshLiveNow() }
+            else preview?.let { songDialog(it) }
             return
         }
         showHint("Prüfe, wo das Lied gerade läuft…")
@@ -2351,11 +2368,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 render()
                 if (preview != null) songDialog(preview, "Das Lied ist gerade zu Ende gegangen.")
-                else if (station != null && tab == Tab.FIND && query.isNotEmpty()) showHint("„$title“ läuft gerade nicht mehr – nichts abgespielt", long = true)
-                else if (station != null) {
-                    showHint("Das Lied ist gerade zu Ende – ${station.name} läuft trotzdem")
-                    play(station, emptyList())
-                }
+                else if (station != null) { showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true); refreshLiveNow() }
             }
         }
     }
