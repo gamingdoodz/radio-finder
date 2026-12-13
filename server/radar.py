@@ -1364,7 +1364,8 @@ def update_core():
     stau = bool(due) and due[0][0] < t - 10
     alt_cap = CORE.get("cap", 0)
     if stau:
-        cap = rate
+        # Nicht schlagartig auf die gemessene Rate fallen (nach Neustart staut sich immer alles): höchstens 5 % je Runde
+        cap = max(rate, alt_cap * 0.95)
     elif rate >= 0.8 * alt_cap:
         cap = min(200.0, max(rate, alt_cap * 1.1, 5.0))     # ausgelastet ohne Stau: etwas mehr zutrauen
     else:
@@ -1488,6 +1489,7 @@ async def scanner():
     async with aiohttp.ClientSession(connector=conn, headers={"User-Agent": UA}) as session:
         SHARED["session"] = session
         load_charts()
+        CORE.setdefault("cap", 15.0)      # sinnvoller Start statt 5 (Kernliste ~840 statt ~280 Sender)
         load_similar()
         load_ads()
         load_covers()
