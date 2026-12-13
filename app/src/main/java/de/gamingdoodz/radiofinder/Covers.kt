@@ -58,9 +58,25 @@ object Covers {
         val main = artist.split(Regex("(?i)\\s+(feat\\.?|ft\\.?|featuring|x|&|und|and|vs\\.?)\\s+|,")).first().trim()
         val hit = (Deezer.search("$artist $title", 5).ifEmpty { if (main != artist) Deezer.search("$main $title", 5) else emptyList() })
             .let { l -> l.firstOrNull { e -> LiveIndex.Song(e).matches(kc) } ?: l.firstOrNull { e -> looseMatch(e.title, e.subtitle, cleaned) } }
-        if (hit == null || hit.artwork.isBlank()) { missing.add(k); null }
+        if (hit == null || hit.artwork.isBlank()) {
+            // Reserve: iTunes-Suche (kostenlos), wenn Deezer kein Cover kennt
+            val art = itunesCover(artist, title)
+            if (art != null) Info(art, title, artist, 0L).also { cache[k] = it; coverUrls.add(art) } else { missing.add(k); null }
+        }
         else Info(hit.artwork, hit.title, hit.subtitle, Deezer.durations[hit.id] ?: 0L).also { cache[k] = it; coverUrls.add(hit.artwork) }
     }
+
+    private fun itunesCover(artist: String, title: String): String? = try {
+        val text = Net.get("https://itunes.apple.com/search?entity=song&limit=3&term=" +
+            java.net.URLEncoder.encode("$artist $title", "UTF-8"), 6000, 8000, 300_000)
+        val arr = org.json.JSONObject(text ?: "").optJSONArray("results")
+        val o = (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.firstOrNull { r ->
+            val a = Scanner.normalize(r.optString("artistName")); val t = Scanner.normalize(r.optString("trackName"))
+            Scanner.normalize(artist).split(" ").first().let { w -> w.length >= 3 && a.contains(w) } &&
+                Scanner.normalize(title).split(" ").first().let { w -> t.contains(w) }
+        }
+        o?.optString("artworkUrl100")?.takeIf { it.isNotBlank() }?.replace("100x100bb", "400x400bb")
+    } catch (_: Exception) { null }
 
     private val durCache = ConcurrentHashMap<String, Long>()
 
