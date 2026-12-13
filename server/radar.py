@@ -1863,7 +1863,7 @@ def plays24(norm: str) -> int:
     return sum(c.get(norm, 0) for h, c in chart_hours.items() if h >= h0)
 
 
-def alexa_pick(query: str = "", genre: str = "", exclude: str = ""):
+def alexa_pick(query: str = "", genre: str = "", exclude: str = "", relaxed: bool = False):
     """Bester Sender: Lied läuft gerade (frisch angefangen), möglichst ohne Vorab-Werbung."""
     m = ids_map()
     t = time.time()
@@ -1875,7 +1875,7 @@ def alexa_pick(query: str = "", genre: str = "", exclude: str = ""):
         # Gewünschtes Lied: auch nehmen, wenn der Anfang unbekannt ist; sonst nur frische Lieder
         # Alexa spielt nur https-Adressen; der Sender wird direkt abgespielt (keine Weiterleitung über den Server)
         if not st or sid == exclude or not st["url"].startswith("https://") or not is_song(n["title"]) or TALK.search(n["title"]) or \
-                (ending_soon(n, t) and (n.get("exact") or not words)):
+                (not relaxed and ending_soon(n, t) and (n.get("exact") or not words)):
             continue
         if words:
             if not all(w in n["norm"] for w in words):
@@ -1939,7 +1939,14 @@ async def h_alexa(req):
     token = (data.get("context", {}).get("AudioPlayer", {}) or {}).get("token", "") or r.get("token", "")
 
     def mix(genre="", exclude="", speech=True):
-        hit = alexa_pick(genre=genre, exclude=exclude) or alexa_pick(exclude=exclude)
+        hit = alexa_pick(genre=genre, exclude=exclude) or alexa_pick(exclude=exclude) or alexa_pick(exclude=exclude, relaxed=True)
+        if not hit:
+            # Notfall: irgendein https-Sender mit frischem Titel, sonst nichts sagen müssen
+            for sid, n in fresh():
+                st = ids_map().get(sid)
+                if st and sid != exclude and st["url"].startswith("https://"):
+                    hit = (st, n)
+                    break
         if not hit:
             return alexa_say("Gerade finde ich nichts Passendes. Versuch es gleich nochmal.")
         st, n = hit
