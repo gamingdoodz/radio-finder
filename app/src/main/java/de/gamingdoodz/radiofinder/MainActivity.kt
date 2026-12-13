@@ -2232,7 +2232,8 @@ class MainActivity : ComponentActivity() {
             play(next.toEntry(), emptyList(), keepWanted = true)
         } else {
             wanted = null
-            showHint("„${w.title}“ ist gerade überall zu Ende", long = true)
+            controller?.pause()   // nicht irgendetwas anderes weiterspielen
+            showHint("„${w.title}“ ist gerade überall zu Ende – nichts abgespielt", long = true)
             w.preview?.let { songDialog(it, "Das Lied ist gerade zu Ende gegangen.") }
         }
     }
@@ -2303,7 +2304,8 @@ class MainActivity : ComponentActivity() {
         val kidIds = if (kids()) kidStations.map { it.id.removePrefix("st:") }.toSet() else null
         val candidates = LiveIndex.findSongs(title, artist).distinctBy { it.station.id }
             .filter { kidIds == null || it.station.id in kidIds }
-            .sortedWith(compareBy<LiveIndex.Now> { if (LiveIndex.endingSoon(it)) 1 else 0 }.then(compareBy<LiveIndex.Now> { if (Ads.likely(this, it.station.id, it.station.url)) 1 else 0 }
+            .sortedWith(compareBy<LiveIndex.Now> { if (station != null && station.id == "st:" + it.station.id) 0 else 1 }   // die angetippte Karte zuerst
+                .then(compareBy<LiveIndex.Now> { if (LiveIndex.endingSoon(it)) 1 else 0 }).then(compareBy<LiveIndex.Now> { if (Ads.likely(this, it.station.id, it.station.url)) 1 else 0 }
                 .thenBy { if (Cast.active && !Cast.isHttps(it.station.url)) 1 else 0 }   // Casten: https direkt
                 .thenByDescending { it.since }))
             .take(6)
@@ -2323,7 +2325,7 @@ class MainActivity : ComponentActivity() {
             val checked = candidates.filter { c -> (LiveIndex.get(c.station.id)?.time ?: 0L) >= t0 }
             // Bestätigt läuft es noch – oder der Sender verrät nichts, dann trotzdem versuchen
             val ok = checked.firstOrNull { c -> LiveIndex.get(c.station.id)?.let { song.matches(it.normalized) } == true }
-                ?: candidates.firstOrNull { c -> checked.none { it.station.id == c.station.id } }
+                ?: (if (checked.isEmpty()) candidates.firstOrNull() else null)   // nur wenn gar keine Prüfung möglich war
             if (ok != null) {
                 val now = LiveIndex.get(ok.station.id) ?: ok
                 // Merken, was gewünscht war: stimmt der Titel im Stream nicht, nimmt die App den nächsten Sender

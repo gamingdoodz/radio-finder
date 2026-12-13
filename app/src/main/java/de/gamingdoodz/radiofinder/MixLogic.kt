@@ -436,7 +436,7 @@ object MixLogic {
     }
 
     private val talkTags = Regex("(?i)\\b(news|talk|nachrichten|politik|politics|sprache|spoken|hörspiel|podcast|information|wort)\\b")
-    private val talkNames = Regex("(?i)\\bnews\\b|nachrichten|\\bsrf ?4\\b|\\btalk\\b|info(radio| radio)|\\bwort\\b|deutschlandfunk|\\bdlf\\b|bbc radio 4|\\bnpr\\b")
+    private val talkNames = Regex("(?i)\\bnews\\b|nachrichten|\\bsrf ?4\\b|\\btalk\\b|info(radio| radio)|\\bwort\\b|kultur|deutschlandfunk|\\bdlf\\b|bbc radio 4|\\bnpr\\b")
 
     /** Wortsender (Nachrichten, Gespräche): kommt in Musik-Mixen nie infrage, auch wenn dort gerade ein "Titel" steht. */
     fun isTalkStation(tags: String, name: String): Boolean = talkTags.containsMatchIn(tags) || talkNames.containsMatchIn(name)
