@@ -1330,7 +1330,10 @@ async def check(session, st):
             if dur:
                 left = n["since"] + dur - time.time()
                 if left > 0:
-                    return max(8, min(left - 3, 90))
+                    # Anfang sekundengenau bekannt: erst kurz vor dem Liedende wieder fragen (spart Abfragen, Anfang des nächsten
+                    # Liedes bleibt genau). Höchstens 200 s, sonst gilt der Sender nach 6 Min. nicht mehr als live.
+                    cap = 200 if n.get("exact") and n.get("acc", 99) <= 15 else 90
+                    return max(8, min(left - 3, cap))
                 if left > -150:
                     return 5       # müsste vorbei sein: kurz nacheinander prüfen, bis der Wechsel kommt (genauer Anfang)
         return 60 + (hash(sid) % 30)
@@ -1375,7 +1378,7 @@ def update_core():
     cap = max(cap, 1.0)
     CORE["cap"] = round(cap, 1)
     # 70 % der Abfragen für die Kernliste (alle ~80 s je Sender), 30 % für alle anderen
-    size = int(min(3000, max(150, cap * 0.7 * 80)))
+    size = int(min(3000, max(150, cap * 0.7 * 100)))    # Sender mit bekannter Liedlänge brauchen weniger Abfragen
     pos = {st["id"]: i for i, st in enumerate(stations)}
     ccs = {st["id"]: st.get("cc") for st in stations}
     cand = []
@@ -2176,4 +2179,9 @@ async def main():
 
 
 if __name__ == "__main__":
+    try:
+        import uvloop      # schnellere Ereignisschleife, weniger CPU je Abfrage (fehlt es, läuft alles wie bisher)
+        uvloop.install()
+    except Exception:
+        pass
     asyncio.run(main())
