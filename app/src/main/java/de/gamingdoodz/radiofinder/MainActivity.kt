@@ -2188,7 +2188,7 @@ class MainActivity : ComponentActivity() {
     private fun forgetWanted() { wanted = null; tapJob?.cancel(); tapJob = null; followMix = null }
 
     /** Lied aus "Jetzt im Radio"/Suche angetippt: ist es vorbei, läuft ein passender Hit-Mix weiter (Musikplayer, kein Radio). */
-    private class Follow(val songNorm: String, val key: String, val at: Long)
+    private class Follow(var songNorm: String, val key: String, val at: Long)
     private var followMix: Follow? = null
 
     private fun checkFollow(live: String?) {
@@ -2196,10 +2196,17 @@ class MainActivity : ComponentActivity() {
         if (HitMix.activeName(this) != null) { followMix = null; return }
         val now = System.currentTimeMillis()
         if (now - f.at < 15_000L) return
-        if (now - f.at > 12 * 60_000L) { followMix = null; return }
+        if (now - f.at > 60 * 60_000L) { followMix = null; return }
         val changed = live != null && !MixLogic.sameSong(Scanner.normalize(live), f.songNorm)
-        val nearlyOver = NowSong.known() && NowSong.elapsed() > NowSong.durMs - 6_000L
-        if (changed || nearlyOver) {
+        if (changed) {
+            // Gleich danach wieder ein Lied auf diesem Sender: dort bleiben (Musik ohne Moderation, passt ja)
+            if (isMusic(live!!) && !Ads.isAd(live)) { f.songNorm = Scanner.normalize(live); return }
+            followMix = null
+            startHitMix(f.key, "– Mehr wie dieses")
+            return
+        }
+        // Titel steht still, obwohl das Lied laut Länge längst vorbei ist: Moderation oder Werbung -> Mix
+        if (NowSong.known() && NowSong.elapsed() > NowSong.durMs + 10_000L) {
             followMix = null
             startHitMix(f.key, "– Mehr wie dieses")
         }
