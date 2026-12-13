@@ -387,6 +387,22 @@ class MainActivity : ComponentActivity() {
                 override fun onEvents(player: Player, events: Player.Events) {
                     updatePlayer()
                 }
+                // Angetipptes Lied/Sender lässt sich nicht abspielen: nicht still mit Play-Knopf stehen bleiben
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    if (HitMix.activeName(this@MainActivity) != null) return   // der Mix springt selbst weiter
+                    val netz = error.errorCode in 2001..2008
+                    if (netz) return   // Funkloch: der Dienst verbindet selbst neu
+                    val w = wanted
+                    val next = w?.others?.firstOrNull()
+                    if (w != null && next != null) {
+                        wanted = Wanted(w.song, w.title, w.others.drop(1), System.currentTimeMillis(), w.preview)
+                        showHint("Der Sender geht nicht – versuche ${next.name}")
+                        play(next.toEntry(), emptyList(), keepWanted = true)
+                    } else if (w != null) {
+                        showHint("„${w.title}“ lässt sich gerade nicht abspielen – ähnlicher Mix startet", long = true)
+                        followMix?.key?.let { k -> forgetWanted(); startHitMix(k, "– Mehr wie dieses") }
+                    } else showHint("Das lässt sich gerade nicht abspielen (kein Empfang oder Sender down)", long = true)
+                }
             })
             updatePlayer()
             pendingAction?.let { a -> pendingAction = null; a() }
@@ -2324,6 +2340,17 @@ class MainActivity : ComponentActivity() {
         dlg.show()
     }
 
+    /** Das angetippte Lied läuft nirgends mehr: Karte sofort sperren, Liste auffrischen, passender Mix statt Stille. */
+    private fun songGone(title: String, artist: String, station: Entry) {
+        LiveIndex.get(station.id.removePrefix("st:"))?.let { LiveIndex.markDead(it) }
+        render()
+        refreshLiveNow()
+        if (HitMix.activeName(this) == null && !kids()) {
+            showHint("„$title“ läuft gerade nirgends – ähnliche Musik startet", long = true)
+            startHitMix("similar:$artist - $title", "– Mehr wie dieses")
+        } else showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true)
+    }
+
     private fun tapSong(title: String, artist: String, station: Entry?, preview: Entry?) {
         forgetWanted()
         val t = System.currentTimeMillis()
@@ -2337,7 +2364,7 @@ class MainActivity : ComponentActivity() {
                 .thenByDescending { it.since }))
             .take(6)
         if (candidates.isEmpty()) {
-            if (station != null) { showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true); render(); refreshLiveNow() }
+            if (station != null) songGone(title, artist, station)
             else preview?.let { songDialog(it) }
             return
         }
@@ -2368,7 +2395,10 @@ class MainActivity : ComponentActivity() {
             } else {
                 render()
                 if (preview != null) songDialog(preview, "Das Lied ist gerade zu Ende gegangen.")
-                else if (station != null) { showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true); refreshLiveNow() }
+                else if (station != null) {
+                    checked.forEach { LiveIndex.markDead(it) }
+                    songGone(title, artist, station)
+                }
             }
         }
     }
