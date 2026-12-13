@@ -131,6 +131,7 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 
 ## Verlauf
 
+- 13.12. (Komplett-Test): Simulation mit echten Daten: Sendername/Slogan als Titel jetzt fast weg (Vorsilben wie „ORF Radio X“, „JINGLE“), Kinder-Suche ohne doppelte Abfragen. Sim filtert wie die App. Hochgeladen (Kevin-Freigabe, 3. Upload des Tages, Lauf 49097773875). Ideen Suche: zuletzt gehörte zuerst, Suche nach Land/Stadt, „Meintest du …?“.
 - 12.12. (nachts 2): „Mehr“: Werbe-Schalter zu einem, Hilfe oben; •••-Menü „Sender „X“ merken“; Musik-Tab: „Zuletzt gesucht“ (8 Suchen, löschbar). Wächter (Wunschlied) geprüft: spielt nur von selbst, wenn schon Musik läuft UND „Wunschlied sofort spielen“ an ist (Standard aus); sonst nur Benachrichtigung „Jetzt hören“ (5 Min.). Suche gruppiert + Tippen-Suche gab es schon. Nicht kompiliert, nicht hochgeladen.
 - 12.12. (nachts): Beschriftungen klarer: Start „Zuletzt gehört“ (statt zweimal „Weiterhören“), Kachel „Kinder-Musik“ (≠ Kinder-Modus), „App startet mit“, Player-Menü „Optionen“. Nur Texte, nicht hochgeladen. Offene Geschmacksfragen an Kevin im Thread „App übersichtlicher machen“.
 - 12.12. (abends): Daumen hoch (`Likes.kt`, •••-Menü → Mein Mix nimmt gemerkte Lieder + Künstler bevorzugt), 0,15 s Ausblenden beim Wechsel (HitMix.switchTo), mehr Werbe-/Ansage-Wörter. Gebaut + Tests grün, noch nicht hochgeladen (heute schon 3 Uploads). Vorladen (warmUp), Einblenden, Daumen runter und Widget mit Hit-Mix-Knopf gab es schon.
