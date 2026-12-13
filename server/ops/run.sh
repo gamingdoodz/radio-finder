@@ -1,5 +1,7 @@
 #!/bin/bash
-# Nur lesen: Verlauf der live-Zahl und Leistung.
+# Nur lesen: Alexa-Endpunkt prüfen.
 echo "radar seit: $(systemctl show -p ActiveEnterTimestamp --value radar)"
-curl -s -m 5 http://localhost:8081/health | head -c 700; echo
-journalctl -u radar --since "-60 min" --no-pager | grep -E "live:" | awk 'NR%3==1' | cut -c1-120 | tail -25
+echo "alexa lokal: $(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST -d '{}' http://localhost:8081/alexa)"
+echo "alexa 443: $(curl -s -m 8 -o /dev/null -w '%{http_code}' -X POST -d '{}' https://130-61-78-232.sslip.io/alexa)"
+python3 -c "import cryptography;print('cryptography',cryptography.__version__)" 2>&1 | tail -1
+journalctl -u radar --since "-30 min" --no-pager | grep -i "alexa" | cut -c1-200 | tail -10
