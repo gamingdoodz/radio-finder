@@ -92,6 +92,16 @@ object Deezer {
 
     suspend fun artistTop(id: Long): List<Entry> = cached("a$id") { load("artist/$id/top?limit=50") }
 
+    /** Musikrichtung (Deezer-Genre-Nummer) eines Künstlers, über das Album seines bekanntesten Liedes. */
+    suspend fun artistGenre(artistId: Long): Int? = withContext(Dispatchers.IO) {
+        runCatching {
+            val top = JSONObject(Net.get("https://api.deezer.com/artist/$artistId/top?limit=1") ?: return@runCatching null)
+            val albumId = top.optJSONArray("data")?.optJSONObject(0)?.optJSONObject("album")?.optLong("id") ?: return@runCatching null
+            val alb = JSONObject(Net.get("https://api.deezer.com/album/$albumId") ?: return@runCatching null)
+            alb.optInt("genre_id", -1).takeIf { it > 0 }
+        }.getOrNull()
+    }
+
     suspend fun search(q: String, limit: Int = 25): List<Entry> =
         load("search?q=${URLEncoder.encode(q, "UTF-8")}&limit=$limit")
 
