@@ -767,6 +767,8 @@ class HitMix(
         val heard = System.currentTimeMillis() - NowSong.titleAt
         if (NowSong.titleAt == 0L || heard < 25_000L) return false
         val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L
+        // Mitten im Lied mit sekundengenau bekanntem Anfang: Sprache heißt Gesang/Chor/Rap, nie Werbung (Werbung kommt am Liedende)
+        if (midKnown && NowSong.startAccMs <= 5_000L) return false
         return SoundSense.mostlyTalk(if (midKnown) 16_000L else 6_000L)
     }
 

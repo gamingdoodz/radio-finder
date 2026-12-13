@@ -137,6 +137,9 @@ class EndToEndTest {
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
         Log.i(tag, "== UI 1: Live-Karte antippen")
         tapText("LIVE", contains = true)
+        Thread.sleep(8000)
+        val texts = device().findObjects(androidx.test.uiautomator.By.pkg(inst.targetContext.packageName)).mapNotNull { it.text }.filter { it.isNotBlank() }.distinct().take(25)
+        Log.i(tag, "UI: sichtbare Texte nach Tippen: $texts")
         watch(45, "live-karte")
         Log.i(tag, "== UI 2: 6x Weiter (Knopf im Player)")
         watch(48, "weiter-ui", 8) { tapDesc("Weiter") }
@@ -154,7 +157,7 @@ class EndToEndTest {
         watch(25, "suche")
         val live = device().findObjects(androidx.test.uiautomator.By.textContains("LIVE")).size
         Log.i(tag, "UI: Live-Treffer sichtbar: $live")
-        watch(120, "danach")
+        watch(30, "danach")
         dumpSwitchLog()
         summary()
     }
