@@ -112,6 +112,50 @@ class EndToEndTest {
         watch(240, "charts")
 
         cmd("HITMIX", Bundle().apply { putBoolean("stop", true) })
+        dumpSwitchLog()
+        summary()
+    }
+
+    private fun dumpSwitchLog() {
+        HitMix.prefs(inst.targetContext).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.reversed()
+            .forEach { Log.i(tag, "SWITCH $it") }
+    }
+
+    private fun device() = androidx.test.uiautomator.UiDevice.getInstance(inst)
+    private fun tapText(t: String, contains: Boolean = false): Boolean {
+        val o = device().findObject(if (contains) androidx.test.uiautomator.By.textContains(t) else androidx.test.uiautomator.By.text(t))
+        return if (o != null) { o.click(); true } else { Log.i(tag, "UI: nicht gefunden: $t"); false }
+    }
+    private fun tapDesc(d: String): Boolean {
+        val o = device().findObject(androidx.test.uiautomator.By.desc(d))
+        return if (o != null) { o.click(); true } else { Log.i(tag, "UI: nicht gefunden (desc): $d"); false }
+    }
+
+    /** Wie ein echter Nutzer: Live-Karte antippen, Weiter, Hit-Mix-Kachel, Weiter, Suche. */
+    @Test fun nutzer() {
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+        Log.i(tag, "== UI 1: Live-Karte antippen")
+        tapText("LIVE", contains = true)
+        watch(45, "live-karte")
+        Log.i(tag, "== UI 2: 6x Weiter (Knopf im Player)")
+        watch(48, "weiter-ui", 8) { tapDesc("Weiter") }
+        Log.i(tag, "== UI 3: Hit-Mix-Kachel")
+        device().pressBack(); Thread.sleep(1500)
+        tapText("Hit-Mix")
+        watch(60, "mix-start")
+        Log.i(tag, "== UI 4: 10x Weiter im Mix")
+        watch(70, "mix-weiter", 7) { tapDesc("Weiter") }
+        Log.i(tag, "== UI 5: Suche eminem")
+        tapText("Lied, Künstler oder Sender")
+        Thread.sleep(1000)
+        device().executeShellCommand("input text eminem")
+        device().pressEnter()
+        watch(25, "suche")
+        val live = device().findObjects(androidx.test.uiautomator.By.textContains("LIVE")).size
+        Log.i(tag, "UI: Live-Treffer sichtbar: $live")
+        watch(120, "danach")
+        dumpSwitchLog()
         summary()
     }
 
