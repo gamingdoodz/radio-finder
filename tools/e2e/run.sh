@@ -5,7 +5,7 @@ T=${1:-durchlauf}
 gradle connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=de.gamingdoodz.radiofinder.EndToEndTest#$T --no-daemon --stacktrace > gradle.log 2>&1
 code=$?
 adb logcat -d -s E2E:I AndroidRuntime:E > e2e.log
-grep -E "== Phase|== UI|UI:|SWITCH|== Sender|nicht gefunden|SUMMARY" e2e.log
+grep -E "== Phase|== UI|== Dauer|TITELWECHSEL|BALKEN|UI:|SWITCH|== Sender|nicht gefunden|SUMMARY" e2e.log
 echo "--- Sprache oder Stille ---"
 grep -E "sound=TALK|play=false|title=[^|]*(Werbung|Radio|FM)" e2e.log | sed "s/^.*E2E *: //" | cut -c1-170 | head -150
 tail -n 30 gradle.log | grep -E "FAIL|BUILD|Tests" 

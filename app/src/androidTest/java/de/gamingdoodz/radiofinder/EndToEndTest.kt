@@ -25,6 +25,8 @@ class EndToEndTest {
     private val ticks = ArrayList<Tick>()
     private lateinit var c: MediaController
     private var t0 = 0L
+    private var lastTitle: String? = null
+    private var balkenFehler = 0
 
     private fun sh(cmd: String) {
         val pfd = inst.uiAutomation.executeShellCommand(cmd)
@@ -40,6 +42,13 @@ class EndToEndTest {
         inst.runOnMainSync { vol = c.volume; playing = c.isPlaying }
         val t = Tick((System.currentTimeMillis() - t0) / 1000, label, NowSong.stationId, NowSong.title, SoundSense.state, vol, playing)
         ticks.add(t)
+        if (t.title != lastTitle && t.title != null && lastTitle != null) {
+            val now = System.currentTimeMillis()
+            val diff = if (NowSong.startMs > 0) (now - NowSong.startMs) / 1000 else -1
+            Log.i(tag, "TITELWECHSEL ${t.t}s: Lied-Anfang laut App vor $diff s (selbst gehört=${NowSong.startLocal}, ±${NowSong.startAccMs / 1000} s, Länge ${NowSong.durMs / 1000} s) -> $title".replace("-> \$title", "-> ${t.title}"))
+            if (NowSong.startLocal && diff > 4) { balkenFehler++; Log.i(tag, "BALKEN-FEHLER: selbst gehörter Anfang liegt $diff s zurück, sollte ~0 sein") }
+        }
+        lastTitle = t.title
         Log.i(tag, "tick ${t.t}s [$label] st=${t.station?.take(8)} title=${t.title} sound=${t.state} vol=${t.vol} play=${t.playing}")
     }
 
@@ -159,6 +168,23 @@ class EndToEndTest {
         val live = device().findObjects(androidx.test.uiautomator.By.textContains("LIVE")).size
         Log.i(tag, "UI: Live-Treffer sichtbar: $live")
         watch(30, "danach")
+        dumpSwitchLog()
+        summary()
+    }
+
+    /** Lange Hit-Mix-Läufe: Titelwechsel/Balken prüfen, regelmäßig schnell hintereinander Weiter. */
+    @Test fun dauer() {
+        setup()
+        cmd("HITMIX", Bundle().apply { putString("genre", "") })
+        for (round in 1..4) {
+            Log.i(tag, "== Dauer Runde $round: 4 Min. hören")
+            watch(240, "dauer$round")
+            Log.i(tag, "== Dauer Runde $round: 8x Weiter im 0,8-s-Takt")
+            for (i in 0 until 8) { cmd("NEXT_HIT"); sample("klopfen$round"); Thread.sleep(800) }
+            for (i in 0 until 3) { cmd("PREV_HIT"); sample("klopfen$round"); Thread.sleep(800) }
+        }
+        cmd("HITMIX", Bundle().apply { putBoolean("stop", true) })
+        Log.i(tag, "BALKEN-FEHLER gesamt: $balkenFehler")
         dumpSwitchLog()
         summary()
     }
