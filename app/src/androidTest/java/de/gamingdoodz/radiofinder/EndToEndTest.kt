@@ -282,6 +282,15 @@ class EndToEndTest {
         summary()
     }
 
+    /** Nur Zufalls-Eingaben (Android-Monkey) auf die App, ohne Player-Verbindung: Abstürze und Hänger finden. */
+    @Test fun affe() {
+        val pkg = inst.targetContext.packageName
+        sh("pm grant $pkg android.permission.POST_NOTIFICATIONS")
+        val pfd = inst.uiAutomation.executeShellCommand("monkey -p $pkg --throttle 300 --ignore-timeouts --ignore-security-exceptions -s 11 -v 1500")
+        val out = FileInputStream(pfd.fileDescriptor).use { String(it.readBytes()) }
+        Log.i(tag, "MONKEY Ende: " + out.lines().filter { it.contains("Events injected") || it.contains("CRASH") || it.contains("ANR") || it.contains("Exception") || it.contains("Monkey finished") }.take(14))
+    }
+
     /** Bildschirmfoto klein (JPEG) als Text ins Protokoll, damit man die Oberfläche ansehen kann. */
     private fun shot(name: String) {
         try {
