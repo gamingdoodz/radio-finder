@@ -430,6 +430,16 @@ class HitMix(
         scope.launch { Radar.sync(force = true) }
         if (item == null) {
             waitingForNext = true
+            if (TestLog.on(context)) runCatching {
+                val t = System.currentTimeMillis()
+                val f = LiveIndex.fresh()
+                val m = f.filter { LiveIndex.isMusic(it.title) }
+                val d = m.filter { (it.title.contains(" - ") || it.title.contains(" – ")) }
+                val b = d.filter { !banned(it.station.id) }
+                val k = b.filter { LiveIndex.sinceKnown(it, t) }
+                val o = k.filter { !almostOver(it, t) }
+                TestLog.add(context, "DIAG kein Kandidat: Server ${if (Radar.ok) "ok" else "AUS"}, live ${f.size}, Musik ${m.size}, mit ' - ' ${d.size}, nicht gesperrt ${b.size}, Anfang bekannt ${k.size}, nicht fast vorbei ${o.size}, gesperrt ${talkBan.size}, schon gespielt ${played.size}")
+            }
             // Weiter soll immer weiterschalten: dann wenigstens ein anderer Sender dieser Richtung (Mix springt weiter, sobald ein Hit anfängt)
             val cur = currentStation
             val others = stations.filter { st -> st.id in genreIds && st.id != currentStationId &&
