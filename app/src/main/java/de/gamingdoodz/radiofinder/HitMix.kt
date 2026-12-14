@@ -1112,17 +1112,18 @@ class HitMix(
         val tiers = listOf(fromPrimary, fromList, fromGenre, fromArtist, fromAny)
         // Beim Casten nur Sender mit https (andere lassen sich nicht casten, Weiterleiten über den Server gibt es nicht)
         fun castable(l: List<Pair<LiveIndex.Now, String>>) = if (Cast.active) l.filter { (n, _) -> Cast.isHttps(n.station.url) } else l
-        val lists = tiers.map { castable(noAds(it)) } + tiers.map { castable(it) }
+        // Bekannte Lieder vor werbefreien Sendern: Werbung bremst die Bewertung, Vorhören fängt sie ab
+        val lists = tiers.map { castable(it.filter { (n, _) -> !adBad(n.station.id) && !Radar.talking(n.station.id) }) } + tiers.map { castable(it) }
         // Warteschlange: alle Stufen zusammen (sonst kommt nur die erste nicht leere, oft nur 1 Eintrag)
         val list = (if (merge) lists.flatten().distinctBy { it.first.station.id }.takeIf { it.isNotEmpty() }
             else lists.firstOrNull { it.isNotEmpty() }) ?: return emptyList()
         // Bewertung einmal je Eintrag ausrechnen (nicht bei jedem Vergleich der Sortierung neu)
         return list.map { (n, key) ->
                 // Bekannte Lieder deutlich bevorzugen: läuft auf vielen Sendern, oft gespielt heute, weit oben in der Liste
-                val many = ((pop[n.normalized] ?: 1) - 1).coerceAtMost(6) * 60_000L
+                val many = ((pop[n.normalized] ?: 1) - 1).coerceAtMost(6) * 100_000L
                 // Gerade oft im Radio = aktuell und bekannt. Bei Ära-Mixen (80er, Oldies …) zählt das nicht,
                 // dort entscheidet die Liste des Mixes, sonst kämen nur die paar Dauerbrenner, die heute noch laufen.
-                val played = if (eraMix) 0L else (Radar.chartPlays[n.normalized] ?: 0).coerceAtMost(300) * 2_000L
+                val played = if (eraMix) 0L else (Radar.chartPlays[n.normalized] ?: 0).coerceAtMost(300) * 3_000L
                 val top = rank[key]?.let { (100 - it).coerceAtLeast(0) * 2_000L } ?: 0L
                 val knownArtist = if (byArtist(n)) 90_000L else 0L
                 // Frisch angefangen zählt; fast vorbei (über 3 Min.) und Sender mit Vorab-Werbung rutschen nach hinten
@@ -1134,7 +1135,7 @@ class HitMix(
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
                 val foreign = n.station.country.let { c -> if (c.isNotEmpty() && c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
-                Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 90_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
+                Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
