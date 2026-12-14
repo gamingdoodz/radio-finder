@@ -1987,13 +1987,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var testTaps = 0
+    private var testTapAt = 0L
+
     private fun renderSettings() {
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
         rows.add(Row.About(
             "Hitradar", "Version $version · Entwickelt von gamingdoodz",
             if (Radar.ok) "● Online – Sender werden laufend geprüft" else "○ Sucht direkt auf dem Handy"
         ) {
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/radio-finder"))) } catch (_: Exception) {}
+            // Versteckter Testmodus: 7x schnell tippen
+            val now = System.currentTimeMillis()
+            testTaps = if (now - testTapAt > 2_000L) 1 else testTaps + 1
+            testTapAt = now
+            if (testTaps >= 7) {
+                testTaps = 0
+                val code = TestLog.toggle(this)
+                if (code != null) {
+                    (getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.setPrimaryClip(android.content.ClipData.newPlainText("Code", code))
+                    android.app.AlertDialog.Builder(this).setTitle("Testmodus an")
+                        .setMessage("Dein Code (schon kopiert):\n\n$code\n\nSchick ihn Claude. Es werden nur Textzeilen gesendet (Sender, Titel, Erkennung), kein Ton. Zum Ausschalten wieder 7x auf die Version tippen.")
+                        .setPositiveButton("OK", null).show()
+                } else showHint("Testmodus aus")
+            }
         })
 
         settingsGroup("Hilfe", listOf(

@@ -584,6 +584,7 @@ class HitMix(
                 " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"}"
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
             prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
+            TestLog.add(context, "WECHSEL $line")
         } catch (_: Exception) {}
     }
 
@@ -631,6 +632,8 @@ class HitMix(
         return true
     }
 
+    private var lastSampleAt = 0L
+
     private suspend fun loop(myGen: Int) {
         var tick = 0
         while (currentCoroutineContext().isActive && gen == myGen) {
@@ -638,6 +641,12 @@ class HitMix(
             if (gen != myGen) return
             tick++
             val p = player() ?: continue
+            // Testmodus: alle ~6 s eine Zeile (Sender, Titel, Ton-Status, stumm) – nur Text
+            if (TestLog.on(context) && System.currentTimeMillis() - lastSampleAt >= 6_000L) {
+                lastSampleAt = System.currentTimeMillis()
+                val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
+                TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"}")
+            }
             // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
             run {
                 val t = NowSong.title

@@ -2248,6 +2248,34 @@ async def h_sync(req):
     return web.Response(body=gzip.decompress(body), content_type="application/json")
 
 
+# Testmodus (versteckt, nur für den Entwickler): Handy schickt Text-Protokoll (Sender, Titel, Ton-Status – kein Ton),
+# abrufbar nur mit dem Code, den das Handy zufällig erzeugt. Nur im Arbeitsspeicher, höchstens 300 Zeilen je Code, 3 Tage.
+testlogs = {}
+
+
+async def h_testlog_post(req):
+    code = (req.query.get("c") or "")[:24]
+    if not (8 <= len(code) <= 24) or not code.isalnum():
+        return web.json_response({"ok": False})
+    body = (req.query.get("l") or "")[:2500]
+    t = time.time()
+    for k in [k for k, v in testlogs.items() if t - v[0] > 3 * 86400]:
+        testlogs.pop(k, None)
+    if code not in testlogs and len(testlogs) >= 10:
+        return web.json_response({"ok": False})
+    ent = testlogs.setdefault(code, [t, []])
+    ent[0] = t
+    ent[1].extend(l[:300] for l in body.split("\n") if l.strip())
+    del ent[1][:-300]
+    return web.json_response({"ok": True})
+
+
+async def h_testlog_get(req):
+    code = (req.query.get("c") or "")[:24]
+    ent = testlogs.get(code)
+    return web.Response(text="\n".join(ent[1]) if ent else "", content_type="text/plain")
+
+
 async def h_gone(_):
     return web.Response(status=410, text="Abgeschaltet")
 
@@ -2262,6 +2290,7 @@ async def main():
                     web.get("/event", h_event), web.get("/popular", h_popular),
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)
                     web.get("/relay", h_gone), web.post("/alexa", h_alexa),
+                    web.get("/tlw", h_testlog_post), web.get("/testlog", h_testlog_get),
                     web.get("/rising", h_rising), web.get("/mix", h_gone)])
     runner = web.AppRunner(app, access_log=None)  # keine Such-/IP-Protokolle speichern
     await runner.setup()
