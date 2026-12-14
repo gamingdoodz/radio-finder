@@ -548,6 +548,8 @@ class HitMix(
                 next = withContext(Dispatchers.Default) { choose() ?: choose(allowRepeats = true) }
             }
         } finally { switching = false }
+        // Beginnt auf dem alten Sender währenddessen ein Lied und läuft hörbar: dableiben und es ganz spielen (nie anspielen und wegschalten)
+        if (next != null && !force && !muted() && SoundSense.active && SoundSense.musicFor(3_000) && !SoundSense.quietWithin(2_500)) return false
         // Inzwischen gestoppt, pausiert, ein anderer Mix oder von Hand umgeschaltet: nichts tun (Stopp bleibt Stopp)
         if (next == null || g != gen || at != switchedAt || job?.isActive != true || player()?.let { it.playWhenReady && it.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE } != true) return false
         autoSwitches.addLast(System.currentTimeMillis())
@@ -588,8 +590,18 @@ class HitMix(
         if (System.currentTimeMillis() - p.getLong("adt_$id", 0L) > 7 * 24 * 3_600_000L) return 0
         return p.getInt("adc_$id", 0)
     }
+    /** Zeitfenster der Stunde (5-Min.-Stücke): Nachrichten/Werbung kommen je Sender oft zur gleichen Minute. */
+    private fun bucket(t: Long = System.currentTimeMillis()): Int = ((t / 60_000L) % 60 / 5).toInt()
+    private fun adBucketScore(id: String): Int {
+        val p = prefs(context)
+        val b = bucket()
+        // dieses und das nächste Fenster (kurz vorher schon meiden)
+        return p.getInt("adb_${id}_$b", 0).coerceAtMost(4) + p.getInt("adb_${id}_${(b + 1) % 12}", 0).coerceAtMost(4) / 2
+    }
     private fun addAdScore(id: String?) {
         id ?: return
+        val k = "adb_${id}_${bucket()}"
+        prefs(context).edit().putInt(k, (prefs(context).getInt(k, 0) + 1).coerceAtMost(6)).apply()
         val p = prefs(context)
         p.edit().putInt("adc_$id", (adScore(id) + 1).coerceAtMost(10)).putLong("adt_$id", System.currentTimeMillis()).apply()
     }
@@ -1090,7 +1102,7 @@ class HitMix(
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
                 val foreign = n.station.country.let { c -> if (c.isNotEmpty() && c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
-                Triple(n, key, foreign + adScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
+                Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 90_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
