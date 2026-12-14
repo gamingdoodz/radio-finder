@@ -908,7 +908,8 @@ class HitMix(
         val heard = System.currentTimeMillis() - NowSong.titleAt
         if (NowSong.titleAt == 0L) return false
         // Moderator über dem Liedanfang (Titel kommt oft früher als die Musik): 5 s reine Sprache am Stück genügen sofort
-        if (SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || !NowSong.known() || NowSong.elapsed() >= NowSong.durMs - 30_000L) return true }
+        // Erst 5,5 s nach dem Titelwechsel: davor stammt die Sprache noch vom Spot/Jingle davor, nicht vom neuen Lied
+        if (heard >= 5_500L && SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || !NowSong.known() || NowSong.elapsed() >= NowSong.durMs - 30_000L) return true }
         if (heard < 25_000L) return false
         val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L && NowSong.elapsed() > 25_000L
         // Mitten im Lied mit sekundengenau bekanntem Anfang: Sprache heißt Gesang/Chor/Rap, nie Werbung (Werbung kommt am Liedende)
