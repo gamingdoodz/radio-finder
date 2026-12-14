@@ -248,7 +248,7 @@ object MixLogic {
             !decorated.containsMatchIn(title.trim()) && !showLike.containsMatchIn(title)
 
     /** Sendung/Podcast statt Lied: Datum im Titel ("du 14.12.2026"), "Part 4", "Episode", "Folge", "Podcast". */
-    private val showLike = Regex("(?i)\\b\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}\\b|\\b(part|teil|episode|folge|ep\\.?)\\s*\\d+\\b|podcast|\\bsampler\\b|\\bjournal\\b")
+    private val showLike = Regex("(?i)\\b\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}\\b|\\b(part|teil|episode|folge|ep\\.?)\\s*\\d+\\b|podcast|\\bsampler\\b|\\bjournal\\b|radio station|number (1|one) radio|hit music only|\\bnonstop\\b")
 
     private val urlLike = Regex("(?i)\\b[\\w-]+\\.(com|de|ch|at|fm|net|org|info|eu|io|radio)\\b|www\\.")
 

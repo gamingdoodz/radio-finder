@@ -1163,7 +1163,7 @@ class HitMix(
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 240_000L else if (d > 3_000L) d * 15 else 0L }
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
-                val foreign = n.station.country.let { c -> if (c.isNotEmpty() && c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
+                val foreign = n.station.country.let { c -> if (c.isEmpty()) 120_000L else if (c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
                 Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
