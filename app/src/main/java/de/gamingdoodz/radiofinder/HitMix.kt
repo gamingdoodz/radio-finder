@@ -430,16 +430,7 @@ class HitMix(
         scope.launch { Radar.sync(force = true) }
         if (item == null) {
             waitingForNext = true
-            if (TestLog.on(context)) runCatching {
-                val t = System.currentTimeMillis()
-                val f = LiveIndex.fresh()
-                val m = f.filter { LiveIndex.isMusic(it.title) }
-                val d = m.filter { (it.title.contains(" - ") || it.title.contains(" – ")) }
-                val b = d.filter { !banned(it.station.id) }
-                val k = b.filter { LiveIndex.sinceKnown(it, t) }
-                val o = k.filter { !almostOver(it, t) }
-                TestLog.add(context, "DIAG kein Kandidat: Server ${if (Radar.ok) "ok" else "AUS"}, live ${f.size}, Musik ${m.size}, mit ' - ' ${d.size}, nicht gesperrt ${b.size}, Anfang bekannt ${k.size}, nicht fast vorbei ${o.size}, gesperrt ${talkBan.size}, schon gespielt ${played.size}")
-            }
+            if (TestLog.on(context)) TestLog.add(context, "DIAG kein Kandidat: " + diagCounts())
             // Weiter soll immer weiterschalten: dann wenigstens ein anderer Sender dieser Richtung (Mix springt weiter, sobald ein Hit anfängt)
             val cur = currentStation
             val others = stations.filter { st -> st.id in genreIds && st.id != currentStationId &&
@@ -1060,8 +1051,21 @@ class HitMix(
      */
     class Choice(val now: LiveIndex.Now, val key: String)
 
+    /** Testmodus: wie viele Lieder bleiben nach jeder Filterstufe übrig? */
+    private fun diagCounts(): String = runCatching {
+        val t = System.currentTimeMillis()
+        val f = LiveIndex.fresh()
+        val m = f.filter { LiveIndex.isMusic(it.title) }
+        val d = m.filter { (it.title.contains(" - ") || it.title.contains(" – ")) }
+        val b = d.filter { !banned(it.station.id) }
+        val k = b.filter { LiveIndex.sinceKnown(it, t) }
+        val o = k.filter { !almostOver(it, t) }
+        "Server ${if (Radar.ok) "ok" else "AUS"}, live ${f.size}, Musik ${m.size}, mit ' - ' ${d.size}, nicht gesperrt ${b.size}, Anfang bekannt ${k.size}, nicht fast vorbei ${o.size}, gesperrt ${talkBan.size}, schon gespielt ${played.size}"
+    }.getOrDefault("?")
+
     private fun commit(c: Choice): MediaItem {
         val n = c.now
+        if (TestLog.running) TestLog.add(context, "WAHL ${TestLog.stamp()} ${n.station.name}: ${n.title} | " + diagCounts())
         // Für "Zurück": vorherigen Sender merken
         currentStation?.let { prev -> if (prev.id != n.station.id && history.lastOrNull()?.id != prev.id) { rememberPast(prev); history.addLast(prev); while (history.size > 20) history.removeFirst() } }
         if (history.isNotEmpty()) prefs(context).edit().putBoolean("prev", true).apply()
