@@ -1,0 +1,21 @@
+name: Testprotokoll holen
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "Testmodus-Code vom Handy"
+        required: true
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Protokoll vom Server lesen
+        env:
+          CODE: ${{ inputs.code }}
+        run: |
+          case "$CODE" in (*[!a-z0-9]*|"") echo "ungueltiger Code"; exit 1;; esac
+          echo "::add-mask::$CODE"
+          r=$(curl -s -m 20 "https://130-61-78-232.sslip.io:8080/testlog?c=$CODE" || curl -s -m 20 "http://130.61.78.232/testlog?c=$CODE" || true)
+          echo "=== PROTOKOLL ==="
+          echo "$r"
+          echo "=== ENDE ==="
