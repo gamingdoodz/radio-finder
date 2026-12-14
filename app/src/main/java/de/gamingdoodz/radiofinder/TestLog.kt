@@ -40,6 +40,7 @@ object TestLog {
 
     fun add(c: Context, line: String) {
         val cd = code(c) ?: return
+        android.util.Log.i("HRTEST", line.take(250))
         val now = System.currentTimeMillis()
         val flush: String? = synchronized(buffer) {
             buffer.append(line.replace('\n', ' ').take(250)).append('\n')
