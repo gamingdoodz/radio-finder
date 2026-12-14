@@ -2361,6 +2361,16 @@ class MainActivity : ComponentActivity() {
         } else showHint("„$title“ läuft gerade nicht mehr – Liste wird aktualisiert", long = true)
     }
 
+    /** Lied läuft gerade nirgends: nicht nur ein Menü, sondern sofort Musik (ähnlicher Mix) und das Lied auf die Wunschliste. */
+    private fun notLive(preview: Entry, title: String, artist: String) {
+        if (kids()) { songDialog(preview); return }
+        val clean = title.replace(Regex("\\(.*?\\)|\\[.*?\\]"), "").trim()
+        val firstArtist = artist.split(Regex("[,&]| feat| x ")).first().trim()
+        WatchService.start(this, "$clean — $firstArtist")
+        showHint("„$clean“ läuft gerade nirgends – ähnliche Musik startet, ich sage dir Bescheid, sobald es läuft", long = true)
+        startHitMix("similar:$artist - $title", "– Mehr wie dieses")
+    }
+
     private fun tapSong(title: String, artist: String, station: Entry?, preview: Entry?) {
         forgetWanted()
         val t = System.currentTimeMillis()
@@ -2375,7 +2385,7 @@ class MainActivity : ComponentActivity() {
             .take(6)
         if (candidates.isEmpty()) {
             if (station != null) songGone(title, artist, station)
-            else preview?.let { songDialog(it) }
+            else preview?.let { notLive(it, title, artist) }
             return
         }
         showHint("Prüfe, wo das Lied gerade läuft…")
@@ -2404,7 +2414,7 @@ class MainActivity : ComponentActivity() {
                 followMix = Follow(Scanner.normalize(title.let { "$artist - $it" }), "similar:$artist - $title", System.currentTimeMillis())
             } else {
                 render()
-                if (preview != null) songDialog(preview, "Das Lied ist gerade zu Ende gegangen.")
+                if (preview != null) notLive(preview, title, artist)
                 else if (station != null) {
                     checked.forEach { LiveIndex.markDead(it) }
                     songGone(title, artist, station)
