@@ -2004,13 +2004,7 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
             Row.Setting(R.drawable.ic_radar, "Wechsel-Protokoll", "Wann und warum der Hit-Mix umgeschaltet hat") {
                 val text = HitMix.prefs(this).getString("switchlog", "")!!.ifBlank { "Noch nichts aufgezeichnet." }
-                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel").setMessage(text).setPositiveButton("OK", null)
-                    .setNeutralButton("Protokoll teilen") { _, _ ->
-                        // Nur Text (Uhrzeit, Sender, Titel, Ton-Erkennung, stumm/laut), kein Ton; geteilt wird nur, wenn du es im Teilen-Menü wählst
-                        val all = "Wechsel:\n" + text + "\n\nVerlauf (alle ~6 s):\n" + HitMix.diaryText().ifBlank { "(leer)" }
-                        startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
-                            .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, all), "Protokoll teilen"))
-                    }.show()
+                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel").setMessage(text).setPositiveButton("OK", null).show()
             },
         ))
 

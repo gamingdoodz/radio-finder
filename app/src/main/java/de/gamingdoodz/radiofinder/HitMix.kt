@@ -36,11 +36,6 @@ class HitMix(
         fun activeName(context: Context): String? = prefs(context).getString("name", null)
         fun nowPlaying(context: Context): String? = prefs(context).getString("now", null)
         /** Im Mix gibt es einen vorherigen Sender (für "Zurück" im Player). */
-        /** Laufendes Tagebuch (nur Text, kein Ton): etwa alle 6 s eine Zeile, die letzten ~12 Minuten. Zum Teilen im Wechsel-Protokoll. */
-        private val diary = ArrayDeque<String>()
-        fun diaryText(): String = synchronized(diary) { diary.joinToString("\n") }
-        fun diaryAdd(line: String) = synchronized(diary) { diary.addLast(line); while (diary.size > 120) diary.removeFirst() }
-
         fun canGoBack(context: Context) = prefs(context).getBoolean("prev", false) && activeName(context) != null
     }
 
@@ -635,11 +630,6 @@ class HitMix(
             if (gen != myGen) return
             tick++
             val p = player() ?: continue
-            if (tick % 2 == 0) try {
-                val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
-                diaryAdd(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
-                    " $st | ${NowSong.title ?: "kein Titel"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000} s" else "${NowSong.elapsed() / 1000} s"} | Ton ${SoundSense.state} | ${if (muted()) "stumm" else "laut"}")
-            } catch (_: Exception) {}
             // Gestoppt (Stopp gedrückt, Liste leer): Mix beenden – nicht von selbst wieder anfangen
             if (switchedAt > 0 && (p.mediaItemCount == 0 || (p.playbackState == Player.STATE_IDLE && p.playerError == null))) { stop(); return }
             // Pausiert oder kurz unterbrochen (Anruf, Sprachaufnahme, Navi: Audiofokus weg): nichts umschalten und nichts starten
