@@ -283,6 +283,29 @@ class EndToEndTest {
     }
 
     /** Nur Zufalls-Eingaben (Android-Monkey) auf die App, ohne Player-Verbindung: Abstürze und Hänger finden. */
+
+    /** Der versteckte 20-Minuten-Selbsttest der App, genau wie ihn Betreiber startet (7x auf die Version tippen). Protokoll im Logcat (HRTEST). */
+    @Test fun selbsttest() {
+        try {
+            ActivityScenario.launch(MainActivity::class.java)
+            val d = device()
+            d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+            if (d.findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { d.pressBack(); Thread.sleep(1500) }
+            d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
+            tapText("Mehr"); Thread.sleep(1500)
+            val v = d.findObject(androidx.test.uiautomator.By.textStartsWith("Version "))
+            if (v == null) { Log.i(tag, "TESTFEHLER selbsttest: Version-Zeile nicht gefunden"); return }
+            repeat(7) { d.findObject(androidx.test.uiautomator.By.textStartsWith("Version "))?.click(); Thread.sleep(150) }
+            Thread.sleep(1000)
+            if (!tapText("20-Min-Selbsttest starten", contains = true)) { Log.i(tag, "TESTFEHLER selbsttest: Menue nicht geoeffnet"); return }
+            Thread.sleep(2000)
+            tapText("OK")
+            Log.i(tag, "SELBSTTEST gestartet")
+            repeat(21) { Thread.sleep(60_000); if (it % 5 == 4) Log.i(tag, "SELBSTTEST laeuft, Minute ${it + 1}") }
+            Log.i(tag, "SELBSTTEST fertig")
+        } catch (e: Throwable) { Log.i(tag, "TESTFEHLER selbsttest: $e") }
+    }
+
     @Test fun affe() {
         val pkg = inst.targetContext.packageName
         sh("pm grant $pkg android.permission.POST_NOTIFICATIONS")
