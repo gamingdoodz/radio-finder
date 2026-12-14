@@ -10,7 +10,10 @@ import android.content.Context
 object Ads {
     private val adWords = Regex("(?i)werbung|advert|commercial|pre-?roll|ad ?break|sponsor|anzeige|adswizz|triton|spot ?block|commercials|werbe(block|pause|spot|einblendung)|reklame|ihre werbung")
 
-    fun isAd(title: String?): Boolean = title != null && adWords.containsMatchIn(title)
+    /** Webadresse im Titel ("kaufland.de – Ein bisschen …") = Werbespot, kein Lied. */
+    private val domain = Regex("(?i)(^|[\\s(])(www\\.)?[a-z0-9-]{3,}\\.(de|com|at|ch|net|org|eu)(\\s|$|[/)–-])")
+
+    fun isAd(title: String?): Boolean = title != null && (adWords.containsMatchIn(title) || domain.containsMatchIn(title))
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("ads", Context.MODE_PRIVATE)
 
