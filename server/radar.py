@@ -2263,17 +2263,17 @@ async def h_testlog_post(req):
         testlogs.pop(k, None)
     if code not in testlogs and len(testlogs) >= 10:
         return web.json_response({"ok": False})
-    ent = testlogs.setdefault(code, [t, []])
+    ent = testlogs.setdefault(code, [t, [], []])
     ent[0] = t
     ent[1].extend(l[:300] for l in body.split("\n") if l.strip())
-    del ent[1][:-300]
+    del ent[1][:-1500]
     return web.json_response({"ok": True})
 
 
 async def h_testlog_get(req):
     code = (req.query.get("c") or "")[:24]
     ent = testlogs.get(code)
-    return web.Response(text="\n".join(ent[1]) if ent else "", content_type="text/plain")
+    return web.Response(text=("\n".join(ent[1]) + "\n" + "\n".join(ent[2])) if ent else "", content_type="text/plain")
 
 
 # Testmodus: während eines 20-Min-Selbsttests hört der Server den Sender mit, den das Handy gerade spielt (1 Stream gleichzeitig),
@@ -2308,7 +2308,7 @@ async def _tap_run(code, sid, url, name):
     if ent is None:
         return
     def put(line):
-        ent[1].append(line[:300]); del ent[1][:-300]; ent[0] = time.time()
+        ent[2].append(line[:300]); del ent[2][:-200]; ent[0] = time.time()
     if not shutil.which("ffmpeg"):
         put("SERVER ffmpeg fehlt, kein Mithören")
         return
