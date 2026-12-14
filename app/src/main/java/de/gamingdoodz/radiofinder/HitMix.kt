@@ -411,6 +411,7 @@ class HitMix(
     /** Sofort zum nächsten Hit springen. Gibt false zurück, wenn wirklich nichts Passendes läuft. */
     suspend fun next(): Boolean {
         val g = gen
+        if (TestLog.on(context)) TestLog.add(context, "NUTZER ${TestLog.stamp()} Weiter (Lied ${NowSong.elapsed() / 1000} s von ${if (NowSong.known()) NowSong.durMs / 1000 else -1} s auf ${currentStation?.name})")
         // Sofort: vorbereiteten Kandidaten nehmen bzw. aus dem vorhandenen Stand wählen (kein Warten aufs Netz)
         val item = withContext(Dispatchers.Default) {
             takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()

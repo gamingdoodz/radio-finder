@@ -2044,7 +2044,16 @@ class MainActivity : ComponentActivity() {
                                 val artist = nw.title.substringBefore(" - ").trim(); val t = nw.title.substringAfter(" - ").trim()
                                 act("Live-Karte antippen: $artist – $t"); tapSong(t, artist, nw.station.toEntry(nw.title), null)
                             } ?: act("Live-Karte: keine gefunden") }
-                        7 -> { kotlinx.coroutines.delay(30_000L); act("Chart-Lied antippen: Last Christmas"); tapSong("Last Christmas", "Wham!", null, null); kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false)
+                        7 -> { kotlinx.coroutines.delay(30_000L); val cs = LiveIndex.topMusic().filter { it.title.contains(" - ") }.take(30).shuffled().firstOrNull()
+                            if (cs != null) {
+                                val ca = cs.title.substringBefore(" - ").trim(); val ct = cs.title.substringAfter(" - ").trim()
+                                act("Chart-Karte (LIVE) antippen: $ca – $ct")
+                                tapSong(ct, ca, null, Entry("", Kind.TRACK, ct, ca, "", "", ct))
+                                kotlinx.coroutines.delay(14_000L)
+                                val shown = controller?.mediaMetadata?.title?.toString().orEmpty() + " | " + controller?.mediaMetadata?.artist?.toString().orEmpty()
+                                val okp = Scanner.normalize(shown).contains(Scanner.normalize(ct).take(12))
+                                act("PRÜFUNG Chart-Karte: ${if (okp) "OK spielt das Lied" else "FALSCH"} (angezeigt: $shown)")
+                            } kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false)
                             kotlinx.coroutines.delay(15_000L); act("Start-Tab"); selectTab(Tab.HOME)
                             kotlinx.coroutines.delay(8_000L); act("Deutsche Charts öffnen"); openPage(Page.ChartsPage)
                             kotlinx.coroutines.delay(10_000L); act("Bibliothek-Tab"); selectTab(Tab.LIB)
@@ -2479,6 +2488,7 @@ class MainActivity : ComponentActivity() {
             else preview?.let { notLive(it, title, artist) }
             return
         }
+        TestLog.add(this, "TAP ${TestLog.stamp()} $artist – $title: ${candidates.size} Sender ${candidates.take(3).joinToString { it.station.name + " (" + (t - it.time) / 1000 + " s alt)" }}")
         showHint("Prüfe, wo das Lied gerade läuft…")
         val song = LiveIndex.Song(Entry("", Kind.TRACK, title, artist, "", "", title))
         tapJob = lifecycleScope.launch {
@@ -2491,6 +2501,7 @@ class MainActivity : ComponentActivity() {
             // Bestätigt läuft es noch – oder der Sender verrät nichts, dann trotzdem versuchen
             val ok = checked.firstOrNull { c -> LiveIndex.get(c.station.id)?.let { song.matches(it.normalized) } == true }
                 ?: (if (checked.isEmpty()) candidates.firstOrNull() else null)   // nur wenn gar keine Prüfung möglich war
+            TestLog.add(this@MainActivity, "TAP Ergebnis $title: geprüft ${checked.size}, passend ${if (ok != null) ok.station.name else "keiner"}, Server ${if (remote != null) "ok" else "aus"}, ${checked.joinToString { c -> c.station.name + "=" + (LiveIndex.get(c.station.id)?.title ?: "?") }}")
             if (ok != null) {
                 val now = LiveIndex.get(ok.station.id) ?: ok
                 // Merken, was gewünscht war: stimmt der Titel im Stream nicht, nimmt die App den nächsten Sender
