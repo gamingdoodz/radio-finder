@@ -338,6 +338,17 @@ object Radar {
         Thread { runCatching { fetch("/talk?s=" + URLEncoder.encode(stationId, "UTF-8") + "&ms=$ms", 5000, 5_000) } }.start()
     }
 
+    /** Testmodus: Textprotokoll an den Server (in Stücken von höchstens ~1,8 KB). */
+    fun sendTestLog(code: String, text: String) {
+        var rest = text
+        while (rest.isNotBlank()) {
+            val part = rest.take(1_500).let { p -> if (rest.length > 1_500) p.substringBeforeLast('\n', p) else p }
+            if (part.isEmpty()) break
+            runCatching { fetch("/tlw?c=" + code + "&l=" + URLEncoder.encode(part, "UTF-8"), 5000, 1_000) }
+            rest = rest.removePrefix(part).trimStart('\n')
+        }
+    }
+
     fun reportAd(stationId: String, ms: Long) {
         Thread { runCatching { fetch("/ad?s=" + URLEncoder.encode(stationId, "UTF-8") + "&ms=$ms", 5000, 10_000) } }.start()
     }
