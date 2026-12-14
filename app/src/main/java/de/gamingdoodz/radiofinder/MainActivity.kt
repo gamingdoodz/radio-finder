@@ -2893,6 +2893,8 @@ class MainActivity : ComponentActivity() {
 
     private fun play(entry: Entry, section: List<Entry>, keepWanted: Boolean = false) {
         if (!keepWanted) forgetWanted()
+        // Selbst gewählt (Karte, Sender, Lied): ein laufender Mix darf dann nicht wieder dazwischenschalten
+        if (HitMix.activeName(this) != null) stopHitMix()
         val c = controller
         if (c == null) {
             pendingAction = { play(entry, section, true) }
