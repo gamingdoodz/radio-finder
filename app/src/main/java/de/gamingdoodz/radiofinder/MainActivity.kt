@@ -1248,7 +1248,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun liveEntries(stations: List<Station>): List<Entry> {
-        return dedupe(stations.mapNotNull { s -> LiveIndex.get(s.id)?.takeIf { isMusic(it.title) }?.let { s.toEntry(it.title) } })
+        val t = System.currentTimeMillis()
+        // Nur, was noch wirklich läuft: frischer Stand, laut Länge nicht (fast) vorbei, nicht als "läuft nicht mehr" gesperrt
+        return dedupe(stations.mapNotNull { s -> LiveIndex.get(s.id)?.takeIf { isMusic(it.title) && t - it.time < 180_000L && !LiveIndex.endingSoon(it, t) }?.let { s.toEntry(it.title) } })
     }
 
     private fun isMusic(title: String) = LiveIndex.isMusic(title)
@@ -1374,7 +1376,7 @@ class MainActivity : ComponentActivity() {
             val liveOthers = LiveIndex.topMusic().take(60).map { it.station.toEntry(it.title) }
             val live = dedupe(chartsLive + liveEntries(popular.take(80)) + liveOthers).take(25)
             loadCovers(live)
-            rows.add(Row.Header("Jetzt im Radio", if (chartsLive.isNotEmpty()) if (chartsLive.size == 1) "1 Chart-Hit läuft gerade" else "${chartsLive.size} Chart-Hits laufen gerade" else null))
+            rows.add(Row.Header("Jetzt im Radio", if (live.isEmpty()) null else "${live.size} Lieder laufen gerade" + if (chartsLive.isNotEmpty()) " – davon ${chartsLive.size} aus den Charts" else ""))
             if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
                 else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.map { Covers.dress(it) }, live = true))
         }
