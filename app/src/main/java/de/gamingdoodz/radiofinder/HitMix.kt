@@ -86,6 +86,7 @@ class HitMix(
     private var eraMix = false
     /** Wörter, an denen man ein Themen-Lied im Titel erkennt (z. B. "Christmas"). */
     private var themeWords: Regex? = null
+    private var themeOnly = false
     /** Titel, der beim Umschalten lief – ändert er sich, ist das Lied vorbei. */
     private var switchedTitle: String? = null
     /** Mix mit fester Richtung (Rock, Schlager, Künstler, Playlist …): nie "irgendeine Musik" als Ersatz. */
@@ -235,6 +236,7 @@ class HitMix(
         focused = strict || MixLogic.focused(genreKey)
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
+        themeOnly = genre?.key == "xmas"
         themeWords = if (genre?.key == "kids")
             Regex("(?i)kinderlied|kinder lied|zuckowski|sommerland|deine freunde|volker rosin|jöcker|lichterkinder|bibi blocksberg|bibi und tina|benjamin blümchen|schlümpfe|biene maja|pippi|kikaninchen|sternschnuppe|frederik vahle|paw patrol|sandmännchen|die maus|kinderdisco|" +
                 "kinderlieder superstar|kinderlieder-?bande|bummi|sing ?kinderlieder|toggolino|" +
@@ -929,7 +931,7 @@ class HitMix(
 
     /** Passt dieses Lied zum Mix? (Liste, Genre-Sender, Thema oder bekannter Hit bei offenen Mixen) */
     private fun fitsTitle(norm: String, stationId: String): Boolean =
-        songs.any { it.matches(norm) } || stationId in genreIds || themeWords?.containsMatchIn(norm) == true ||
+        songs.any { it.matches(norm) } || (!themeOnly && stationId in genreIds) || themeWords?.containsMatchIn(norm) == true ||
             (!strict && !focused && genreIds.isEmpty() && (Radar.chartPlays[norm] ?: 0) >= 15) ||
             // Sender mit Herz (Favorit): dort bleiben, solange Musik ohne Ansage weiterläuft – nur bei offenen Mixen
             // (im Rock-Mix bleibt er nicht auf dem Lieblings-Popsender, außer der ist selbst ein Rocksender, s. genreIds)
@@ -1059,9 +1061,15 @@ class HitMix(
         val ids = if (onlyListed) stations.map { it.id }.toHashSet() else null
         val currentTitle = currentStationId?.let { LiveIndex.get(it) }?.normalized
         val noSongs = Dislikes.songs(context); val noArtists = Dislikes.artists(context)
+        val popF = LiveIndex.popularity()
+        val dach = setOf("DE", "AT", "CH", "LI", "LU")
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
-                LiveIndex.isMusic(it.title) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
+                LiveIndex.isMusic(it.title) &&
+                // Ein Lied heißt "Künstler - Titel": Sendungsnamen wie "Eftermiddag i P4 Stockholm" nie als Lied nehmen
+                (it.title.contains(" - ") || it.title.contains(" – ")) &&
+                // Sender außerhalb DE/AT/CH nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
+                (it.station.country.isEmpty() || it.station.country.uppercase() in dach || (popF[it.normalized] ?: 1) > 1 || (Radar.chartPlays[it.normalized] ?: 0) > 0) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
                 !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && (relaxed || !almostOver(it, t)) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
@@ -1085,7 +1093,8 @@ class HitMix(
         if (onlyPrimary) return fromPrimary.filter { (n, _) -> !Ads.likely(context, n.station.id, n.station.url) && isNew(n, allowRepeats) }
             .sortedBy { (n, _) -> t - n.since }.take(limit).map { Choice(it.first, it.second) }
         val fromList = liveOf(songs)
-        val fromGenre = pool.filter { it.station.id in genreIds || theme(it) }.map { it to it.normalized }.filter { (_, k) -> ok(k) }
+        // Weihnachts-Mix: nach dem Lied wählen, nicht nach dem Sender (Weihnachtssender spielen auch Normales)
+        val fromGenre = pool.filter { if (themeOnly) theme(it) else (it.station.id in genreIds || theme(it)) }.map { it to it.normalized }.filter { (_, k) -> ok(k) }
         val fromArtist = if (strict) emptyList() else pool.filter { n -> byArtist(n) }
             .map { it to it.normalized }.filter { (_, k) -> ok(k) }
         // Irgendeine Musik nur bei offenen Mixen (Charts, Mein Mix): sonst liefe im Rock-Mix plötzlich Schlager
