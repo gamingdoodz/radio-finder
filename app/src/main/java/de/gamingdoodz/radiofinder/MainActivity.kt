@@ -497,7 +497,7 @@ class MainActivity : ComponentActivity() {
                     // Server nur im normalen Takt fragen (schont ihn); die Karten selbst laufen lokal nach Startzeit + Länge ab
                     try { Radar.sync() } catch (_: Exception) {}
                     withContext(kotlinx.coroutines.Dispatchers.Default) { LiveIndex.rebuild() }
-                    if (!(tab == Tab.FIND && query.isNotEmpty())) render()   // nicht mitten in der Suche umbauen
+                    if (!(tab == Tab.FIND && query.isNotEmpty() && input.hasFocus())) render()   // nicht umbauen, solange getippt wird
                 }
             }
         }
