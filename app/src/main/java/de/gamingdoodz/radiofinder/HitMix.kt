@@ -288,7 +288,7 @@ class HitMix(
     /** Sender der Richtung als Ersatz: am liebsten einer, auf dem gerade Musik läuft. */
     private fun genreFallback(all: List<Station>): MediaItem? {
         // Sprecher-/Nachrichtensender und Sender mit oft erkannter Werbung nie als Notlösung (Handwerker Radio: 91 s Sprache im Test)
-        val list = all.filter { !MixLogic.isTalkStation(it.tags, it.name) && !adBad(it.id) && adScore(it.id) < 3 && !Radar.talking(it.id) }
+        val list = all.filter { !MixLogic.isTalkStation(it.tags, it.name) && !banned(it.id) && !adBad(it.id) && adScore(it.id) < 3 && !Radar.talking(it.id) }
         if (list.isEmpty()) return null
         val tNow = System.currentTimeMillis()
         // Nur Sender, deren Lied wirklich noch laufen kann (nicht veraltet, nicht schon vorbei laut Länge): sonst springt Weiter
@@ -545,7 +545,7 @@ class HitMix(
                 val st = withTimeoutOrNull(9_000) { SoundProbe(context).listen(url) } ?: SoundSense.State.UNKNOWN
                 probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
                 if (st != SoundSense.State.TALK) break
-                adBad[id] = System.currentTimeMillis(); addAdScore(id)
+                adBad[id] = System.currentTimeMillis(); ban(id); addAdScore(id)
                 logSwitch("Vorhören vor Wechsel: Sprache auf ${cur.now.station.name}")
                 tries++
                 next = withContext(Dispatchers.Default) { choose() ?: choose(allowRepeats = true) }
@@ -618,6 +618,10 @@ class HitMix(
     private var accFor = -1L
     private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
+    /** Sender, auf denen Sprache/Werbung erkannt wurde: 20 Minuten gar nicht mehr als Ziel (auch nicht als Notlösung). */
+    private val talkBan = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun ban(id: String?) { id ?: return; talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
+    private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < 20 * 60_000L } == true
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
         val m = adBad[id] ?: return false
@@ -644,7 +648,7 @@ class HitMix(
                     adBadNow = true
                 }
             }
-            if (adBadNow) { adBadNow = false; currentStationId?.let { adBad[it] = System.currentTimeMillis() }; switchNow(force = true, why = "Werbung/Ansage im Titel"); continue }
+            if (adBadNow) { adBadNow = false; currentStationId?.let { adBad[it] = System.currentTimeMillis(); ban(it) }; switchNow(force = true, why = "Werbung/Ansage im Titel"); continue }
             // Gestoppt (Stopp gedrückt, Liste leer): Mix beenden – nicht von selbst wieder anfangen
             if (switchedAt > 0 && (p.mediaItemCount == 0 || (p.playbackState == Player.STATE_IDLE && p.playerError == null))) { stop(); return }
             // Pausiert oder kurz unterbrochen (Anruf, Sprachaufnahme, Navi: Audiofokus weg): nichts umschalten und nichts starten
@@ -662,7 +666,7 @@ class HitMix(
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
             if (muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
-                addAdScore(currentStationId); switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
+                addAdScore(currentStationId); ban(currentStationId); switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
             }
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
             // Nur, wenn der Sender wirklich spielt (nicht beim Verbinden/Puffern: sonst Endlosschleife) und nicht gleich nach einem Sprung
@@ -672,7 +676,7 @@ class HitMix(
                     // Gleich nach dem Umschalten stumm = dieser Sender hat Werbung/Ansage am Anfang: einige Stunden nicht mehr als Ziel
                     val sid = currentStationId
                     if (sid != null && System.currentTimeMillis() - switchedAt < 45_000L) { adBad[sid] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear() }
-                    addAdScore(sid)
+                    addAdScore(sid); ban(sid)
                     mutedSince = 0L
                     // Sicherung gegen Schleifen: höchstens 3 solche Sprünge in 2 Minuten
                     val nowT = System.currentTimeMillis()
@@ -694,7 +698,7 @@ class HitMix(
             if (muted() && p.isPlaying) mutedAcc += (accT - lastAccT).coerceIn(0L, 4_000L)
             lastAccT = accT
             if (mutedAcc >= 12_000L && accT - switchedAt > 8_000L) {
-                mutedAcc = 0L; addAdScore(currentStationId)
+                mutedAcc = 0L; addAdScore(currentStationId); ban(currentStationId)
                 switchNow(force = true, why = "insgesamt 12 s stumm auf dem Sender"); continue
             }
             // Vorhören kurz vor Liedende (ca. 25 s): den nächsten Sender stumm anhören, damit beim Wechsel schon feststeht, ob
@@ -778,7 +782,7 @@ class HitMix(
                 if (gen != myGen) return@launch
                 if (st == SoundSense.State.TALK) {
                     adBad[id] = System.currentTimeMillis(); if (adBad.size > 200) adBad.clear()
-                    addAdScore(id)
+                    ban(id); addAdScore(id)
                     logSwitch("Vorhören: Sprache auf ${c.now.station.name}")
                     val next = withContext(Dispatchers.Default) { choose() }
                     if (gen == myGen && candidate?.second === c) candidate = next?.let { System.currentTimeMillis() to it }
@@ -883,8 +887,8 @@ class HitMix(
         val t = System.currentTimeMillis()
         if (!r) { talkSince = 0L; return false }
         if (talkSince == 0L) talkSince = t
-        // Nie endlos stumm (Nachrichten, Talkshow, nichts anderes zu finden): nach 90 s wieder hörbar
-        return t - talkSince < 90_000L
+        // Nie endlos stumm (Nachrichten, Talkshow, nichts anderes zu finden): nach 5 Min. wieder hörbar (lieber stumm als Sprache)
+        return t - talkSince < 300_000L
     }
     @Volatile private var talkSince = 0L
 
@@ -1065,7 +1069,7 @@ class HitMix(
         val dach = setOf("DE", "AT", "CH", "LI", "LU")
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
-                LiveIndex.isMusic(it.title) &&
+                LiveIndex.isMusic(it.title) && !banned(it.station.id) &&
                 // Ein Lied heißt "Künstler - Titel": Sendungsnamen wie "Eftermiddag i P4 Stockholm" nie als Lied nehmen
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
                 // Sender außerhalb DE/AT/CH nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
