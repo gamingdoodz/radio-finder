@@ -188,7 +188,7 @@ class PlaybackService : MediaLibraryService() {
                 sleepStep++
                 // Grundlautstärke senken: Werbung-Ende oder Senderwechsel springen sonst wieder auf voll
                 baseVolume = (1f - sleepStep / 12f).coerceAtLeast(0f)
-                if (!adMuted) p.volume = baseVolume
+                if (!adMuted) p.volume = if (TestLog.silent) 0f else baseVolume
                 sleepHandler.postDelayed(this, 5_000)
             } else {
                 sleepStep = 0
@@ -218,7 +218,7 @@ class PlaybackService : MediaLibraryService() {
             val p = session?.player ?: return
             if (baseVolume < 1f) {
                 baseVolume = (baseVolume + 0.06f).coerceAtMost(1f)
-                if (!adMuted) p.volume = baseVolume
+                if (!adMuted) p.volume = if (TestLog.silent) 0f else baseVolume
                 sleepHandler.postDelayed(this, 4_000)
             }
         }
@@ -605,7 +605,7 @@ class PlaybackService : MediaLibraryService() {
                 gainForStation(NowSong.stationId)
                 adMuted = false; soundMuted = false; adTitleSince = 0L
                 SoundSense.reset()
-                if (exo?.volume == 0f) exo?.volume = baseVolume
+                if (exo?.volume == 0f) exo?.volume = if (TestLog.silent) 0f else baseVolume
                 if (exo?.isPlaying == true) { sleepHandler.removeCallbacks(adMuteCheck); sleepHandler.post(adMuteCheck) }
                 // Tempo gilt nur für Hörspiele und Hörbücher
                 if (!isStory(mediaItem?.mediaId)) session?.player?.setPlaybackSpeed(1f)
@@ -864,7 +864,7 @@ class PlaybackService : MediaLibraryService() {
             if (SoundSense.active && Settings.normalize(this@PlaybackService)) updateGainFromSound()
             if ((!on && !mixOn) || id == null) {
                 // Stummschaltung nicht hängen lassen (Mix beendet, Einstellung ausgeschaltet …)
-                if (adMuted) { adMuted = false; soundMuted = false; p.volume = baseVolume }
+                if (adMuted) { adMuted = false; soundMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
                 return
             }
             // Hit-Mix: Sprache zwischen den Liedern (Moderation, Jingle, Werbung) = stumm, bis wieder Musik kommt
@@ -874,7 +874,7 @@ class PlaybackService : MediaLibraryService() {
             if ((on || mixOn) && id != null && SoundSense.talkFor(20_000)) Radar.reportTalk(id, 20_000L)   // andere Hörer: dort läuft gerade Sprache/Werbung
             if (!on) {
                 if (talkMute && !adMuted) { adMuted = true; p.volume = 0f }
-                else if (!talkMute && adMuted) { adMuted = false; p.volume = baseVolume }
+                else if (!talkMute && adMuted) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
                 return
             }
             val known = Ads.duration(this@PlaybackService, id)
@@ -894,7 +894,7 @@ class PlaybackService : MediaLibraryService() {
             // ohne Titel bis zu 10 s länger, falls der Spot länger dauert
             val shouldMute = talkMute || !music && (adTitle || soundMuted || known > 0 && !SoundSense.musicHeardSinceReset && (since < known || (NowSong.title == null && since < known + 10_000)))
             if (shouldMute && !adMuted) { adMuted = true; p.volume = 0f }
-            else if (!shouldMute && adMuted) { adMuted = false; p.volume = baseVolume }
+            else if (!shouldMute && adMuted) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
         }
     }
 

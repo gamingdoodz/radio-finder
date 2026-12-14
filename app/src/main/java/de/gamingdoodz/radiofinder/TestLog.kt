@@ -32,6 +32,10 @@ object TestLog {
         return n
     }
 
+    /** Selbsttest läuft: Wiedergabe stumm (Auswertung hört trotzdem mit). */
+    @Volatile var silent = false
+    @Volatile var running = false
+
     private val fmt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY)
 
     fun add(c: Context, line: String) {

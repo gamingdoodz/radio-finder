@@ -642,7 +642,7 @@ class HitMix(
             tick++
             val p = player() ?: continue
             // Testmodus: alle ~6 s eine Zeile (Sender, Titel, Ton-Status, stumm) – nur Text
-            if (TestLog.on(context) && System.currentTimeMillis() - lastSampleAt >= 6_000L) {
+            if (TestLog.on(context) && System.currentTimeMillis() - lastSampleAt >= (if (TestLog.running) 2_000L else 6_000L)) {
                 lastSampleAt = System.currentTimeMillis()
                 val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
                 TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"}")
