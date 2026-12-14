@@ -651,6 +651,21 @@ class HitMix(
                 mutedAcc = 0L; addAdScore(currentStationId)
                 switchNow(force = true, why = "insgesamt 12 s stumm auf dem Sender"); continue
             }
+            // Vorhören kurz vor Liedende (ca. 25 s): den nächsten Sender stumm anhören, damit beim Wechsel schon feststeht, ob
+            // dort Musik läuft (kostet ~100 KB je Lied, auch mobil). Beim Überspringen gilt sonst nur das 20-s-Vorhören im WLAN.
+            run {
+                if (NowSong.stationId == currentStationId && NowSong.known()) {
+                    val left = NowSong.durMs - NowSong.elapsed()
+                    val key = NowSong.title
+                    if (left in 8_000L..28_000L && key != null && key != endProbeFor && !probing) {
+                        endProbeFor = key
+                        scope.launch {
+                            val next = withContext(Dispatchers.Default) { choose() }
+                            if (gen == myGen && next != null) { candidate = System.currentTimeMillis() to next; verifyCandidate(myGen, force = true) }
+                        }
+                    }
+                }
+            }
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
             // Wartet auf einen Hit und spielt dabei gerade ein Lied (Ersatzsender): das Lied zu Ende laufen lassen, nie mitten
@@ -691,16 +706,17 @@ class HitMix(
     private var endTimer: Job? = null
 
     @Volatile private var probing = false
+    private var endProbeFor: String? = null
     private val probed = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /**
      * Vorhören: den nächsten Sender kurz stumm anhören. Läuft dort Sprache/Werbung, wird er verworfen und ein anderer
      * gewählt, bevor der Mix umschaltet. Nur im WLAN, nichts wird gespeichert.
      */
-    private fun verifyCandidate(myGen: Int) {
+    private fun verifyCandidate(myGen: Int, force: Boolean = false) {
         val c = candidate?.second ?: return
         val id = c.now.station.id
-        if (probing || Cast.active || !Net.isUnmetered(context)) return
+        if (probing || Cast.active || (!force && !Net.isUnmetered(context))) return
         if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) return
         probing = true
         scope.launch {
@@ -733,7 +749,9 @@ class HitMix(
             // (Name auflösen, Verschlüsselung, ein paar KB). Beim Umschalten ist der Sender dann schneller da.
             val next = withContext(Dispatchers.Default) { choose() }
             if (gen != myGen) return@launch
-            if (next != null) { candidate = System.currentTimeMillis() to next; warmUp(next.now.station.url) }
+            val keep = candidate?.takeIf { System.currentTimeMillis() - it.first < 40_000L && probed.containsKey(it.second.now.station.id) && it.second.now.station.id != currentStationId }
+            if (keep != null) warmUp(keep.second.now.station.url)
+            else if (next != null) { candidate = System.currentTimeMillis() to next; warmUp(next.now.station.url) }
             // Anfang nur vom Server (± ein paar Sekunden): lieber etwas später, damit das Lied nicht abgeschnitten wird
             delay((left - if (NowSong.startLocal) 300L else -3_000L).coerceAtLeast(0L))
             // Liedlänge stimmt nicht immer (Radio-Fassung, Titel kam früher, Anfang vom Server ± 20 s): solange noch
