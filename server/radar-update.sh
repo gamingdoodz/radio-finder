@@ -34,6 +34,8 @@ $AB bereit || { echo "Update-Freigabe vom Spiel gibt es noch nicht, Neustart ble
 $AB melde update 1800
 if $AB warte 1500; then
   $AB melde update 600
+  # Testmodus: Mithören braucht ffmpeg (einmalig, nur wenn es fehlt)
+  command -v ffmpeg >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg >/dev/null 2>&1 || true
   ./server/venv/bin/pip install -q -r server/requirements.txt 2>/dev/null || true
   systemctl restart radar
   rm -f "$OFFEN"

@@ -2276,6 +2276,81 @@ async def h_testlog_get(req):
     return web.Response(text="\n".join(ent[1]) if ent else "", content_type="text/plain")
 
 
+# Testmodus: während eines 20-Min-Selbsttests hört der Server den Sender mit, den das Handy gerade spielt (1 Stream gleichzeitig),
+# und schreibt je 3 s eine Zeile (Musik/Sprache/Stille, grob nach Pegelschwankung). Es wird kein Ton gespeichert oder weitergegeben.
+_tap = {"task": None}
+
+
+def _classify(samples):
+    """samples: 8000 16-bit-Werte (1 s, 8 kHz). Liefert (Pegel dB, Schwankung, Anteil leiser Rahmen)."""
+    n = 160
+    es = []
+    for i in range(0, len(samples) - n + 1, n):
+        seg = samples[i:i + n]
+        es.append((sum(x * x for x in seg) / n) ** 0.5)
+    if not es:
+        return -99.0, 0.0, 0.0
+    mean = sum(es) / len(es)
+    if mean < 1:
+        return -99.0, 0.0, 1.0
+    import math
+    db = 20 * math.log10(mean / 32768.0)
+    var = sum((e - mean) ** 2 for e in es) / len(es)
+    cv = (var ** 0.5) / mean
+    low = sum(1 for e in es if e < 0.25 * mean) / len(es)
+    return db, cv, low
+
+
+async def _tap_run(code, sid, url, name):
+    import array
+    import shutil
+    ent = testlogs.get(code)
+    if ent is None:
+        return
+    def put(line):
+        ent[1].append(line[:300]); del ent[1][:-300]; ent[0] = time.time()
+    if not shutil.which("ffmpeg"):
+        put("SERVER ffmpeg fehlt, kein Mithören")
+        return
+    put(f"SERVER hört mit: {name}")
+    proc = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-nostdin", "-loglevel", "quiet", "-user_agent", "Hitradar-Test", "-t", "1200", "-i", url,
+        "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-",
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    win = []
+    try:
+        while True:
+            chunk = await asyncio.wait_for(proc.stdout.readexactly(16000), timeout=20)
+            a = array.array("h"); a.frombytes(chunk)
+            win.append(_classify(a))
+            if len(win) >= 3:
+                db = sum(w[0] for w in win) / 3; cv = sum(w[1] for w in win) / 3; low = sum(w[2] for w in win) / 3
+                win = []
+                state = "Stille" if db < -55 else ("Sprache?" if cv > 0.8 and low > 0.12 else "Musik?")
+                put(f"SERVER {time.strftime('%H:%M:%S')} | {name} | {state} | {db:.0f} dB cv {cv:.2f} leise {low:.2f}")
+    except Exception:
+        pass
+    finally:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    put("SERVER Mithören beendet")
+
+
+async def h_testtap(req):
+    code = (req.query.get("c") or "")[:24]
+    sid = (req.query.get("s") or "")[:64]
+    st = ids_map().get(sid)
+    if code not in testlogs or not st:
+        return web.json_response({"ok": False})
+    old = _tap["task"]
+    if old is not None and not old.done():
+        old.cancel()
+    _tap["task"] = asyncio.create_task(_tap_run(code, sid, st["url"], st["name"]))
+    return web.json_response({"ok": True})
+
+
 async def h_gone(_):
     return web.Response(status=410, text="Abgeschaltet")
 
@@ -2290,7 +2365,7 @@ async def main():
                     web.get("/event", h_event), web.get("/popular", h_popular),
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)
                     web.get("/relay", h_gone), web.post("/alexa", h_alexa),
-                    web.get("/tlw", h_testlog_post), web.get("/testlog", h_testlog_get),
+                    web.get("/tlw", h_testlog_post), web.get("/tltap", h_testtap), web.get("/testlog", h_testlog_get),
                     web.get("/rising", h_rising), web.get("/mix", h_gone)])
     runner = web.AppRunner(app, access_log=None)  # keine Such-/IP-Protokolle speichern
     await runner.setup()
