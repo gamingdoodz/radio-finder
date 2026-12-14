@@ -261,7 +261,7 @@ class HitMix(
         val found = withContext(Dispatchers.Default) {
             // Auch bei Themen-Mixen (Weihnachten, Kinder) Lieder mit unbekanntem Anfang nehmen, statt gar nichts zu spielen.
             // Zufallsmusik gibt es bei ihnen trotzdem nicht (fromAny ist bei strict aus).
-            choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true)
+            choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()
         }
         if (stale()) return null
         // Nichts Passendes gefunden: bei einem Mix mit fester Richtung einen Sender dieser Richtung spielen
@@ -413,7 +413,7 @@ class HitMix(
         val g = gen
         // Sofort: vorbereiteten Kandidaten nehmen bzw. aus dem vorhandenen Stand wählen (kein Warten aufs Netz)
         val item = withContext(Dispatchers.Default) {
-            takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true)
+            takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()
         }?.takeIf { g == gen }?.let { commit(it) } ?: run {
             if (g != gen) return false
             // Gar nichts im Speicher: dann doch kurz nachsehen
@@ -421,7 +421,7 @@ class HitMix(
                 val priority = (stations.filter { it.id in genreIds } + stations).distinctBy { it.id }.take(40)
                 withTimeoutOrNull(4_000) { LiveIndex.refresh(priority, maxAgeMs = 10_000L) }
             }
-            withContext(Dispatchers.Default) { choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) }
+            withContext(Dispatchers.Default) { choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull() }
                 ?.takeIf { g == gen }?.let { commit(it) }
         }
         // Während der Suche gestoppt oder ein anderer Mix gestartet: nichts mehr umschalten
@@ -569,7 +569,7 @@ class HitMix(
         val at = switchedAt
         // Lieber andere Musik als Moderation: notfalls auch ein schon gespieltes oder irgendein Lied (nicht bei Themen-Mixen)
         val done = autoSwitch(force) {
-            takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true)
+            takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()
         }
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
         if (!done && g == gen && at == switchedAt) waitingForNext = true
