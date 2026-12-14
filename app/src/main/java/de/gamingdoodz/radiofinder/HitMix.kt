@@ -578,6 +578,9 @@ class HitMix(
 
     @Volatile private var mutedSince = 0L
     @Volatile private var longMutedSince = 0L
+    private var mutedAcc = 0L
+    private var lastAccT = 0L
+    private var accFor = -1L
     private val muteJumps = ArrayDeque<Long>()
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -638,6 +641,18 @@ class HitMix(
                 if (longMutedSince == 0L) longMutedSince = System.currentTimeMillis()
                 if (System.currentTimeMillis() - longMutedSince > 15_000L) { longMutedSince = 0L; switchNow(force = true, why = "stumm seit 15 s"); continue }
             } else longMutedSince = 0L
+            // Wechselt der Ton auf einem Sender ständig zwischen laut und stumm (Moderation/Werbung mit Musik dazwischen),
+            // setzen die Zähler oben jedes Mal zurück: darum die stumme Zeit je Sender zusammenzählen (Betreiber: ~1 Min. auf rs2 hängen).
+            run {
+                val nowT = System.currentTimeMillis()
+                if (accFor != switchedAt) { accFor = switchedAt; mutedAcc = 0L; lastAccT = nowT }
+                if (muted() && p.isPlaying) mutedAcc += (nowT - lastAccT).coerceIn(0L, 4_000L)
+                lastAccT = nowT
+                if (mutedAcc >= 12_000L && nowT - switchedAt > 8_000L) {
+                    mutedAcc = 0L; addAdScore(currentStationId)
+                    switchNow(force = true, why = "insgesamt 12 s stumm auf dem Sender"); continue
+                }
+            }
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
             if (waitingForNext && tick % 3 == 0) { switchNow(why = "wartet auf nächsten Hit"); continue }
