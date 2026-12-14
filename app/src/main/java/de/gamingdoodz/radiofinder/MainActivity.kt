@@ -2970,6 +2970,8 @@ class MainActivity : ComponentActivity() {
         // Aber nicht, wenn längst hörbar Musik läuft (Werbung war diesmal kürzer oder gar nicht da)
         val musicHeard = live != null && LiveIndex.isMusic(live) && !Ads.isAd(live) && SoundSense.musicFor(8_000)
         if (musicHeard || SoundSense.musicHeardSinceReset) return null
+        // Im Hit-Mix zählt der Titel: läuft ein echtes Lied, ist die Werbung vorbei (kein hängender Countdown)
+        if (live != null && HitMix.activeName(this) != null && LiveIndex.isMusic(live) && !Ads.isAd(live) && live.contains(" - ")) return null
         if (known > 0 && elapsed < known) return AdInfo(known - elapsed, known, elapsed)
         if (live != null && LiveIndex.isMusic(live) && !Ads.isAd(live)) return null
         if (Ads.isAd(live)) return AdInfo(if (known > elapsed) known - elapsed else -1, known, elapsed)
