@@ -338,6 +338,11 @@ object Radar {
         Thread { runCatching { fetch("/talk?s=" + URLEncoder.encode(stationId, "UTF-8") + "&ms=$ms", 5000, 5_000) } }.start()
     }
 
+    /** Testmodus: Server soll diesen Sender mithören (nur Zahlen, kein Ton). */
+    fun tapTest(code: String, stationId: String) {
+        Thread { runCatching { fetch("/tltap?c=" + code + "&s=" + URLEncoder.encode(stationId, "UTF-8"), 5000, 1_000) } }.start()
+    }
+
     /** Testmodus: Textprotokoll an den Server (in Stücken von höchstens ~1,8 KB). */
     fun sendTestLog(code: String, text: String) {
         var rest = text
