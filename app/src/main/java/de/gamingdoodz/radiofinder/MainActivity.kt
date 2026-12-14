@@ -2053,7 +2053,8 @@ class MainActivity : ComponentActivity() {
                                 val shown = controller?.mediaMetadata?.title?.toString().orEmpty() + " | " + controller?.mediaMetadata?.artist?.toString().orEmpty()
                                 val okp = Scanner.normalize(shown).contains(Scanner.normalize(ct).take(12))
                                 act("PRÜFUNG Chart-Karte: ${if (okp) "OK spielt das Lied" else "FALSCH"} (angezeigt: $shown)")
-                            } kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false)
+                            }
+                            kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false)
                             kotlinx.coroutines.delay(15_000L); act("Start-Tab"); selectTab(Tab.HOME)
                             kotlinx.coroutines.delay(8_000L); act("Deutsche Charts öffnen"); openPage(Page.ChartsPage)
                             kotlinx.coroutines.delay(10_000L); act("Bibliothek-Tab"); selectTab(Tab.LIB)
