@@ -621,7 +621,7 @@ class HitMix(
     /** Sender, auf denen Sprache/Werbung erkannt wurde: 20 Minuten gar nicht mehr als Ziel (auch nicht als Notlösung). */
     private val talkBan = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun ban(id: String?) { id ?: return; talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
-    private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < 20 * 60_000L } == true
+    private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < (if (Favorites.isFav(context, "st:$id")) 2 else 5) * 60_000L } == true
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
         val m = adBad[id] ?: return false
