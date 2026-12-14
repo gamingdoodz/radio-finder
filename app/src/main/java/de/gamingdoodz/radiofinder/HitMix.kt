@@ -653,7 +653,12 @@ class HitMix(
             }
             // Liedende sekundengenau bekannt: kurz vor Schluss umschalten, bevor die Moderation anfängt
             planEndSwitch(myGen)
-            if (waitingForNext && tick % 3 == 0) { switchNow(why = "wartet auf nächsten Hit"); continue }
+            // Wartet auf einen Hit und spielt dabei gerade ein Lied (Ersatzsender): das Lied zu Ende laufen lassen, nie mitten
+            // hinein schneiden (Kevin). Gewechselt wird erst kurz vor Schluss, bei Pause, Moderation oder Werbung.
+            val songLeft = if (NowSong.stationId == currentStationId && NowSong.known()) NowSong.durMs - NowSong.elapsed() else -1L
+            val holdSong = !muted() && (musicGoesOn() || (songLeft > 12_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true)) &&
+                !SoundSense.quietWithin(2_500) && System.currentTimeMillis() - switchedAt < 8 * 60_000L
+            if (waitingForNext && tick % 3 == 0 && !holdSong) { switchNow(why = "wartet auf nächsten Hit"); continue }
             if (tick % 7 != 0) continue   // ca. alle 20 Sekunden: Server-Stand + nächsten Kandidaten vorbereiten
             poll(force = false)
             if (gen != myGen) return
