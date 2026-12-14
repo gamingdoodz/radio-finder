@@ -17,3 +17,8 @@ Annahmen: bei Spitze sind 10 % der Installationen gleichzeitig aktiv, ein aktive
 - Engpässe vor der CPU: Deezer-Limit für Cover (50 Abfragen/5 s, jetzt gedrosselt), KI „Wünsch dir was“ (belegt beide Kerne, jetzt höchstens 3 wartende Wünsche), Abfragen der Sender (Scanner) im 20-%-Rahmen des Spiels.
 - Grob knapp wird es erst bei ca. 30.000–50.000 Installationen (dann Daten ~2 TB/Monat, CPU nahe der 20-%-Grenze).
 - Datenzähler `/health → traffic_gb`: zählte alle Netzwerkkarten, auch Docker-Brücken (doppelt) und das Spiel. Jetzt nur echte Karten. Echte Zahl: Oracle-Konsole.
+
+## Nachtrag 14.12.: RAM
+
+Die Zahl „fest ca. 100 MB“ stimmte nicht. Real wächst radar durch Caches (Ähnliche Lieder, Cover, Charts, Senderliste) auf ~1,1–1,3 GB und stieß am 14.12. (16:25–16:40 Berlin) an die Grenze von 1.200 MB. Ursache war dieser feste Cache-Anteil, nicht die Nutzerzahl. Jetzt begrenzt (Ähnliche Lieder 70.000–100.000, Cover 150.000).
+Pro Nutzer bleibt der RAM ≈ 0, auch bei 200–300 gleichzeitigen oder tausenden Nutzern. Nutzer treiben nur CPU (wenig, siehe Tabelle) und Daten.
