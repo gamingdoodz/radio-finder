@@ -287,7 +287,7 @@ class EndToEndTest {
     /** Der versteckte 20-Minuten-Selbsttest der App, genau wie ihn Kevin startet (7x auf die Version tippen). Protokoll im Logcat (HRTEST). */
     @Test fun selbsttest() {
         try {
-            ActivityScenario.launch(MainActivity::class.java)
+            setup()
             val d = device()
             d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
             if (d.findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { d.pressBack(); Thread.sleep(1500) }
