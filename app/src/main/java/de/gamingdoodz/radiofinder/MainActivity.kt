@@ -2026,12 +2026,29 @@ class MainActivity : ComponentActivity() {
             try {
                 val end = System.currentTimeMillis() + 20 * 60_000L
                 var n = 0
+                val mixKeys = listOf("xmas", null, "similar:Mariah Carey - All I Want For Christmas Is You")
+                fun cmd(name: String) { runCatching { controller?.sendCustomCommand(SessionCommand(name, Bundle.EMPTY), Bundle.EMPTY) } }
+                fun act(text: String) { TestLog.add(this@MainActivity, "TEST ${TestLog.stamp()} Aktion: $text") }
                 while (System.currentTimeMillis() < end) {
-                    kotlinx.coroutines.delay(90_000L)
                     n++
-                    TestLog.add(this@MainActivity, "TEST Weiter gedrückt #$n ${TestLog.stamp()}")
-                    runCatching { controller?.sendCustomCommand(SessionCommand(PlaybackService.CMD_NEXT, Bundle.EMPTY), Bundle.EMPTY) }
+                    // wie ein normaler Nutzer: Weiter früh/spät, Zurück, Pause/Play, Mix wechseln, Live-Karte und Chart antippen, Suche
+                    when (n % 8) {
+                        1 -> { kotlinx.coroutines.delay(12_000L); act("Weiter früh (12 s)"); cmd(PlaybackService.CMD_NEXT) }
+                        2 -> { kotlinx.coroutines.delay(60_000L); act("Weiter"); cmd(PlaybackService.CMD_NEXT) }
+                        3 -> { kotlinx.coroutines.delay(20_000L); act("Zurück"); cmd(PlaybackService.CMD_PREV) }
+                        4 -> { kotlinx.coroutines.delay(25_000L); act("Pause 8 s"); controller?.pause(); kotlinx.coroutines.delay(8_000L); act("Play"); controller?.play() }
+                        5 -> { kotlinx.coroutines.delay(20_000L)
+                            val k = mixKeys[(n / 8) % mixKeys.size]; act("Mix wechseln: ${k ?: "Hit-Mix"}"); startHitMix(k, "– Test") }
+                        6 -> { kotlinx.coroutines.delay(25_000L)
+                            LiveIndex.topMusic().filter { it.title.contains(" - ") }.shuffled().firstOrNull()?.let { nw ->
+                                val artist = nw.title.substringBefore(" - ").trim(); val t = nw.title.substringAfter(" - ").trim()
+                                act("Live-Karte antippen: $artist – $t"); tapSong(t, artist, nw.station.toEntry(nw.title), null)
+                            } ?: act("Live-Karte: keine gefunden") }
+                        7 -> { kotlinx.coroutines.delay(30_000L); act("Chart-Lied antippen: Last Christmas"); tapSong("Last Christmas", "Wham!", null, null); kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false) }
+                        else -> { kotlinx.coroutines.delay(45_000L); act("Mix neu starten"); startHitMix(null, "– Test") }
+                    }
                     controller?.volume = 0f
+                    TestLog.add(this@MainActivity, "TEST Schritt #$n fertig ${TestLog.stamp()}")
                 }
             } finally {
                 TestLog.add(this@MainActivity, "=== SELBSTTEST ENDE ${TestLog.stamp()} ===")
