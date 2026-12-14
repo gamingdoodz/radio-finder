@@ -294,7 +294,7 @@ object LiveIndex {
         val candidates = words.map { idx[it].orEmpty() }.minByOrNull { it.size } ?: return emptyList()
         val t = System.currentTimeMillis()
         // "LIVE" muss stimmen: Stand höchstens 3 Min. alt und das Lied laut Länge nicht schon (fast) vorbei
-        return candidates.filter { song.matches(it.normalized) && (t - it.since < 5 * 60_000L || !sinceKnown(it, t)) && t - it.time < 180_000L && !endingSoon(it, t) }
+        return candidates.filter { song.matches(it.normalized) && (t - it.since < 5 * 60_000L || (!sinceKnown(it, t) && t - (it.since + UNKNOWN_AGE) < 2 * 60_000L)) && t - it.time < 180_000L && !endingSoon(it, t) }
             .sortedByDescending { it.since }
     }
 
