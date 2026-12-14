@@ -301,6 +301,12 @@ class WatchService : Service() {
             val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
             val future = MediaController.Builder(this, token).buildAsync()
             val controller = future.await()
+            // Nach dem Wunschlied soll ein ähnlicher Mix weiterlaufen, nicht das Radio (Musikplayer, kein Radio-Player)
+            try {
+                val a = entry.subtitle.ifBlank { entry.title.substringBefore(" - ") }
+                controller.sendCustomCommand(androidx.media3.session.SessionCommand(PlaybackService.CMD_FOLLOW, android.os.Bundle.EMPTY),
+                    android.os.Bundle().apply { putString("key", "similar:" + entry.title); putString("norm", Scanner.normalize(entry.title)); putString("station", entry.id.removePrefix("st:")) })
+            } catch (_: Exception) {}
             controller.setMediaItem(entry.toMediaItem())
             controller.prepare()
             controller.play()

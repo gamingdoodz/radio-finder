@@ -702,7 +702,9 @@ class HitMix(
             // Wartet auf einen Hit und spielt dabei gerade ein Lied (Ersatzsender): das Lied zu Ende laufen lassen, nie mitten
             // hinein schneiden (Kevin). Gewechselt wird erst kurz vor Schluss, bei Pause, Moderation oder Werbung.
             val songLeft = if (NowSong.stationId == currentStationId && NowSong.known()) NowSong.durMs - NowSong.elapsed() else -1L
-            val holdSong = !muted() && (musicGoesOn() || (songLeft > 12_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true)) &&
+            // Sprache hat immer Vorrang: nur halten, wenn die Klang-Erkennung keine Sprache hört
+            val talkHeard = SoundSense.active && (SoundSense.talkFor(2_000) || SoundSense.mostlyTalk(6_000))
+            val holdSong = !muted() && !talkHeard && (musicGoesOn() || (songLeft > 12_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true)) &&
                 !SoundSense.quietWithin(2_500) && System.currentTimeMillis() - switchedAt < 8 * 60_000L
             if (waitingForNext && tick % 3 == 0 && !holdSong) { switchNow(why = "wartet auf nächsten Hit"); continue }
             if (tick % 7 != 0) continue   // ca. alle 20 Sekunden: Server-Stand + nächsten Kandidaten vorbereiten
@@ -885,8 +887,11 @@ class HitMix(
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
         // (Mitten in einem Lied mit bekannter Länge länger warten: gesprochene Stellen, Rap-Intro.)
         val heard = System.currentTimeMillis() - NowSong.titleAt
-        if (NowSong.titleAt == 0L || heard < 25_000L) return false
-        val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L
+        if (NowSong.titleAt == 0L) return false
+        // Moderator über dem Liedanfang (Titel kommt oft früher als die Musik): 5 s reine Sprache am Stück genügen sofort
+        if (SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || !NowSong.known() || NowSong.elapsed() >= NowSong.durMs - 30_000L) return true }
+        if (heard < 25_000L) return false
+        val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L && NowSong.elapsed() > 25_000L
         // Mitten im Lied mit sekundengenau bekanntem Anfang: Sprache heißt Gesang/Chor/Rap, nie Werbung (Werbung kommt am Liedende)
         if (midKnown && NowSong.startAccMs <= 5_000L) return false
         return SoundSense.mostlyTalk(if (midKnown) 16_000L else 6_000L)

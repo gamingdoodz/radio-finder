@@ -59,6 +59,7 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val CMD_SLEEP = "SLEEP_TIMER"
         const val CMD_HITMIX = "HITMIX"        // args: "genre" (leer = Deutsche Charts), "stop"
+        const val CMD_FOLLOW = "FOLLOW_MIX"    // args: key (similar:Künstler - Titel), norm, station: nach diesem Lied läuft ein ähnlicher Mix
         const val CMD_NEXT = "NEXT_HIT"
         const val CMD_PREV = "PREV_HIT"
         const val CMD_FADEIN = "FADE_IN"          // Wecker: leise anfangen, lauter werden
@@ -81,6 +82,11 @@ class PlaybackService : MediaLibraryService() {
     private val sleepCommand = SessionCommand(CMD_SLEEP, Bundle.EMPTY)
     private val hitMixCommand = SessionCommand(CMD_HITMIX, Bundle.EMPTY)
     private val nextCommand = SessionCommand(CMD_NEXT, Bundle.EMPTY)
+    private val followCommand = SessionCommand(CMD_FOLLOW, Bundle.EMPTY)
+    @Volatile private var followKey: String? = null
+    @Volatile private var followNorm = ""
+    @Volatile private var followStation = ""
+    @Volatile private var followAt = 0L
     private val prevCommand = SessionCommand(CMD_PREV, Bundle.EMPTY)
     private val shows = lru<String, Entry>(300)
     private val posRunnable = object : Runnable {
@@ -698,7 +704,34 @@ class PlaybackService : MediaLibraryService() {
     private val talkStations = HashMap<String, Long>()
 
     /** Titel direkt aus dem Stream (genau zum Hören passend, ohne Verzögerung). */
+    /** Nach einem Wunschlied: sobald dort ein anderer Titel kommt (oder Sprache), läuft ein ähnlicher Mix weiter statt Radio. */
+    private fun checkFollow(stationId: String, clean: String) {
+        val k = followKey ?: return
+        val now = System.currentTimeMillis()
+        if (hitMix.isActive || stationId != followStation || now - followAt > 60 * 60_000L) { followKey = null; return }
+        if (now - followAt < 15_000L) return
+        if (MixLogic.sameSong(Scanner.normalize(clean), followNorm)) return
+        followKey = null
+        startMix(k)
+    }
+
+    /** Hit-Mix starten (Befehl aus der App oder nach einem Wunschlied). */
+    private fun startMix(genre: String?) {
+        scope.launch {
+            // Höchstens 25 s suchen: ohne Netz/Server hing der Start sonst endlos bei "Verbinde…"
+            var finished = false
+            val started = try { withTimeoutOrNull(25_000L) { hitMix.start(genre).also { finished = true } } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { finished = true; null }
+            // Während des Starts gestoppt: nichts abspielen (Stopp bleibt Stopp)
+            if (finished && started == null && !hitMix.isActive) { updateFavButton(); return@launch }
+            val item = started ?: anyMusicStation()
+            val p = session?.player
+            if (p != null) { p.setMediaItem(item); p.prepare(); p.play() }
+            updateFavButton()
+        }
+    }
+
     private fun onStreamTitle(stationId: String, raw: String) {
+        checkFollow(stationId, Text.clean(raw))
         val now = System.currentTimeMillis()
         val clean = Text.clean(raw)
         // Sendername als Künstler ("ROCK ANTENNE - Wir rocken"): Jingle, kein neues Lied (sonst schaltet der Mix mitten im Lied um)
@@ -1320,7 +1353,7 @@ class PlaybackService : MediaLibraryService() {
             MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(
                     MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
-                        .buildUpon().add(favCommand).add(sleepCommand).add(hitMixCommand).add(nextCommand).add(prevCommand)
+                        .buildUpon().add(favCommand).add(sleepCommand).add(hitMixCommand).add(followCommand).add(nextCommand).add(prevCommand)
                         .add(SessionCommand(CMD_FADEIN, Bundle.EMPTY)).add(SessionCommand(CMD_BEDTIME, Bundle.EMPTY))
                         .add(SessionCommand(CMD_ENDLESS, Bundle.EMPTY)).add(SessionCommand(CMD_DISLIKE, Bundle.EMPTY)).build()
                 )
@@ -1337,20 +1370,13 @@ class PlaybackService : MediaLibraryService() {
                 if (args.getBoolean("stop", false)) {
                     hitMix.stop()
                 } else {
-                    val genre = args.getString("genre")?.takeIf { it.isNotBlank() }
-                    scope.launch {
-                        // Höchstens 25 s suchen: ohne Netz/Server hing der Start sonst endlos bei "Verbinde…"
-                        var finished = false
-                        val started = try { withTimeoutOrNull(25_000L) { hitMix.start(genre).also { finished = true } } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { finished = true; null }
-                        // Während des Starts gestoppt: nichts abspielen (Stopp bleibt Stopp)
-                        if (finished && started == null && !hitMix.isActive) { updateFavButton(); return@launch }
-                        val item = started ?: anyMusicStation()
-                        val p = session?.player
-                        if (p != null) { p.setMediaItem(item); p.prepare(); p.play() }
-                        updateFavButton()
-                    }
+                    startMix(args.getString("genre")?.takeIf { it.isNotBlank() })
                 }
                 updateFavButton()
+            }
+            if (customCommand.customAction == CMD_FOLLOW) {
+                followKey = args.getString("key"); followNorm = args.getString("norm").orEmpty()
+                followStation = args.getString("station").orEmpty(); followAt = System.currentTimeMillis()
             }
             if (customCommand.customAction == CMD_NEXT) {
                 // Weiter gedrückt, bevor überhaupt ein Lied kam: das war Werbung am Senderanfang -> merken (auch für andere)
