@@ -2278,9 +2278,16 @@ class MainActivity : ComponentActivity() {
             play(next.toEntry(), emptyList(), keepWanted = true)
         } else {
             wanted = null
-            controller?.pause()   // nicht irgendetwas anderes weiterspielen
-            showHint("„${w.title}“ ist gerade überall zu Ende – nichts abgespielt", long = true)
-            w.preview?.let { songDialog(it, "Das Lied ist gerade zu Ende gegangen.") }
+            // Nie stehen bleiben (Play-Knopf statt Pause): stattdessen ähnliche Musik als Mix
+            val fk = followMix?.key
+            followMix = null
+            if (fk != null && !kids() && HitMix.activeName(this) == null) {
+                showHint("„${w.title}“ ist gerade zu Ende – ähnliche Musik startet", long = true)
+                startHitMix(fk, "– Mehr wie dieses")
+            } else {
+                controller?.pause()
+                showHint("„${w.title}“ ist gerade überall zu Ende – nichts abgespielt", long = true)
+            }
         }
     }
 
