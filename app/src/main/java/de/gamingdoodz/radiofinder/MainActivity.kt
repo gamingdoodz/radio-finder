@@ -1987,6 +1987,65 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var testJob: kotlinx.coroutines.Job? = null
+
+    /** Versteckter Testmodus: Protokoll an/aus oder 20-Minuten-Selbsttest (stumm). Nur Text geht an den Server, kein Ton. */
+    private fun testMenu() {
+        val on = TestLog.on(this)
+        val items = arrayOf(
+            if (testJob?.isActive == true) "Selbsttest abbrechen" else "20-Min-Selbsttest starten (stumm)",
+            if (on) "Protokoll ausschalten" else "Protokoll einschalten (läuft beim normalen Hören)",
+            "Code anzeigen / kopieren")
+        android.app.AlertDialog.Builder(this).setTitle("Testmodus").setItems(items) { _, i ->
+            when (i) {
+                0 -> if (testJob?.isActive == true) { testJob?.cancel() } else runSelfTest()
+                1 -> { val c = TestLog.toggle(this); if (c != null) showCode(c) else showHint("Protokoll aus") }
+                2 -> TestLog.code(this)?.let { showCode(it) } ?: showHint("Erst einschalten")
+            }
+        }.setNegativeButton("Schließen", null).show()
+    }
+
+    private fun showCode(code: String) {
+        (getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.setPrimaryClip(android.content.ClipData.newPlainText("Code", code))
+        android.app.AlertDialog.Builder(this).setTitle("Dein Code (kopiert)")
+            .setMessage("$code\n\nSchick ihn Claude. Gesendet werden nur Textzeilen (Sender, Titel, Klang-Erkennung Musik/Sprache/Stille), kein Ton.")
+            .setPositiveButton("OK", null).show()
+    }
+
+    /** 20 Minuten Hit-Mix stumm laufen lassen, alle ~90 s Weiter drücken, alles protokollieren. */
+    private fun runSelfTest() {
+        if (!TestLog.on(this)) { val c = TestLog.toggle(this); if (c != null) showCode(c) }
+        val ctl = controller ?: run { showHint("Player startet noch – gleich nochmal"); return }
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        TestLog.silent = true; TestLog.running = true
+        ctl.volume = 0f
+        TestLog.add(this, "=== SELBSTTEST START ${TestLog.stamp()} (20 Min, stumm) ===")
+        showHint("Selbsttest läuft 20 Min – Bildschirm anlassen, Handy bleibt stumm", long = true)
+        startHitMix(null, "– Test")
+        testJob = lifecycleScope.launch {
+            try {
+                val end = System.currentTimeMillis() + 20 * 60_000L
+                var n = 0
+                while (System.currentTimeMillis() < end) {
+                    kotlinx.coroutines.delay(90_000L)
+                    n++
+                    TestLog.add(this@MainActivity, "TEST Weiter gedrückt #$n ${TestLog.stamp()}")
+                    runCatching { controller?.sendCustomCommand(SessionCommand(PlaybackService.CMD_NEXT, Bundle.EMPTY), Bundle.EMPTY) }
+                    controller?.volume = 0f
+                }
+            } finally {
+                TestLog.add(this@MainActivity, "=== SELBSTTEST ENDE ${TestLog.stamp()} ===")
+                TestLog.running = false; TestLog.silent = false
+                controller?.volume = 1f
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                // letzte Zeilen sofort senden
+                TestLog.code(this@MainActivity)?.let { cd -> Thread { Radar.sendTestLog(cd, "Ende " + TestLog.stamp()) }.start() }
+                controller?.pause()
+                showHint("Selbsttest fertig – Ergebnis ist unterwegs zu Claude", long = true)
+            }
+        }
+    }
+
     private var testTaps = 0
     private var testTapAt = 0L
 
@@ -2002,13 +2061,7 @@ class MainActivity : ComponentActivity() {
             testTapAt = now
             if (testTaps >= 7) {
                 testTaps = 0
-                val code = TestLog.toggle(this)
-                if (code != null) {
-                    (getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.setPrimaryClip(android.content.ClipData.newPlainText("Code", code))
-                    android.app.AlertDialog.Builder(this).setTitle("Testmodus an")
-                        .setMessage("Dein Code (schon kopiert):\n\n$code\n\nSchick ihn Claude. Es werden nur Textzeilen gesendet (Sender, Titel, Erkennung), kein Ton. Zum Ausschalten wieder 7x auf die Version tippen.")
-                        .setPositiveButton("OK", null).show()
-                } else showHint("Testmodus aus")
+                testMenu()
             }
         })
 
