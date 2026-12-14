@@ -2044,7 +2044,12 @@ class MainActivity : ComponentActivity() {
                                 val artist = nw.title.substringBefore(" - ").trim(); val t = nw.title.substringAfter(" - ").trim()
                                 act("Live-Karte antippen: $artist – $t"); tapSong(t, artist, nw.station.toEntry(nw.title), null)
                             } ?: act("Live-Karte: keine gefunden") }
-                        7 -> { kotlinx.coroutines.delay(30_000L); act("Chart-Lied antippen: Last Christmas"); tapSong("Last Christmas", "Wham!", null, null); kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false) }
+                        7 -> { kotlinx.coroutines.delay(30_000L); act("Chart-Lied antippen: Last Christmas"); tapSong("Last Christmas", "Wham!", null, null); kotlinx.coroutines.delay(20_000L); act("Suche: Mariah Carey"); startSearch("Mariah Carey", deep = false)
+                            kotlinx.coroutines.delay(15_000L); act("Start-Tab"); selectTab(Tab.HOME)
+                            kotlinx.coroutines.delay(8_000L); act("Deutsche Charts öffnen"); openPage(Page.ChartsPage)
+                            kotlinx.coroutines.delay(10_000L); act("Bibliothek-Tab"); selectTab(Tab.LIB)
+                            kotlinx.coroutines.delay(8_000L); act("Mehr-Tab"); selectTab(Tab.SETTINGS)
+                            kotlinx.coroutines.delay(8_000L); act("Start-Tab"); selectTab(Tab.HOME) }
                         else -> { kotlinx.coroutines.delay(45_000L); act("Mix neu starten"); startHitMix(null, "– Test") }
                     }
                     controller?.volume = 0f
