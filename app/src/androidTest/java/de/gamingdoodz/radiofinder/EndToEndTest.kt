@@ -292,10 +292,15 @@ class EndToEndTest {
             d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
             if (d.findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { d.pressBack(); Thread.sleep(1500) }
             d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
-            tapText("Mehr"); Thread.sleep(1500)
-            val v = d.findObject(androidx.test.uiautomator.By.textStartsWith("Version "))
-            if (v == null) { Log.i(tag, "TESTFEHLER selbsttest: Version-Zeile nicht gefunden"); return }
-            repeat(7) { d.findObject(androidx.test.uiautomator.By.textStartsWith("Version "))?.click(); Thread.sleep(150) }
+            if (!tapText("Mehr")) tapDesc("Mehr")
+            Thread.sleep(2500)
+            val sel = androidx.test.uiautomator.By.textContains("Entwickelt von")
+            val v = d.findObject(sel)
+            if (v == null) {
+                val texts = d.findObjects(androidx.test.uiautomator.By.pkg(inst.targetContext.packageName)).mapNotNull { it.text ?: it.contentDescription }.filter { it.isNotBlank() }.distinct().take(30)
+                Log.i(tag, "TESTFEHLER selbsttest: Version-Zeile nicht gefunden, sichtbar: $texts"); return
+            }
+            repeat(7) { d.findObject(sel)?.click(); Thread.sleep(150) }
             Thread.sleep(1000)
             if (!tapText("20-Min-Selbsttest starten", contains = true)) { Log.i(tag, "TESTFEHLER selbsttest: Menue nicht geoeffnet"); return }
             Thread.sleep(2000)
