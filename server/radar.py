@@ -355,20 +355,23 @@ def learn_neighbors(sid, norm, title):
     for a, b in ((prev, norm), (norm, prev)):
         d = neighbors.setdefault(a, {})
         d[b] = d.get(b, 0) + 1
-        if len(d) > 60:  # nur die häufigsten Nachbarn behalten
-            for k, _ in sorted(d.items(), key=lambda kv: kv[1])[:20]:
+        if len(d) > 40:  # nur die häufigsten Nachbarn behalten
+            for k, _ in sorted(d.items(), key=lambda kv: kv[1])[:15]:
                 del d[k]
     # Speicher begrenzen: seltene Lieder vergessen. Höchstens alle 5 Min. (der Durchlauf über alle Einträge kostete
     # bei jedem Liedwechsel ~90 % der CPU von radar, gemessen mit py-spy am 13.12.) und gleich bis 150.000 herunter (RAM: 17:40 lag radar bei 1,26 GB, über MemoryHigh 1200M)
-    if len(neighbors) > 200_000 and time.time() - _neighbors_pruned["t"] > 300:
+    if len(neighbors) > 100_000 and time.time() - _neighbors_pruned["t"] > 300:
         _neighbors_pruned["t"] = time.time()
         thr = 3
         while True:
             for k in [k for k, d in neighbors.items() if sum(d.values()) < thr]:
                 neighbors.pop(k, None)
-            if len(neighbors) <= 150_000 or thr > 100:
+            if len(neighbors) <= 70_000 or thr > 100:
                 break
             thr *= 2
+        for k in [k for k in song_titles if k not in neighbors]:
+            song_titles.pop(k, None)
+        last_song.clear() if len(last_song) > 20_000 else None
 
 
 def save_similar():
@@ -511,8 +514,9 @@ async def find_cover(title: str):
                     break
     except Exception:
         return None  # später nochmal versuchen
-    if len(covers) > 300_000:
-        covers.clear()
+    if len(covers) > 150_000:   # RAM: älteste Hälfte vergessen statt alles (14.12.: radar stieß an die Speichergrenze)
+        for k in list(covers)[:75_000]:
+            covers.pop(k, None)
     covers[key] = res
     return res
 
