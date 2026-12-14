@@ -494,7 +494,8 @@ class MainActivity : ComponentActivity() {
                 while (waited < (if (wifi) 180_000 else 600_000)) {
                     delay(25_000); waited += 25_000
                     if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) continue
-                    try { Radar.sync(force = true) } catch (_: Exception) {}
+                    // Server nur im normalen Takt fragen (schont ihn); die Karten selbst laufen lokal nach Startzeit + Länge ab
+                    try { Radar.sync() } catch (_: Exception) {}
                     withContext(kotlinx.coroutines.Dispatchers.Default) { LiveIndex.rebuild() }
                     if (!(tab == Tab.FIND && query.isNotEmpty())) render()   // nicht mitten in der Suche umbauen
                 }
