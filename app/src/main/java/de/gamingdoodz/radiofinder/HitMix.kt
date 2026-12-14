@@ -529,7 +529,25 @@ class HitMix(
         val g = gen
         val at = switchedAt
         switching = true
-        val next = try { withContext(Dispatchers.Default) { pick() } } finally { switching = false }
+        var next = try { withContext(Dispatchers.Default) { pick() } } catch (e: Throwable) { switching = false; throw e }
+        // Noch nicht vorgehört? Dann jetzt kurz stumm hineinhören (3 s) und erst dann umschalten: auf dem alten Sender bleiben
+        // (spielt dort Musik, läuft sie weiter, sonst ist es stumm), angezeigt wird nur der Sender, der wirklich passt.
+        try {
+            var tries = 0
+            while (tries < 2 && !Cast.active && g == gen && at == switchedAt) {
+                val cur = next ?: break
+                val id = cur.now.station.id
+                if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) break
+                val url = cur.now.station.url
+                val st = withTimeoutOrNull(9_000) { SoundProbe(context).listen(url) } ?: SoundSense.State.UNKNOWN
+                probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
+                if (st != SoundSense.State.TALK) break
+                adBad[id] = System.currentTimeMillis(); addAdScore(id)
+                logSwitch("Vorhören vor Wechsel: Sprache auf ${cur.now.station.name}")
+                tries++
+                next = withContext(Dispatchers.Default) { choose() ?: choose(allowRepeats = true) }
+            }
+        } finally { switching = false }
         // Inzwischen gestoppt, pausiert, ein anderer Mix oder von Hand umgeschaltet: nichts tun (Stopp bleibt Stopp)
         if (next == null || g != gen || at != switchedAt || job?.isActive != true || player()?.let { it.playWhenReady && it.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE } != true) return false
         autoSwitches.addLast(System.currentTimeMillis())
