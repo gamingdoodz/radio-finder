@@ -610,6 +610,8 @@ class HitMix(
     @Volatile private var mutedSince = 0L
     @Volatile private var longMutedSince = 0L
     private var mutedAcc = 0L
+    private var adSwitchedFor: String? = null
+    private var adBadNow = false
     private var lastAccT = 0L
     private var accFor = -1L
     private val muteJumps = ArrayDeque<Long>()
@@ -630,6 +632,17 @@ class HitMix(
             if (gen != myGen) return
             tick++
             val p = player() ?: continue
+            // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
+            run {
+                val t = NowSong.title
+                if (t != null && NowSong.stationId == currentStationId && System.currentTimeMillis() - switchedAt > 2_500L && t != adSwitchedFor &&
+                    (Ads.isAd(t) || !LiveIndex.isMusic(t))) {
+                    adSwitchedFor = t
+                    addAdScore(currentStationId)
+                    adBadNow = true
+                }
+            }
+            if (adBadNow) { adBadNow = false; currentStationId?.let { adBad[it] = System.currentTimeMillis() }; switchNow(force = true, why = "Werbung/Ansage im Titel"); continue }
             // Gestoppt (Stopp gedrückt, Liste leer): Mix beenden – nicht von selbst wieder anfangen
             if (switchedAt > 0 && (p.mediaItemCount == 0 || (p.playbackState == Player.STATE_IDLE && p.playerError == null))) { stop(); return }
             // Pausiert oder kurz unterbrochen (Anruf, Sprachaufnahme, Navi: Audiofokus weg): nichts umschalten und nichts starten
