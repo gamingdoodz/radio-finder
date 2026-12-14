@@ -154,7 +154,8 @@ class HitMix(
             else -> emptyList()
         }
 
-        val hits = when {
+        // Hängt eine Quelle (Deezer/Server langsam), nicht ewig "Suche Hits…" zeigen: nach 20 s mit dem weitermachen, was da ist
+        val hits: List<Entry> = withTimeoutOrNull(20_000) { when {
             genreKey == "mine" -> mySongs()
             playlist == "rising" || playlist == "radiocharts" ->
                 (if (playlist == "rising") Radar.rising() else Radar.charts().map { it.first }).map { t ->
@@ -193,9 +194,9 @@ class HitMix(
                 Deezer.genreChart(genre.deezerGenre, 100).let { if (MixLogic.chartsBelongTo(genre.key)) it + Deezer.topGermany(50) else it }
                     .ifEmpty { if (MixLogic.chartsBelongTo(genre.key)) Deezer.topGermany(100) else emptyList() }
             else -> Deezer.topGermany(100)
-        }
-        syncJob.await()
-        Triple(listSongs, hits, stationsJob.await())
+        } } ?: emptyList()
+        withTimeoutOrNull(10_000) { syncJob.await() }
+        Triple(listSongs, hits, withTimeoutOrNull(10_000) { stationsJob.await() } ?: emptyList())
         }
         if (stale()) return null
         val newSongs = hits.distinctBy { it.id }.map { LiveIndex.Song(it) }.filter { it.key.isNotBlank() }
