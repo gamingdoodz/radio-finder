@@ -47,7 +47,7 @@ class SoundProbe(private val context: Context) {
             phase = 0.0; sum = 0f; count = 0; fill = 0
         }
         override fun handleBuffer(buffer: ByteBuffer) {
-            if (!pcm16 || srcRate <= 0 || windows.size >= 4) return
+            if (!pcm16 || srcRate <= 0 || windows.size >= 3) return
             val b = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
             val fb = 2 * channels
             var pos = b.position()
@@ -79,7 +79,7 @@ class SoundProbe(private val context: Context) {
                     }
             }
             var waited = 0
-            while (windows.size < 4 && waited < 9_000) { delay(250); waited += 250 }
+            while (windows.size < 3 && waited < 8_000) { delay(250); waited += 250 }
             val list = windows.toList()
             if (list.size < 2) return SoundSense.State.UNKNOWN
             return withContext(Dispatchers.Default) { classify(list) }

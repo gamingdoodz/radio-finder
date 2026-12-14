@@ -657,7 +657,7 @@ class HitMix(
                 if (NowSong.stationId == currentStationId && NowSong.known()) {
                     val left = NowSong.durMs - NowSong.elapsed()
                     val key = NowSong.title
-                    if (left in 8_000L..28_000L && key != null && key != endProbeFor && !probing) {
+                    if (left in 8_000L..28_000L && key != null && key != endProbeFor && !probing && !stationFits()) {
                         endProbeFor = key
                         scope.launch {
                             val next = withContext(Dispatchers.Default) { choose() }
@@ -707,6 +707,7 @@ class HitMix(
 
     @Volatile private var probing = false
     private var endProbeFor: String? = null
+    @Volatile private var lastProbeAt = 0L
     private val probed = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /**
@@ -716,9 +717,12 @@ class HitMix(
     private fun verifyCandidate(myGen: Int, force: Boolean = false) {
         val c = candidate?.second ?: return
         val id = c.now.station.id
-        if (probing || Cast.active || (!force && !Net.isUnmetered(context))) return
+        val unmetered = Net.isUnmetered(context)
+        // WLAN: alle ~20 s, damit "Weiter" von Hand gleich einen sauberen Sender hat. Mobil: höchstens 1x pro Minute (~60 KB), spart Daten.
+        if (probing || Cast.active || (!force && !unmetered && System.currentTimeMillis() - lastProbeAt < 60_000L)) return
         if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) return
         probing = true
+        lastProbeAt = System.currentTimeMillis()
         scope.launch {
             try {
                 val st = SoundProbe(context).listen(c.now.station.url)
