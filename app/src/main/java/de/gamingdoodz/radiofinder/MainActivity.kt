@@ -2281,12 +2281,12 @@ class MainActivity : ComponentActivity() {
             // Nie stehen bleiben (Play-Knopf statt Pause): stattdessen ähnliche Musik als Mix
             val fk = followMix?.key
             followMix = null
-            if (fk != null && !kids() && HitMix.activeName(this) == null) {
+            if (fk != null && !kids()) {
                 showHint("„${w.title}“ ist gerade zu Ende – ähnliche Musik startet", long = true)
                 startHitMix(fk, "– Mehr wie dieses")
             } else {
-                controller?.pause()
-                showHint("„${w.title}“ ist gerade überall zu Ende – nichts abgespielt", long = true)
+                // nie auf Pause stehen bleiben: der Sender spielt einfach weiter
+                showHint("„${w.title}“ ist gerade zu Ende – der Sender spielt weiter", long = true)
             }
         }
     }
@@ -2807,6 +2807,17 @@ class MainActivity : ComponentActivity() {
         }
         c.prepare()
         c.play()
+        // Wächter: ein angetippter Titel/Sender muss spielen – landet er trotzdem auf Pause/Leerlauf (Fokus, Mix-Wechsel), neu starten
+        val item = c.currentMediaItem?.mediaId
+        lifecycleScope.launch {
+            repeat(2) {
+                kotlinx.coroutines.delay(if (it == 0) 1_500L else 2_500L)
+                val cc = controller ?: return@launch
+                if (cc.currentMediaItem?.mediaId != item) return@launch
+                if (cc.playbackState == Player.STATE_IDLE && cc.mediaItemCount > 0) cc.prepare()
+                if (!cc.playWhenReady || cc.playbackState == Player.STATE_IDLE) cc.play()
+            }
+        }
     }
 
     private fun togglePlay() {
