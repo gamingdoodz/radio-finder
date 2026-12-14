@@ -389,8 +389,14 @@ def load_similar():
     try:
         with open(SIMILAR_FILE, encoding="utf-8") as f:
             d = json.load(f)
-        neighbors.update(d.get("n", {}))
-        song_titles.update(d.get("t", {}))
+        n = d.get("n", {})
+        if len(n) > 70_000:   # RAM: nur die 70.000 meistgespielten Lieder behalten
+            top = sorted(n, key=lambda k: -sum(n[k].values()))[:70_000]
+            n = {k: n[k] for k in top}
+        neighbors.update(n)
+        t = d.get("t", {})
+        song_titles.update({k: v for k, v in t.items() if k in n})
+        del d, n, t
         print(f"Ähnliche Lieder geladen: {len(neighbors)}", flush=True)
     except Exception:
         pass
