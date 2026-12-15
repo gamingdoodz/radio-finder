@@ -65,7 +65,8 @@ class SoundProbe(private val context: Context) {
     companion object { @Volatile var inCar = false }
 
     suspend fun listen(url: String): SoundSense.State {
-        if (inCar) return SoundSense.State.UNKNOWN
+        if (inCar) { if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} im Auto übersprungen"); return SoundSense.State.UNKNOWN }
+        if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} zweiter Player startet")
         var player: ExoPlayer? = null
         try {
             val factory = object : DefaultRenderersFactory(context) {
