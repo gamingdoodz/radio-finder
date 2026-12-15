@@ -1501,6 +1501,13 @@ class PlaybackService : MediaLibraryService() {
                     add(hitMixItem(null, "Hit-Mix", "Nur Hits aus dem Radio", g1))
                     if (Favorites.all(applicationContext).count { it.kind == Kind.STATION } >= 2) add(hitMixItem("favs", "Lieblingssender", "Mix aus deinen Sendern", g1))
                     Moments.now().filter { it.action == Moments.Action.HITMIX }.forEach { add(hitMixItem(it.genreKey, it.title, "Passt gerade", g1)) }
+                    // Wie die Startseite der App: Lieder, die gerade im Radio laufen, mit Cover
+                    val gl = "Läuft gerade im Radio"
+                    try {
+                        withTimeoutOrNull(5_000) { Radar.sync() }
+                        val top = withContext(Dispatchers.Default) { LiveIndex.topMusic().take(8) }
+                        if (top.isNotEmpty()) withCovers(top.map { it.station.toEntry(it.title) }).forEach { add(it.inGroup(gl)) }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
                     val g2 = "Playlists für dich"
                     (Playlists.trending.take(1) + Playlists.forNow() + Playlists.weekly().take(1)).distinctBy { it.query }
                         .forEach { add(hitMixItem("pl:${it.query}", it.name, "Playlist", g2)) }
