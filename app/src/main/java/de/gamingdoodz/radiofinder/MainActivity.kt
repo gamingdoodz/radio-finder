@@ -2128,7 +2128,7 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_radio, "Sender aus welchen Ländern", "Z. B. nur deutschsprachige Sender", value = Region.label(this)) { regionSheet() },
             Row.Setting(R.drawable.ic_eq, "Audioqualität", if (q == 3) "Gerade: " + (if (Settings.highQuality(this)) "Hoch (WLAN)" else "Normal (mobil)") else "Für freie Musik",
                 value = listOf("Datensparend", "Normal", "Hoch", "Automatisch")[q.coerceIn(0, 3)]) { qualitySheet() },
-            Row.Setting(R.drawable.ic_eq, "Klang", "Equalizer: Bass, klare Stimmen, Auto", value = Klang.label(this)) { klangSheet() },
+            Row.Setting(R.drawable.ic_eq, "Klang", "Automatisch je nach Lautsprecher, Kopfhörer, Auto", value = Klang.label(this)) { klangSheet() },
             Row.Setting(R.drawable.ic_radio, "Lautstärke angleichen", "Alle Sender gleich laut",
                 toggle = norm, chevron = false) { Settings.setNormalize(this, !norm); render() },
             Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",

@@ -397,6 +397,12 @@ class PlaybackService : MediaLibraryService() {
         if (old.isNaN() || kotlin.math.abs(old - db) > 1f) loudPrefs.edit().putFloat(id, db).apply()
     }
 
+    private val audioDevCb = object : android.media.AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(d: Array<out android.media.AudioDeviceInfo>?) { reKlang() }
+        override fun onAudioDevicesRemoved(d: Array<out android.media.AudioDeviceInfo>?) { reKlang() }
+        private fun reKlang() { if (Settings.klang(this@PlaybackService) == "auto") exo?.let { setupKlang(it.audioSessionId) } }
+    }
+
     private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "normalize") exo?.let { setupNormalizer(it.audioSessionId) }
         if (key == "klang") exo?.let { setupKlang(it.audioSessionId) }
@@ -452,6 +458,7 @@ class PlaybackService : MediaLibraryService() {
         Jamendo.highQuality = Settings.highQuality(this)
         setupNormalizer(player.audioSessionId)
         setupKlang(player.audioSessionId)
+        try { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).registerAudioDeviceCallback(audioDevCb, null) } catch (_: Exception) {}
         // Fernschalter: abgeschaltet -> nichts abspielen (Prüfung höchstens alle 15 min, Hintergrund)
         val aus = Runnable { if (Schalter.aus) { player.stop(); player.clearMediaItems() } }
         Thread { runCatching { Schalter.pruefen(applicationContext, true) }; android.os.Handler(android.os.Looper.getMainLooper()).post(aus) }.start()
@@ -1030,6 +1037,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        try { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).unregisterAudioDeviceCallback(audioDevCb) } catch (_: Exception) {}
         savePosition()
         sleepHandler.removeCallbacks(posRunnable)
         sleepHandler.removeCallbacks(adMuteCheck)
