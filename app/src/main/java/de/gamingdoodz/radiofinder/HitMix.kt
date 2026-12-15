@@ -653,6 +653,7 @@ class HitMix(
                 }
                 val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
                 TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"} (bereit=${p.playWhenReady} Zustand=${p.playbackState} Unterdr.=${p.playbackSuppressionReason} Lautst.=${"%.1f".format(p.volume)})")
+                NowSong.title?.let { tt -> if (TestLog.running && (MixLogic.isStationTag(tt) || Ads.isAd(tt))) TestLog.add(context, "PRÜFUNG Anzeige FALSCH: Sender-Text/Werbung als Titel gezeigt: $tt") }
             }
             // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
             run {
@@ -1067,6 +1068,13 @@ class HitMix(
     private fun commit(c: Choice): MediaItem {
         val n = c.now
         if (TestLog.running) TestLog.add(context, "WAHL ${TestLog.stamp()} ${n.station.name}: ${n.title} | " + diagCounts())
+        if (TestLog.running) {
+            val tn = System.currentTimeMillis()
+            val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
+            val left = if (LiveIndex.sinceKnown(n, tn) && dur > 0) (dur - (tn - n.since)) / 1000 else -1L
+            val bad = almostOver(n, tn) || (left in 0..45) || MixLogic.isStationTag(n.title) || Ads.isAd(n.title) || !MixLogic.isMusicTitle(n.title)
+            TestLog.add(context, "PRÜFUNG Wahl ${if (bad) "FALSCH" else "OK"}: ${n.title} | Rest ${if (left >= 0) "$left s" else "unbekannt"} | Anfang ${if (LiveIndex.sinceKnown(n, tn)) "bekannt" else "unbekannt"} | Cover ${if (Covers.byKey(n.normalized) != null) "ja" else "nein"}")
+        }
         // Für "Zurück": vorherigen Sender merken
         currentStation?.let { prev -> if (prev.id != n.station.id && history.lastOrNull()?.id != prev.id) { rememberPast(prev); history.addLast(prev); while (history.size > 20) history.removeFirst() } }
         if (history.isNotEmpty()) prefs(context).edit().putBoolean("prev", true).apply()
@@ -1104,7 +1112,7 @@ class HitMix(
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
                 // Sender außerhalb DE/AT/CH nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
                 (it.station.country.isEmpty() || it.station.country.uppercase() in dach || (popF[it.normalized] ?: 1) > 1 || (Radar.chartPlays[it.normalized] ?: 0) > 0) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
-                !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && (relaxed || !almostOver(it, t)) &&
+                !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && !almostOver(it, t) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
         }
