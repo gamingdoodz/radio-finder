@@ -1281,6 +1281,41 @@ class PlaybackService : MediaLibraryService() {
 
     private suspend fun resolve(item: MediaItem): MediaItem? = liveTitle(resolveRaw(item))
 
+    private val xmasRe = Regex("(?i)christmas|xmas|weihnacht|santa claus|jingle bell|noel|navidad|rudolph|sleigh|mistletoe|let it snow|snowman|winter wonderland|silent night|stille nacht|tannenbaum|advent|nikolaus|schneeflöckchen|leise rieselt|kling glöckchen|little drummer|frosty")
+
+    /** Vom 1.12. bis 26.12.: laufende Weihnachtslieder zuerst (Reihenfolge sonst gleich). */
+    private fun seasonFirst(list: List<LiveIndex.Now>): List<LiveIndex.Now> {
+        val c = java.util.Calendar.getInstance()
+        if (c.get(java.util.Calendar.MONTH) != java.util.Calendar.DECEMBER || c.get(java.util.Calendar.DAY_OF_MONTH) > 26) return list
+        return list.sortedByDescending { xmasRe.containsMatchIn(it.title) }
+    }
+
+    /** "Live nach Buchstaben": nur Buchstaben, nach denen gerade etwas live läuft, dazu die Lieder mit Cover. */
+    private suspend fun azChildren(prefix: String): List<MediaItem> {
+        withTimeoutOrNull(5_000) { Radar.sync() }
+        val p = prefix.lowercase()
+        val (letters, songs) = withContext(Dispatchers.Default) {
+            val all = LiveIndex.topMusic().take(300)
+            val next = sortedSetOf<Char>()
+            val hit = ArrayList<LiveIndex.Now>()
+            for (n in all) {
+                val full = n.normalized.replace(" ", "")
+                val part = n.title.substringAfter(" - ", "").let { Scanner.normalize(it).replace(" ", "") }
+                var ok = false
+                for (t in listOf(full, part)) if (t.startsWith(p)) {
+                    ok = true
+                    if (t.length > p.length && t[p.length].isLetterOrDigit()) next.add(t[p.length])
+                }
+                if (ok) hit.add(n)
+            }
+            next.toList() to hit
+        }
+        val gl = if (p.isEmpty()) "Buchstabe wählen" else "Weiter mit"
+        val folders = letters.take(26).map { c -> folderItem("az:$p$c", (p + c).uppercase()).inGroup(gl) }
+        val shown = if (p.isEmpty()) emptyList() else withCovers(seasonFirst(songs).take(15).map { it.station.toEntry(it.title) }).map { it.inGroup("Läuft gerade") }
+        return if (songs.size <= 15 && p.isNotEmpty()) shown else shown + folders
+    }
+
     /** Für Android Auto: Cover der laufenden Lieder holen (höchstens 4 Sekunden warten). */
     private suspend fun withCovers(list: List<Entry>): List<MediaItem> {
         withTimeoutOrNull(4_000) {
@@ -1505,7 +1540,7 @@ class PlaybackService : MediaLibraryService() {
                     val gl = "Läuft gerade im Radio"
                     try {
                         withTimeoutOrNull(5_000) { Radar.sync() }
-                        val top = withContext(Dispatchers.Default) { LiveIndex.topMusic().take(8) }
+                        val top = withContext(Dispatchers.Default) { seasonFirst(LiveIndex.topMusic().take(60)).take(8) }
                         if (top.isNotEmpty()) withCovers(top.map { it.station.toEntry(it.title) }).forEach { add(it.inGroup(gl)) }
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
                     val g2 = "Playlists für dich"
@@ -1523,6 +1558,7 @@ class PlaybackService : MediaLibraryService() {
                         newsItem("ts100", "Tagesschau", "In 100 Sekunden · immer aktuell", g1),
                         newsItem("dlf", "Deutschlandfunk", "Nachrichten · stündlich neu", g1),
                         folderItem(TRAFFIC_ID, "🚗 Verkehr in deiner Region").inGroup(g1),
+                        folderItem("az:", "🔤 Live nach Buchstaben").inGroup(g2),
                         folderItem(LIVE_ID, "🔴 Jetzt im Radio").inGroup(g2),
                         folderItem(CHARTS_LIVE_ID, "🔥 Charts gerade im Radio").inGroup(g2),
                         folderItem(RADIOCHARTS_ID, "📊 Meistgespielt im Radio").inGroup(g2),
@@ -1595,6 +1631,7 @@ class PlaybackService : MediaLibraryService() {
                     Podcasts.all.filter { it.kids || !Settings.kidsMode(applicationContext) }
                         .map { folderItem("cat:" + it.key, (if (it.kids) "🧸 " else "") + it.name) }
                 else -> when {
+                    parentId.startsWith("az:") -> azChildren(parentId.removePrefix("az:"))
                     parentId.startsWith("cat:") -> {
                         val cat = Podcasts.all.firstOrNull { it.key == parentId.removePrefix("cat:") }
                         val list = cat?.let { Podcasts.shows(it) }.orEmpty()
