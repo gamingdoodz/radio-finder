@@ -591,6 +591,25 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} playWhenReady=$playWhenReady Grund=" + when (reason) {
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "Nutzer/App"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIOFOKUS WEG"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "Kopfhörer/Audio-Ausgang weg"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> "Fernbedienung/Auto"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "Ende"
+                    else -> "$reason"
+                })
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} Unterdrückung=$playbackSuppressionReason (1=Audiofokus kurz weg)")
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} FEHLER ${error.errorCodeName}")
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (sameItemReplace && reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
                     sameItemReplace = false
