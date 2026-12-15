@@ -127,7 +127,7 @@ class PlaybackService : MediaLibraryService() {
         Positions.save(this, id, p.currentPosition, p.duration.coerceAtLeast(0))
     }
 
-    private val hitMix by lazy { HitMix(this, scope, { session?.player }, { liveTitle(it) ?: it }, { adMuted }, { baseVolume }) }
+    private val hitMix by lazy { HitMix(this, scope, { session?.player }, { liveTitle(it) ?: it }, { adMuted }, { if (TestLog.silent) 0f else baseVolume }) }
     private val sleepHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var bedtime = false
     private var endlessTag: String? = null
@@ -214,7 +214,7 @@ class PlaybackService : MediaLibraryService() {
                     savePosition()
                 }
                 baseVolume = 1f
-                if (!adMuted) p.volume = 1f
+                if (!adMuted) p.volume = if (TestLog.silent) 0f else 1f
                 bedtime = false
                 Settings.setSleepEnd(this@PlaybackService, 0L)
             }
@@ -351,7 +351,7 @@ class PlaybackService : MediaLibraryService() {
         sleepHandler.removeCallbacks(sleepRunnable)
         sleepStep = 0
         baseVolume = 1f
-        if (!adMuted) session?.player?.volume = 1f
+        if (!adMuted) session?.player?.volume = if (TestLog.silent) 0f else 1f
         if (min > 0) {
             // Ausblenden beginnt eine Minute vor Schluss
             sleepHandler.postDelayed(sleepRunnable, (min * 60_000L - 60_000L).coerceAtLeast(0L))
