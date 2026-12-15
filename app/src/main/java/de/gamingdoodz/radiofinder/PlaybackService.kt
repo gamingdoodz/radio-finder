@@ -503,6 +503,7 @@ class PlaybackService : MediaLibraryService() {
 
             /** Fehler abfangen: Lied überspringen bzw. Sender kurz neu verbinden. */
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} FEHLER ${error.errorCodeName}")
                 val p = session?.player ?: return
                 // Funkloch/Tunnel/Netzwechsel: nicht überspringen (sonst rauscht die ganze Liste durch), sondern an
                 // derselben Stelle weitermachen, sobald wieder Netz da ist – wie bei großen Musik-Apps
@@ -554,6 +555,14 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} bereit=$playWhenReady Grund=" + when (reason) {
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "Nutzer/App"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIOFOKUS WEG"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "Audio-Ausgang weg"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> "Fernbedienung/Auto"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "Ende"
+                    else -> "$reason"
+                })
                 // Wecker von Hand gestoppt: Ersatz-Ton auch aus
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) stopAlarmTone()
                 // Pause/Stopp gilt: kein verspätetes Neu-Verbinden mehr
@@ -591,23 +600,8 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
 
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} playWhenReady=$playWhenReady Grund=" + when (reason) {
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "Nutzer/App"
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIOFOKUS WEG"
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "Kopfhörer/Audio-Ausgang weg"
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> "Fernbedienung/Auto"
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "Ende"
-                    else -> "$reason"
-                })
-            }
-
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
                 if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} Unterdrückung=$playbackSuppressionReason (1=Audiofokus kurz weg)")
-            }
-
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} FEHLER ${error.errorCodeName}")
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
