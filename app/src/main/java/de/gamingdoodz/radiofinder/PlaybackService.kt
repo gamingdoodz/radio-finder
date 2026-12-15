@@ -69,6 +69,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var session: MediaLibrarySession? = null
+    private val liveSubs = java.util.concurrent.ConcurrentHashMap<Pair<MediaSession.ControllerInfo, String>, LibraryParams?>()
+    private var liveJob: kotlinx.coroutines.Job? = null
+
+    /** Minütlich (ohne Mehr-Abfragen: Radar.sync hat ein eigenes Intervall) die offenen Live-Listen im Auto auffrischen. */
+    private fun startLiveRefresh() {
+        if (liveJob?.isActive == true) return
+        liveJob = scope.launch {
+            while (liveSubs.isNotEmpty()) {
+                kotlinx.coroutines.delay(60_000L)
+                try { Radar.sync() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+                val s = session ?: break
+                liveSubs.entries.toList().forEach { (k, v) -> try { s.notifyChildrenChanged(k.first, k.second, Int.MAX_VALUE, v) } catch (_: Exception) { } }
+            }
+        }
+    }
     // Fehler in Hintergrund-Aufgaben (z. B. kein Netz) dürfen die App nie abstürzen lassen
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main +
         kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.w("Hitradar", "Hintergrundfehler", e) })
@@ -1651,6 +1666,33 @@ class PlaybackService : MediaLibraryService() {
             catch (_: Exception) { emptyList() }
             remember(items)
             LibraryResult.ofItemList(ImmutableList.copyOf(items), params)
+        }
+
+        override fun onSubscribe(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> {
+            // Live-Listen (Für dich, Buchstaben) werden minütlich neu gemeldet, solange das Auto sie offen hat
+            if (parentId == FORYOU_ID || parentId.startsWith("az:")) {
+                liveSubs[browser to parentId] = params
+                startLiveRefresh()
+            }
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onUnsubscribe(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String
+        ): ListenableFuture<LibraryResult<Void>> {
+            liveSubs.remove(browser to parentId)
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            liveSubs.keys.removeAll { it.first == controller }
         }
 
         override fun onGetItem(
