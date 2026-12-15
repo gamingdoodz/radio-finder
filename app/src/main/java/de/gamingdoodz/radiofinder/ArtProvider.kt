@@ -58,6 +58,18 @@ class ArtProvider : ContentProvider() {
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
+    private fun folderLook(id: String): Triple<String, String, Int> = when {
+        id == FAV_ID -> Triple("#FFEC4899", "#FF831843", R.drawable.ic_heart_white)
+        id == RECENT_ID || id == STORY_CONT_ID -> Triple("#FF6366F1", "#FF3730A3", R.drawable.ic_replay)
+        id == LIVE_ID || id == TRAFFIC_ID || id == RADIO_ID -> Triple("#FFF59E0B", "#FF78350F", R.drawable.ic_radar)
+        id == CHARTS_LIVE_ID -> Triple("#FFEF4444", "#FF7F1D1D", R.drawable.ic_fire)
+        id == RADIOCHARTS_ID || id == POPULAR_ID || id == HITS_ID -> Triple("#FFF97316", "#FF7C2D12", R.drawable.ic_star)
+        id == STORIES_ID || id.startsWith("cat:") || id.startsWith("show:") -> Triple("#FF14B8A6", "#FF115E59", R.drawable.ic_book)
+        id == KIDS_ID -> Triple("#FFEAB308", "#FFB45309", R.drawable.ic_kids)
+        id == FORYOU_ID -> Triple("#FF8B5CF6", "#FF4C1D95", R.drawable.ic_sparkle)
+        else -> palette[Math.floorMod(id.hashCode(), palette.size)].let { (a, b) -> Triple(a, b, R.drawable.ic_note) }
+    }
+
     private fun draw(c: android.content.Context, key: String, label: String): Bitmap {
         val size = 320
         val genreKey = key.removePrefix("hitmix:")
@@ -68,6 +80,7 @@ class ArtProvider : ContentProvider() {
             genreKey == "radiocharts" || genreKey == "pl:radiocharts" -> Triple("#FFF97316", "#FF7C2D12", R.drawable.ic_star)
             genreKey == "pl:rising" -> Triple("#FF2EE6A8", "#FF0E7490", R.drawable.ic_fire)
             genreKey == "pl:community" -> Triple("#FF19B6D2", "#FF1E3A8A", R.drawable.ic_heart_white)
+            key.startsWith("folder:") -> folderLook(key.removePrefix("folder:"))
             key.startsWith("news:traffic") -> Triple("#FFF59E0B", "#FF78350F", R.drawable.ic_radar)
             key.startsWith("news:") -> Triple("#FF3B82F6", "#FF0F172A", R.drawable.ic_mic)
             else -> palette[Math.floorMod(key.hashCode(), palette.size)].let { (a, b) -> Triple(a, b, R.drawable.ic_note) }
