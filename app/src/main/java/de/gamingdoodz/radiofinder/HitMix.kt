@@ -1108,6 +1108,8 @@ class HitMix(
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
                 LiveIndex.isMusic(it.title) && !banned(it.station.id) &&
+                // Weihnachts-Mix: nur Weihnachtslieder, auch in den Notstufen (kein Schlager von einem Weihnachtssender)
+                (!themeOnly || themeWords?.containsMatchIn(it.title) == true) &&
                 // Ein Lied heißt "Künstler - Titel": Sendungsnamen wie "Eftermiddag i P4 Stockholm" nie als Lied nehmen
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
                 // Sender außerhalb DE/AT/CH nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
