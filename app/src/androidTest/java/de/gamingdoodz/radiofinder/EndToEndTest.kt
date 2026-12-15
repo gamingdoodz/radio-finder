@@ -311,6 +311,47 @@ class EndToEndTest {
         } catch (e: Throwable) { Log.i(tag, "TESTFEHLER selbsttest: $e") }
     }
 
+
+    /** Breiter Alltags-Test: Hintergrund, Bildschirm aus, Medientasten, Netz weg, Drehen, Benachrichtigungen, App neu starten. Prüft jeweils, ob wirklich Ton läuft. */
+    @Test fun breit() {
+        try {
+            setup()
+            val d = device()
+            d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+            if (d.findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { d.pressBack(); Thread.sleep(1500) }
+            fun check(label: String, sec: Int, expectPlaying: Boolean = true) {
+                var on = 0
+                for (i in 0 until sec) {
+                    var pl = false; inst.runOnMainSync { pl = c.isPlaying }
+                    if (pl) on++
+                    Thread.sleep(1000)
+                }
+                val ok = if (expectPlaying) on >= sec * 7 / 10 else on <= sec * 3 / 10
+                Log.i(tag, "CHECK ${if (ok) "OK" else "CHECKFEHLER"} $label: spielt $on von $sec s (erwartet: ${if (expectPlaying) "spielt" else "pausiert"})")
+            }
+            cmd("HITMIX", Bundle().apply { putString("genre", "") })
+            check("Hit-Mix Start", 45)
+            d.pressHome(); check("App im Hintergrund", 60)
+            ActivityScenario.launch(MainActivity::class.java); Thread.sleep(2000); check("App wieder vorn", 15)
+            sh("input keyevent KEYCODE_SLEEP"); check("Bildschirm aus", 45)
+            sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); Thread.sleep(1500); check("Bildschirm wieder an", 15)
+            sh("input keyevent KEYCODE_MEDIA_PAUSE"); check("Medientaste Pause", 10, false)
+            sh("input keyevent KEYCODE_MEDIA_PLAY"); check("Medientaste Play", 20)
+            sh("cmd statusbar expand-notifications"); check("Benachrichtigungen offen", 8)
+            sh("cmd statusbar collapse"); Thread.sleep(500)
+            sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); check("Querformat", 15)
+            sh("settings put system user_rotation 0"); check("Hochformat", 12)
+            sh("svc wifi disable"); sh("svc data disable"); check("Netz weg (25 s)", 25, false)
+            sh("svc wifi enable"); sh("svc data enable"); check("Netz zurück", 60)
+            cmd("NEXT_HIT"); check("Weiter nach Netzausfall", 25)
+            sh("am force-stop ${inst.targetContext.packageName}"); Thread.sleep(3000)
+            ActivityScenario.launch(MainActivity::class.java); Thread.sleep(6000)
+            val live = d.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+            Log.i(tag, "CHECK ${if (live) "OK" else "CHECKFEHLER"} App neu gestartet: Startseite mit LIVE-Karten $live")
+            Log.i(tag, "CHECK fertig")
+        } catch (e: Throwable) { Log.i(tag, "TESTFEHLER breit: $e") }
+    }
+
     @Test fun affe() {
         val pkg = inst.targetContext.packageName
         sh("pm grant $pkg android.permission.POST_NOTIFICATIONS")
