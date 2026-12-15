@@ -117,7 +117,6 @@ fun folderItem(id: String, title: String): MediaItem =
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
-                .setArtworkUri(ArtProvider.tile("folder:$id"))
                 .setIsBrowsable(true)
                 .setIsPlayable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
