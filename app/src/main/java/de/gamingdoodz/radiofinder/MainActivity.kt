@@ -2015,11 +2015,17 @@ class MainActivity : ComponentActivity() {
     /** 20 Minuten Hit-Mix stumm laufen lassen, alle ~90 s Weiter drücken, alles protokollieren. */
     private fun runSelfTest() {
         if (!TestLog.on(this)) { val c = TestLog.toggle(this); if (c != null) showCode(c) }
+        else TestLog.code(this)?.let { c -> (getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.setPrimaryClip(android.content.ClipData.newPlainText("Code", c)); showHint("Code kopiert") }
         val ctl = controller ?: run { showHint("Player startet noch – gleich nochmal"); return }
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         TestLog.silent = true; TestLog.running = true
         ctl.volume = 0f
         TestLog.add(this, "=== SELBSTTEST START ${TestLog.stamp()} (20 Min, stumm) ===")
+        fun bat(): Int = (getSystemService(BATTERY_SERVICE) as android.os.BatteryManager).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        fun chg(): Boolean = (getSystemService(BATTERY_SERVICE) as android.os.BatteryManager).isCharging
+        val rx0 = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()); val tx0 = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid())
+        val t0 = System.currentTimeMillis(); val bat0 = bat()
+        TestLog.add(this, "MESSUNG Start Akku $bat0 % ${if (chg()) "(lädt!)" else ""}")
         showHint("Selbsttest läuft 20 Min – Bildschirm anlassen, Handy bleibt stumm", long = true)
         startHitMix(null, "– Test")
         testJob = lifecycleScope.launch {
@@ -2066,6 +2072,12 @@ class MainActivity : ComponentActivity() {
                     TestLog.add(this@MainActivity, "TEST Schritt #$n fertig ${TestLog.stamp()}")
                 }
             } finally {
+                runCatching {
+                    val h = (System.currentTimeMillis() - t0) / 3_600_000.0
+                    val mb = (android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()) - rx0 + android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid()) - tx0) / 1_048_576.0
+                    val used = bat0 - bat()
+                    TestLog.add(this@MainActivity, "MESSUNG Ende: Daten %.0f MB in %.0f Min = %.0f MB/h | Akku %d %% -> %d %% = %.1f %%/h %s".format(mb, h * 60, mb / h, bat0, bat(), used / h, if (chg()) "(lädt, nicht aussagekräftig)" else ""))
+                }
                 TestLog.add(this@MainActivity, "=== SELBSTTEST ENDE ${TestLog.stamp()} ===")
                 TestLog.running = false; TestLog.silent = false
                 controller?.volume = 1f
