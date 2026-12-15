@@ -2369,7 +2369,10 @@ class MainActivity : ComponentActivity() {
     /** Läuft im Stream etwas anderes als gewünscht? Dann den nächsten Sender versuchen. */
     private fun checkWanted(live: String?) {
         val w = wanted ?: return
-        if (System.currentTimeMillis() - w.at > 45_000) { wanted = null; return }
+        val since = System.currentTimeMillis() - w.at
+        if (since > 45_000) { wanted = null; return }
+        // Gerade erst umgeschaltet: der Titel in den Metadaten kann noch vom vorigen Sender stammen – erst nach ein paar Sekunden prüfen
+        if (since < 9_000) return
         if (live == null || !isMusic(live) || Ads.isAd(live)) { TestLog.add(this, "WUNSCH ${TestLog.stamp()} Stream-Titel ${live ?: "-"} zählt nicht (kein Lied/Werbung), erwartet ${w.title}"); return }
         if (w.song.matches(Scanner.normalize(live))) { TestLog.add(this, "WUNSCH ${TestLog.stamp()} bestätigt: $live"); wanted = null; return }
         TestLog.add(this, "WUNSCH ${TestLog.stamp()} FALSCHER Titel im Stream: $live, erwartet ${w.title}; weitere Sender ${w.others.size}")
