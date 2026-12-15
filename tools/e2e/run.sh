@@ -6,7 +6,7 @@ gradle connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.cl
 code=$?
 adb logcat -d -s E2E:I HRTEST:I AndroidRuntime:E > e2e.log
 grep " SHOT " e2e.log | sed "s/^.*E2E *: //" | cut -c1-3100
-grep -E "HRTEST|SELBSTTEST|CMD |== Phase|== UI|== Dauer|TITELWECHSEL|BALKEN|UI:|SWITCH|== Sender|nicht gefunden|SUMMARY" e2e.log
+grep -E "CHECK|HRTEST|SELBSTTEST|CMD |== Phase|== UI|== Dauer|TITELWECHSEL|BALKEN|UI:|SWITCH|== Sender|nicht gefunden|SUMMARY" e2e.log
 echo "--- Sprache oder Stille ---"
 grep -E "sound=TALK|play=false|title=[^|]*(Werbung|Radio|FM)" e2e.log | sed "s/^.*E2E *: //" | cut -c1-170 | head -150
 grep -E "^e: |What went wrong|FAILED|BUILD|Tests" gradle.log | head -20
