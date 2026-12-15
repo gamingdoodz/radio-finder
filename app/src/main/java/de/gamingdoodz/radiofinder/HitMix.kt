@@ -257,7 +257,7 @@ class HitMix(
         widened = false
 
         // Ohne Server kann das Abfragen vieler Sender dauern: nicht ewig auf den Start warten
-        withTimeoutOrNull(12_000) { poll(force = true) }
+        withTimeoutOrNull(12_000) { poll(force = true, maxAge = 20_000L) }   // frische Liste (<20 s) reicht: sofort loslegen
         val found = withContext(Dispatchers.Default) {
             // Auch bei Themen-Mixen (Weihnachten, Kinder) Lieder mit unbekanntem Anfang nehmen, statt gar nichts zu spielen.
             // Zufallsmusik gibt es bei ihnen trotzdem nicht (fromAny ist bei strict aus).
@@ -1018,7 +1018,7 @@ class HitMix(
 
     private var rotation = 0
 
-    private suspend fun poll(force: Boolean) {
+    private suspend fun poll(force: Boolean, maxAge: Long = 0L) {
         val wifi = Net.isUnmetered(context)
         // Server ist weg, die Liste hat aber nur die Genre-Sender (oder gar keine): selbst genug Sender abfragen
         if (!Radar.ok && !favOnly && !widened && stations.size < 60) {
@@ -1027,7 +1027,7 @@ class HitMix(
             stations = (stations + base).distinctBy { it.id }.take(if (wifi) 400 else 220)
         }
         if (force || wifi) {
-            LiveIndex.refresh(stations, maxAgeMs = if (force) 0L else 15_000L)
+            LiveIndex.refresh(stations, maxAgeMs = if (force) maxAge else 15_000L)
             return
         }
         // Mobil: Statusseiten (fast keine Daten) + jedes Mal ein paar Sender direkt, reihum
