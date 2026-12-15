@@ -245,10 +245,13 @@ object MixLogic {
     /** Ein Liedtitel sieht meist so aus: "Künstler - Titel". Sendungen, Nachrichten, Werbung nicht. */
     fun isMusicTitle(title: String) =
         (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
-            !decorated.containsMatchIn(title.trim()) && !showLike.containsMatchIn(title)
+            !decorated.containsMatchIn(title.trim()) && !showLike.containsMatchIn(title) && !urlLike.containsMatchIn(title) && !infoText.containsMatchIn(title)
 
     /** Sendung/Podcast statt Lied: Datum im Titel ("du 14.12.2026"), "Part 4", "Episode", "Folge", "Podcast". */
     private val showLike = Regex("(?i)\\b\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}\\b|\\b(part|teil|episode|folge|ep\\.?)\\s*\\d+\\b|podcast|\\bsampler\\b|\\bjournal\\b|radio station|number (1|one) radio|hit music only|\\bnonstop\\b")
+
+    /** Hinweistexte der Sender ("1LIVE DIGGI - Infos und Playlist auch im Netz") sind kein Lied. */
+    private val infoText = Regex("(?i)\\bim netz\\b|infos und playlist|playlist auch|mehr infos|im internet")
 
     private val urlLike = Regex("(?i)\\b[\\w-]+\\.(com|de|ch|at|fm|net|org|info|eu|io|radio)\\b|www\\.")
 
@@ -256,7 +259,7 @@ object MixLogic {
     fun isStationTag(title: String): Boolean {
         val t = title.trim()
         if (t.isEmpty() || isServiceTitle(t.trimStart('*', '#', '+', '=', '>', '~', '_', '|', ' '))) return false
-        return decorated.containsMatchIn(t) || (urlLike.containsMatchIn(t) && !isMusicTitle(t))
+        return decorated.containsMatchIn(t) || infoText.containsMatchIn(t) || (urlLike.containsMatchIn(t) && !isMusicTitle(t))
     }
 
     /** Senderkennungen mit Zierzeichen vorn ("*** Bayern 1 - Gehört ins Leben", "### Sender ###") sind kein Lied. */
