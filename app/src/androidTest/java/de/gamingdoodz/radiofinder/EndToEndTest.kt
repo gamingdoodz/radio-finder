@@ -185,6 +185,9 @@ class EndToEndTest {
     /** Eine Stunde am Stück (Betreiber-Wunsch): 13 Runden zu je ca. 4,5 Min. */
     @Test fun stunde() = dauerLauf(13)
 
+    /** Über Nacht (Betreiber-Wunsch): 60 Runden, gut 4 Stunden am Stück. */
+    @Test fun nacht() = dauerLauf(60)
+
     private fun dauerLauf(rounds: Int) {
         setup()
         cmd("HITMIX", Bundle().apply { putString("genre", "") })
