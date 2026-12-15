@@ -870,6 +870,7 @@ class PlaybackService : MediaLibraryService() {
             if (again) sleepHandler.postDelayed(this, 1_000)
             val id = NowSong.stationId
             val local = session?.player === localPlayer
+            SoundProbe.inCar = carConnected()   // im Auto kein zweiter (stummer) Player: kann dort Aussetzer machen
             val sense = Settings.soundSense(this@PlaybackService)
             val on = id != null && again && Settings.muteAds(this@PlaybackService) && local
             val mixOn = id != null && again && mix && local && sense
