@@ -3029,7 +3029,10 @@ class MainActivity : ComponentActivity() {
         val raw = live ?: indexTitle
         // Schöne Schreibweise vom Cover-Treffer statt "ED SHEERAN - SHAPE OF YOU"
         val pretty = if (isStation && raw != null && isMusic(raw)) Covers.get(raw)?.let { "${it.artist} - ${it.title}" } else null
-        val title = pretty ?: raw?.let { Text.clean(it) } ?: m.title?.toString()?.takeIf { it.isNotBlank() } ?: entry?.name ?: ""
+        // Im Hit-Mix ohne Titel vom Sender: das gewählte Lied zeigen, nie den Sendernamen ("my105 - Party" sah wie ein Lied aus)
+        val mixSong = if (isStation && raw == null && HitMix.activeName(this) != null && entry != null)
+            HitMix.prefs(this).getString("now", null)?.takeIf { it.endsWith(" · ${entry.name}") }?.removeSuffix(" · ${entry.name}")?.takeIf { it.contains(" - ") } else null
+        val title = pretty ?: raw?.let { Text.clean(it) } ?: mixSong?.let { Text.clean(it) } ?: m.title?.toString()?.takeIf { it.isNotBlank() }?.takeIf { it != entry?.name } ?: entry?.name ?: ""
         if (isStation && live == null) checkStationTitle(item.mediaId, entry)
         checkWanted(live)
         checkFollow(live)
