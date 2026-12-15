@@ -73,6 +73,8 @@ class SenderKennungTest {
         assertEquals(true, MixLogic.isStationTag("### Radio XY ###"))
         assertEquals(true, MixLogic.isTalkStation("classical,klassik", "Radio Swiss Classic"))
         assertEquals(false, MixLogic.isTalkStation("classic rock,rock", "Rock Antenne"))
+        assertEquals(true, MixLogic.isTalkStation("", "WDR 3"))
+        assertEquals(false, MixLogic.isTalkStation("pop", "WDR 2 Rhein und Ruhr"))
         assertEquals(true, MixLogic.isStationTag("1LIVE DIGGI - Infos und Playlist auch im Netz: 1LIVEDIGGI.de"))
         assertEquals(false, MixLogic.isMusicTitle("1LIVE DIGGI - Infos und Playlist auch im Netz: 1LIVEDIGGI.de"))
         assertEquals(true, MixLogic.isMusicTitle("Sia - Snowman"))
