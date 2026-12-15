@@ -62,7 +62,10 @@ class SoundProbe(private val context: Context) {
     }
 
     /** MUSIC, TALK oder UNKNOWN (auch bei jedem Fehler: dann nicht ablehnen). */
+    companion object { @Volatile var inCar = false }
+
     suspend fun listen(url: String): SoundSense.State {
+        if (inCar) return SoundSense.State.UNKNOWN
         var player: ExoPlayer? = null
         try {
             val factory = object : DefaultRenderersFactory(context) {
