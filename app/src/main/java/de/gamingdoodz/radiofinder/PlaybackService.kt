@@ -466,6 +466,8 @@ class PlaybackService : MediaLibraryService() {
             private var retries = 0
 
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_BUFFERING && player.playWhenReady && TestLog.on(this@PlaybackService))
+                    TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} Puffern (Ton stockt) Puffer=${player.totalBufferedDuration / 1000} s")
                 if (state == Player.STATE_READY) { retries = 0; reconnectTry = 0; reconnectSince = 0L }
                 // Liste mit freien Liedern zu Ende: wie ein normaler Player mit passender Musik weitermachen
                 if (state == Player.STATE_ENDED && !bedtime) autoContinue()
