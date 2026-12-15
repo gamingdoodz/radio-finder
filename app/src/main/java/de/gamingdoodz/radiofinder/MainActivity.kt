@@ -1236,7 +1236,10 @@ class MainActivity : ComponentActivity() {
         button(R.drawable.ic_bolt, "Hit-Mix: $label") { startHitMix(key, label) }
 
     private fun next() {
+        val fk = if (HitMix.activeName(this) == null) followMix?.key else null
         forgetWanted()
+        // Angetipptes Live-Lied läuft, Mix folgt danach: Weiter = gleich zum passenden Mix
+        if (fk != null) { startHitMix(fk, "– Mehr wie dieses"); return }
         val c = controller ?: run { pendingAction = { next() }; return }
         if (HitMix.activeName(this) != null) {
             val f = c.sendCustomCommand(SessionCommand(PlaybackService.CMD_NEXT, Bundle.EMPTY), Bundle.EMPTY)
@@ -3055,7 +3058,7 @@ class MainActivity : ComponentActivity() {
         findViewById<TextView>(R.id.miniSub).text = sub
         findViewById<ImageButton>(R.id.miniPlay).setImageResource(playIcon)
         findViewById<EqualizerView>(R.id.miniEq).playing = c.isPlaying
-        val canNext = c.hasNextMediaItem() || HitMix.activeName(this) != null
+        val canNext = c.hasNextMediaItem() || HitMix.activeName(this) != null || followMix != null
         findViewById<View>(R.id.miniNext).visibility = if (canNext) View.VISIBLE else View.GONE
         findViewById<View>(R.id.miniProgress).visibility = if (isStation) View.INVISIBLE else View.VISIBLE
         bindArt(findViewById(R.id.miniArt), findViewById(R.id.miniInitials), art, name, isStation && songCover == null, 12f)
