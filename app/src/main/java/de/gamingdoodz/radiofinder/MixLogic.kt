@@ -448,5 +448,5 @@ object MixLogic {
     fun isTalkStation(tags: String, name: String): Boolean = talkTags.containsMatchIn(tags) || talkNames.containsMatchIn(name) || classicalStation.containsMatchIn(tags) || classicalStation.containsMatchIn(name)
 
     /** Klassik-Sender ("Radio Swiss Classic"): kein Hit-Mix-Lied. "Classic Rock" bleibt erlaubt. */
-    private val classicalStation = Regex("(?i)classical|klassik|swiss classic|radio classic|barock|baroque|\\bopera\\b|\\boper\\b")
+    private val classicalStation = Regex("(?i)classical|klassik|swiss classic|radio classic|barock|baroque|\\bopera\\b|\\boper\\b|\\bwdr ?3\\b|\\bswr ?2\\b|\\bhr ?2\\b|\\bsrf ?2\\b|\\bö1\\b|\\bbr ?klassik")
 }
