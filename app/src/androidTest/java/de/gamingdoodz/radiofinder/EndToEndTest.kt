@@ -336,7 +336,7 @@ class EndToEndTest {
             sh("input keyevent KEYCODE_SLEEP"); check("Bildschirm aus", 45)
             sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); Thread.sleep(1500); check("Bildschirm wieder an", 15)
             sh("input keyevent KEYCODE_MEDIA_PAUSE"); check("Medientaste Pause", 10, false)
-            sh("input keyevent KEYCODE_MEDIA_PLAY"); check("Medientaste Play", 20)
+            sh("input keyevent KEYCODE_MEDIA_PLAY_PAUSE"); check("Medientaste Play/Pause (Kopfhörer)", 20)
             sh("cmd statusbar expand-notifications"); check("Benachrichtigungen offen", 8)
             sh("cmd statusbar collapse"); Thread.sleep(500)
             sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); check("Querformat", 15)
