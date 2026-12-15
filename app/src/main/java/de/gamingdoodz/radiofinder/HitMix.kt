@@ -652,7 +652,7 @@ class HitMix(
                     TestLog.code(context)?.let { cd -> Radar.tapTest(cd, currentStationId!!) }
                 }
                 val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
-                TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"}")
+                TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"} (bereit=${p.playWhenReady} Zustand=${p.playbackState} Unterdr.=${p.playbackSuppressionReason} Lautst.=${"%.1f".format(p.volume)})")
             }
             // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
             run {
