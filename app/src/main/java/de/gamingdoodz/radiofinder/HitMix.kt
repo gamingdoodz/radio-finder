@@ -257,7 +257,7 @@ class HitMix(
         widened = false
 
         // Ohne Server kann das Abfragen vieler Sender dauern: nicht ewig auf den Start warten
-        withTimeoutOrNull(12_000) { poll(force = true, maxAge = 20_000L) }   // frische Liste (<20 s) reicht: sofort loslegen
+        withTimeoutOrNull(12_000) { poll(force = true, maxAge = if (LiveIndex.fresh().size >= 100) 20_000L else 0L) }   // frische Liste (<20 s) reicht: sofort loslegen
         val found = withContext(Dispatchers.Default) {
             // Auch bei Themen-Mixen (Weihnachten, Kinder) Lieder mit unbekanntem Anfang nehmen, statt gar nichts zu spielen.
             // Zufallsmusik gibt es bei ihnen trotzdem nicht (fromAny ist bei strict aus).
