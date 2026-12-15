@@ -1,5 +1,6 @@
 #!/bin/bash
 # Im Emulator: Test laufen lassen, danach nur unsere Messzeilen ausgeben
+adb logcat -G 16M 2>/dev/null
 adb logcat -c
 T=${1:-durchlauf}
 gradle connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=de.gamingdoodz.radiofinder.EndToEndTest#$T --no-daemon --stacktrace > gradle.log 2>&1
