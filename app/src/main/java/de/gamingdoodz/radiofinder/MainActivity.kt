@@ -2124,7 +2124,7 @@ class MainActivity : ComponentActivity() {
                     }.show()
             },
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
-            Row.Setting(R.drawable.ic_radar, "Wechsel-Protokoll", "Wann und warum der Hit-Mix umgeschaltet hat") {
+            Row.Setting(R.drawable.ic_radar, "Diagnose (Wechsel-Protokoll)", "Wann und warum der Hit-Mix gewechselt oder stumm geschaltet hat") {
                 val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(15)
                 val text = if (lines.isEmpty()) "Noch nichts aufgezeichnet." else lines.joinToString("\n\n") { l ->
                     val p = l.split(" | ")
@@ -2135,7 +2135,7 @@ class MainActivity : ComponentActivity() {
                         p[0].take(5) + "  " + HitMix.plainWhy(p[1]) + "\nLief: " + p[2] + "\n" + zeit + " · Ton: " + ton + if (p[5].endsWith("ja")) " · stumm" else ""
                     }
                 }
-                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel (15)").setMessage(text).setPositiveButton("OK", null).show()
+                android.app.AlertDialog.Builder(this).setTitle("Diagnose: letzte 15 Einträge").setMessage(text).setPositiveButton("OK", null).show()
             },
         ))
 
