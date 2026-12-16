@@ -1355,7 +1355,7 @@ class MainActivity : ComponentActivity() {
                 Triple(R.drawable.ic_bolt, "Hit-Mix", { startHitMix(null, "– Charts") }),
                 season?.let { m -> Triple(R.drawable.ic_star, seasonLabel(m), { startHitMix(m.genreKey, "– ${m.title}") }) },
                 Triple(R.drawable.ic_heart, "Mein Mix", { startHitMix("mine", "– Mein Mix") }),
-                Triple(R.drawable.ic_kids, "Kinder-Musik", { musicAudience = 1; loadKids(); selectTab(Tab.FIND) }),
+                Triple(R.drawable.ic_kids, "Kinder-Mix", { startHitMix("kids", "– Kinder") }),
             )))
         }
 
@@ -2036,7 +2036,7 @@ class MainActivity : ComponentActivity() {
             try {
                 val end = System.currentTimeMillis() + 20 * 60_000L
                 var n = 0
-                val mixKeys = listOf("xmas", null, "similar:Mariah Carey - All I Want For Christmas Is You")
+                val mixKeys = listOf("xmas", null, "kids", "similar:Mariah Carey - All I Want For Christmas Is You")
                 fun cmd(name: String) { runCatching { controller?.sendCustomCommand(SessionCommand(name, Bundle.EMPTY), Bundle.EMPTY) } }
                 fun act(text: String) { TestLog.add(this@MainActivity, "TEST ${TestLog.stamp()} Aktion: $text") }
                 while (System.currentTimeMillis() < end) {
