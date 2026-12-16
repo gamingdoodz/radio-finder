@@ -627,7 +627,7 @@ class HitMix(
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
             prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
             TestLog.add(context, "WECHSEL $line")
-            if (TestLog.running) TestLog.reason(why)
+            if (TestLog.on(context)) TestLog.reason(why)
         } catch (_: Exception) {}
     }
 
@@ -694,8 +694,8 @@ class HitMix(
                 }
                 val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
                 TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"} (bereit=${p.playWhenReady} Zustand=${p.playbackState} Unterdr.=${p.playbackSuppressionReason} Lautst.=${"%.1f".format(p.volume)})")
-                if (TestLog.on(context)) TestLog.joinSample(context, muted(), SoundSense.state == SoundSense.State.TALK)
-                if (TestLog.running) TestLog.sample(muted(), SoundSense.state == SoundSense.State.TALK, !p.isPlaying)
+                if (TestLog.on(context)) TestLog.joinSample(context, muted(), SoundSense.state == SoundSense.State.TALK, if (TestLog.running) 2 else 6)
+                if (TestLog.on(context)) TestLog.sample(muted(), SoundSense.state == SoundSense.State.TALK, !p.isPlaying, if (TestLog.running) 2 else 6)
                 NowSong.title?.let { tt -> if (TestLog.running && (MixLogic.isStationTag(tt) || Ads.isAd(tt))) TestLog.add(context, "PRÜFUNG Anzeige FALSCH: Sender-Text/Werbung als Titel gezeigt: $tt") }
             }
             // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
@@ -1128,8 +1128,8 @@ class HitMix(
     private fun commit(c: Choice): MediaItem {
         val n = c.now
         if (TestLog.on(context)) TestLog.joinStart(context, n.station.name)
-        if (TestLog.running) TestLog.add(context, "WAHL ${TestLog.stamp()} ${n.station.name}: ${n.title} | " + diagCounts())
-        if (TestLog.running) {
+        if (TestLog.on(context)) TestLog.add(context, "WAHL ${TestLog.stamp()} ${n.station.name}: ${n.title} | " + diagCounts())
+        if (TestLog.on(context)) {
             val tn = System.currentTimeMillis()
             val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
             val left = if (LiveIndex.sinceKnown(n, tn) && dur > 0) (dur - (tn - n.since)) / 1000 else -1L
