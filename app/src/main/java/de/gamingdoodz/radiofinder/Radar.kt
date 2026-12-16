@@ -158,7 +158,7 @@ object Radar {
             val url = o.optString("url").ifBlank { return@mapNotNull null }
             val title = o.optString("title").ifBlank { return@mapNotNull null }
             if (!Region.allows(if (o.has("cc")) o.optString("cc") else null)) return@mapNotNull null
-            Station(id, o.optString("name", "Radio"), url, o.optString("favicon"), false) to
+            Station(id, o.optString("name", "Radio"), url, o.optString("favicon"), false, country = o.optString("cc").uppercase().take(2)) to
                 Triple(title, if (o.optBoolean("exact", true)) o.optLong("since") * 1000L else -1L, o.optLong("seen") * 1000L)
         }
     }
@@ -201,7 +201,7 @@ object Radar {
             changed.add(id)
             if (r.length() >= 7) {
                 if (!Region.allows(if (r.length() >= 8) r.optString(7) else null)) continue
-                val st = Station(id, r.optString(1, "Radio"), r.optString(2), r.optString(3), false)
+                val st = Station(id, r.optString(1, "Radio"), r.optString(2), r.optString(3), false, country = (if (r.length() >= 8) r.optString(7) else "").uppercase().take(2))
                 // since = -1: Liedanfang unbekannt (Server hat das Lied erst mittendrin gesehen)
                 val exact = r.length() < 9 || r.optInt(8, 1) == 1
                 // Anfang unbekannt: als negative Zahl, wann der Server das Lied zuerst gesehen hat ("läuft mindestens seit")
