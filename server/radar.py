@@ -2282,6 +2282,65 @@ async def h_testlog_get(req):
     return web.Response(text=("\n".join(ent[1]) + "\n" + "\n".join(ent[2])) if ent else "", content_type="text/plain")
 
 
+# Diagnose senden (nur auf Knopfdruck in der App): Textprotokoll der App-Entscheidungen (Sender, Titel, Gründe, Zahlen).
+# Keine Kennung, keine IP, kein Standort. Höchstens 2000 Zeichen je Teil, 200 Teile, 14 Tage, höchstens 150 Teile/Stunde insgesamt.
+DIAG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "diag.json")
+_diag = {"items": None, "recent": []}
+
+
+def _diag_load():
+    if _diag["items"] is None:
+        try:
+            with open(DIAG_FILE, encoding="utf-8") as f:
+                _diag["items"] = json.load(f)
+        except Exception:
+            _diag["items"] = []
+    return _diag["items"]
+
+
+async def h_diag_post(req):
+    t = time.time()
+    rid = (req.query.get("i") or "")[:12]
+    if not rid.isalnum():
+        return web.json_response({"ok": False})
+    try:
+        n = int(req.query.get("n") or 0)
+    except ValueError:
+        return web.json_response({"ok": False})
+    d = (req.query.get("d") or "")[:2000]
+    if not d.strip():
+        return web.json_response({"ok": False})
+    rec = _diag["recent"]
+    rec[:] = [x for x in rec if t - x < 3600]
+    if len(rec) >= 150:
+        return web.json_response({"ok": False})
+    rec.append(t)
+    items = _diag_load()
+    items[:] = [x for x in items if t - x["t"] < 14 * 86400]
+    items.append({"t": int(t), "i": rid, "n": n, "v": (req.query.get("v") or "")[:12], "d": d})
+    del items[:-200]
+    try:
+        with open(DIAG_FILE + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False)
+        os.replace(DIAG_FILE + ".tmp", DIAG_FILE)
+    except Exception:
+        pass
+    return web.json_response({"ok": True})
+
+
+async def h_diag_get(req):
+    items = _diag_load()
+    groups = {}
+    for x in items:
+        groups.setdefault(x["i"], []).append(x)
+    out = []
+    for rid, xs in sorted(groups.items(), key=lambda kv: kv[1][0]["t"]):
+        xs.sort(key=lambda x: x["n"])
+        when = datetime.datetime.fromtimestamp(xs[0]["t"]).strftime("%d.%m. %H:%M")
+        out.append(f"##### Diagnose {rid} · gesendet {when} · Version {xs[0]['v']}\n" + "".join(x["d"] for x in xs))
+    return web.Response(text="\n\n".join(out) or "keine Diagnosen\n", content_type="text/plain")
+
+
 # Testmodus: während eines 20-Min-Selbsttests hört der Server den Sender mit, den das Handy gerade spielt (1 Stream gleichzeitig),
 # und schreibt je 3 s eine Zeile (Musik/Sprache/Stille, grob nach Pegelschwankung). Es wird kein Ton gespeichert oder weitergegeben.
 _tap = {"task": None}
@@ -2372,6 +2431,7 @@ async def main():
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)
                     web.get("/relay", h_gone), web.post("/alexa", h_alexa),
                     web.get("/tlw", h_testlog_post), web.get("/tltap", h_testtap), web.get("/testlog", h_testlog_get),
+                    web.get("/diag", h_diag_post), web.get("/diaglog", h_diag_get),
                     web.get("/rising", h_rising), web.get("/mix", h_gone)])
     runner = web.AppRunner(app, access_log=None)  # keine Such-/IP-Protokolle speichern
     await runner.setup()

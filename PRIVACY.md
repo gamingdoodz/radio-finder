@@ -40,6 +40,9 @@ Damit Liedwechsel ohne Pause klappen, öffnet die App kurz vor Liedende zusätzl
 ## Versteckter Testmodus
 Nur wenn du ihn selbst startest (7× auf die Version tippen), schickt die App ein Testprotokoll (Sender, Titel, Klang-Status, Zahlen, kein Gerätebezug) mit einem zufälligen Code an den Hitradar-Server. Es wird nach 3 Tagen gelöscht und nur mit dem Code abgerufen. Der Server hört dabei den getesteten Sender mit und speichert nur Zahlen, keine Audiodaten.
 
+## Diagnose senden
+Nur wenn du in Mehr → Diagnose selbst auf „Diagnose senden“ tippst, schickt die App den Text der Diagnose (Sender, Liedtitel, Gründe für Wechsel oder Stummschaltung, Zahlen wie Sekunden, WLAN oder mobil, App-Version) an den Hitradar-Server. Es wird keine Kennung, keine IP-Adresse und kein Standort gespeichert; der Server legt den Text mit einer Zufallsnummer ab und löscht ihn nach 14 Tagen. Er dient nur dazu, Fehler der App zu finden.
+
 ## Alexa
 Nutzt du den Hitradar-Skill, verarbeitet Amazon deine Sprache nach den Amazon-Datenschutzhinweisen. Unser Server erhält nur die erkannte Anfrage (z. B. Sender oder Lied) und antwortet mit der Sender-Adresse. Er speichert nichts dazu. Die Musik kommt direkt vom Sender.
 
