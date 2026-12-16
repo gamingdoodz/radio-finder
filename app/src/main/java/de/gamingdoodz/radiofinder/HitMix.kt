@@ -587,6 +587,7 @@ class HitMix(
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
             prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
             TestLog.add(context, "WECHSEL $line")
+            if (TestLog.running) TestLog.reason(why)
         } catch (_: Exception) {}
     }
 
@@ -653,6 +654,7 @@ class HitMix(
                 }
                 val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
                 TestLog.add(context, "${TestLog.stamp()} | $st | ${NowSong.title ?: "-"} | ${if (NowSong.known()) "${NowSong.elapsed() / 1000}/${NowSong.durMs / 1000}s" else "${NowSong.elapsed() / 1000}s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (p.isPlaying) "spielt" else "pausiert"} (bereit=${p.playWhenReady} Zustand=${p.playbackState} Unterdr.=${p.playbackSuppressionReason} Lautst.=${"%.1f".format(p.volume)})")
+                if (TestLog.running) TestLog.sample(muted(), SoundSense.state == SoundSense.State.TALK, !p.isPlaying)
                 NowSong.title?.let { tt -> if (TestLog.running && (MixLogic.isStationTag(tt) || Ads.isAd(tt))) TestLog.add(context, "PRÜFUNG Anzeige FALSCH: Sender-Text/Werbung als Titel gezeigt: $tt") }
             }
             // Werbung/Ansage steht schon im Titel des Streams (z. B. "kaufland.de - Ein bisschen…"): nicht stumm abwarten, sofort weiter
@@ -1081,6 +1083,10 @@ class HitMix(
             val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
             val left = if (LiveIndex.sinceKnown(n, tn) && dur > 0) (dur - (tn - n.since)) / 1000 else -1L
             val bad = almostOver(n, tn) || (left in 0..45) || MixLogic.isStationTag(n.title) || Ads.isAd(n.title) || !MixLogic.isMusicTitle(n.title)
+            run {
+                val known = ((LiveIndex.popularity()[n.normalized] ?: 1) > 1) || (Radar.chartPlays[n.normalized] ?: 0) > 0
+                TestLog.pick(n.station.country, known, Covers.byKey(n.normalized) != null, LiveIndex.sinceKnown(n, tn), bad)
+            }
             TestLog.add(context, "PRÜFUNG Wahl ${if (bad) "FALSCH" else "OK"}: ${n.title} | Rest ${if (left >= 0) "$left s" else "unbekannt"} | Anfang ${if (LiveIndex.sinceKnown(n, tn)) "bekannt" else "unbekannt"} | Cover ${if (Covers.byKey(n.normalized) != null) "ja" else "nein"}")
         }
         // Für "Zurück": vorherigen Sender merken
