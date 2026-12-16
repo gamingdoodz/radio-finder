@@ -321,6 +321,17 @@ object MixLogic {
     fun isGap(db: Float, musicDb: Float): Boolean =
         db < -42f && (musicDb.isNaN() || db < musicDb - 22f)
 
+    /**
+     * Musik/Sprache aus gemittelten YAMNet-Werten (speech, music, singing = höchste Klasse je Gruppe).
+     * Meldet der Sender gerade einen Liedtitel und ist deutlich Gesang dabei, gilt "Sprache" nicht (Gesang/Rap wird oft so erkannt).
+     */
+    fun soundVerdict(speech: Float, music: Float, singing: Float, songTitle: Boolean): SoundSense.State = when {
+        music >= 0.45f && speech < 0.35f -> SoundSense.State.MUSIC
+        speech >= 0.45f && speech >= music * 0.7f ->
+            if (songTitle && singing >= 0.25f && music >= 0.3f) SoundSense.State.UNKNOWN else SoundSense.State.TALK
+        else -> SoundSense.State.UNKNOWN
+    }
+
     // ---------------- Gleiche Lautstärke zwischen Sendern ----------------
 
     /** Zielpegel für Musik (dBFS, gemessen als RMS). */
