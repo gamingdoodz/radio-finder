@@ -2032,6 +2032,15 @@ class MainActivity : ComponentActivity() {
         TestLog.resetStats()
         showHint("Selbsttest läuft 20 Min – Bildschirm anlassen, Handy bleibt stumm", long = true)
         startHitMix(null, "– Test")
+        val testEnd = System.currentTimeMillis() + 20 * 60_000L
+        lifecycleScope.launch {
+            while (TestLog.running && System.currentTimeMillis() < testEnd) {
+                kotlinx.coroutines.delay(60_000L)
+                val left = (testEnd - System.currentTimeMillis()) / 60_000L
+                if (TestLog.running && left > 0) showHint("Selbsttest: noch ca. $left Min", long = false)
+            }
+        }
+        showHint("Selbsttest läuft bis ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(testEnd))} Uhr (20 Min)", long = true)
         testJob = lifecycleScope.launch {
             try {
                 val end = System.currentTimeMillis() + 20 * 60_000L
