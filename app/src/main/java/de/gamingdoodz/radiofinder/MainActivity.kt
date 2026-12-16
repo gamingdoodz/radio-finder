@@ -2129,27 +2129,11 @@ class MainActivity : ComponentActivity() {
 
         settingsGroup("Hilfe", listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
-                fun fmt(l: List<Pair<String, List<String>>>) = l.joinToString("\n\n") { (t, items) -> t + "\n" + items.joinToString("\n") { "•  $it" } }
-                android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(fmt(Changes.list.take(1)))
-                    .setPositiveButton("OK", null)
-                    .setNeutralButton("Früher") { _, _ ->
-                        android.app.AlertDialog.Builder(this).setTitle("Früher").setMessage(fmt(Changes.list.drop(1))).setPositiveButton("OK", null).show()
-                    }.show()
+                newsSheet(0)
             },
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
             Row.Setting(R.drawable.ic_radar, "Diagnose (Wechsel-Protokoll)", "Wann und warum der Hit-Mix gewechselt oder stumm geschaltet hat") {
-                val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(15)
-                val text = if (lines.isEmpty()) "Noch nichts aufgezeichnet." else lines.joinToString("\n\n") { l ->
-                    val p = l.split(" | ")
-                    if (p.size == 3 && p[1] == "NOTIZ") p[0].take(5) + "  " + p[2] else if (p.size < 6) l else {
-                        val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
-                        val zeit = if (n.size >= 2) "Lied ${n[0]} s von ${n[1]} s, noch ${(n[1] - n[0]).coerceAtLeast(0)} s" else "Lied seit ${n.firstOrNull() ?: 0} s, Länge unbekannt"
-                        val ton = when { p[4].endsWith("MUSIC") -> "Musik" ; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
-                        p[0].take(5) + "  " + HitMix.plainWhy(p[1]) + "\nLief: " + p[2] + "\n" + zeit + " · Ton: " + ton + (if (p[5].endsWith("ja")) " · stumm" else "") +
-                            (if (p.size >= 9) "\n" + p[6] + " · " + p[7] + " · " + p[8] else "")
-                    }
-                }
-                android.app.AlertDialog.Builder(this).setTitle("Diagnose: letzte 15 Einträge").setMessage(text).setPositiveButton("OK", null).show()
+                diagSheet()
             },
         ))
 
@@ -2864,6 +2848,38 @@ class MainActivity : ComponentActivity() {
                 if (!last) Option(R.drawable.ic_close, "Überspringen", null) {} else null,
             )
         )
+    }
+
+    /** Neuerungen im App-Stil: ein Monat pro Fenster, Symbol je Punkt, unten "Früher". */
+    private fun newsSheet(i: Int) {
+        val (title, items) = Changes.list.getOrNull(i) ?: return
+        val icons = listOf(R.drawable.ic_sparkle, R.drawable.ic_bolt, R.drawable.ic_radio, R.drawable.ic_star, R.drawable.ic_heart, R.drawable.ic_eq)
+        val opts = items.mapIndexed { k, t -> Option(icons[k % icons.size], t, null) {} }.toMutableList()
+        if (i + 1 < Changes.list.size) opts.add(Option(R.drawable.ic_back, "Früher: " + Changes.list[i + 1].first, null) { newsSheet(i + 1) })
+        sheet("Neuerungen", title, null, "", false, null, opts)
+    }
+
+    /** Diagnose: was die App entschieden hat und warum (Wechsel, Stumm, Senderwahl, Sperren). */
+    private fun diagSheet() {
+        val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(20)
+        val opts = lines.map { l ->
+            val p = l.split(" | ")
+            val time = p[0].take(5)
+            if (p.size == 3 && p[1] == "NOTIZ") {
+                val ic = if (p[2].startsWith("Gewählt")) R.drawable.ic_radio else R.drawable.ic_close
+                Option(ic, "$time  " + p[2].substringBefore(":"), p[2].substringAfter(": ", "")) {}
+            } else if (p.size < 6) Option(R.drawable.ic_bolt, "$time  " + l, null) {}
+            else {
+                val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
+                val zeit = if (n.size >= 2) "Lied ${n[0]} s von ${n[1]} s, noch ${(n[1] - n[0]).coerceAtLeast(0)} s" else "Lied seit ${n.firstOrNull() ?: 0} s, Länge unbekannt"
+                val ton = when { p[4].endsWith("MUSIC") -> "Musik"; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
+                val stumm = p[1].startsWith("Stumm")
+                Option(if (stumm) R.drawable.ic_mic else R.drawable.ic_bolt, "$time  " + HitMix.plainWhy(p[1]),
+                    "Lief: " + p[2] + "\n" + zeit + " · Ton: " + ton + (if (p[5].endsWith("ja")) " · stumm" else "") +
+                        (if (p.size >= 9) "\n" + p[6] + " · " + p[7] + " · " + p[8] else "")) {}
+            }
+        }.ifEmpty { listOf(Option(R.drawable.ic_radar, "Noch nichts aufgezeichnet", "Starte einen Hit-Mix, dann erscheinen hier die Entscheidungen der App.") {}) }
+        sheet("Diagnose", "Warum die App gewechselt, stumm geschaltet oder einen Sender gewählt hat", null, "", false, null, opts)
     }
 
     /** Eigenes Auswahlfenster, das von unten hereinfährt. */
