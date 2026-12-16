@@ -1,0 +1,14 @@
+name: Diagnosen holen
+# Von Hand: liest alle per "Diagnose senden" eingegangenen Diagnosen (letzte 14 Tage) vom Hitradar-Server.
+on:
+  workflow_dispatch:
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Diagnosen vom Server lesen
+        run: |
+          r=$(curl -s -m 20 "https://130-61-78-232.sslip.io:8080/diaglog" || curl -s -m 20 "http://130.61.78.232/diaglog" || true)
+          echo "=== DIAGNOSEN ==="
+          echo "$r"
+          echo "=== ENDE ==="
