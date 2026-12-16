@@ -28,13 +28,29 @@ Für Android Auto kann Hitradar Verkehrsmeldungen von Sendern deiner Region anbi
 ## Hörer-Meldungen (anonym)
 Hört die App selbst, wann ein Lied auf einem Sender anfängt oder dass dort länger Sprache/Werbung läuft, meldet sie **nur Sender-ID, Liedtitel und Zeitpunkt** an den Hitradar-Server. So wird die Laufleiste für alle genauer und Sender mit Werbung können gemieden werden. Es werden keine Kennung und keine IP-Adresse gespeichert.
 
+## Länder- und Regionsangabe
+Für „Bekannte Lieder“ (Charts) und die Zusatzsuche schickt die App nur ein **Länderkürzel bzw. eine Region** (aus deiner Spracheinstellung oder der gewählten Region, nicht aus dem Standort) an den Hitradar-Server. Keine Kennung, keine Speicherung zu deiner Person.
+
+## Notbremse (Fernschalter)
+Die App liest beim Start eine kleine Textdatei aus einem öffentlichen GitHub-Repo, mit der der Entwickler Hitradar im Notfall drosseln oder abschalten kann. Dabei sieht GitHub – wie bei jedem Abruf – deine IP-Adresse. Es werden keine Daten über dich gesendet.
+
+## Vorhören
+Damit Liedwechsel ohne Pause klappen, öffnet die App kurz vor Liedende zusätzlich einen anderen Sender (stumm, nichts wird gespeichert). Dieser Sender sieht wie beim normalen Hören deine IP-Adresse.
+
+## Versteckter Testmodus
+Nur wenn du ihn selbst startest (7× auf die Version tippen), schickt die App ein Testprotokoll (Sender, Titel, Klang-Status, Zahlen, kein Gerätebezug) mit einem zufälligen Code an den Hitradar-Server. Es wird nach 3 Tagen gelöscht und nur mit dem Code abgerufen. Der Server hört dabei den getesteten Sender mit und speichert nur Zahlen, keine Audiodaten.
+
+## Alexa
+Nutzt du den Hitradar-Skill, verarbeitet Amazon deine Sprache nach den Amazon-Datenschutzhinweisen. Unser Server erhält nur die erkannte Anfrage (z. B. Sender oder Lied) und antwortet mit der Sender-Adresse. Er speichert nichts dazu. Die Musik kommt direkt vom Sender.
+
 ## Verbindungen zu anderen Diensten
 Damit die App funktioniert, ruft sie Inhalte direkt von diesen Diensten ab. Dabei sieht der jeweilige Dienst – wie bei jedem Webseitenaufruf – deine IP-Adresse:
 - Internetradio-Sender und radio-browser.info (Senderliste, laufende Titel)
 - Deezer (Charts, Vorschauen), Jamendo, Audius, Internet Archive / LibriVox (freie Musik und Hörbücher)
 - Apple iTunes-Suche (nur Liedlänge, falls andere Quellen sie nicht kennen)
 - Apple Podcasts-Verzeichnis und die jeweiligen Podcast-Anbieter (Hörspiele)
-- GitHub (Prüfung auf neue Versionen, nur bei Installation außerhalb von Google Play)
+- GitHub (Notbremse, siehe oben; Prüfung auf neue Versionen nur bei Installation außerhalb von Google Play)
+- Google Play (Hinweis auf App-Updates bei Installation über Google Play)
 
 Für deren Datenverarbeitung gelten die Datenschutzerklärungen dieser Anbieter.
 

@@ -111,6 +111,7 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 
 ## Offen
 
+- Recht (16.12.): PRIVACY.md um Fernschalter, Vorhören, Testmodus, Alexa, Länderkürzel ergänzt. Offen für Betreiber: Name „Hitradar“ im DPMA-Register prüfen, Impressum-Pflicht (Name+Anschrift in Play-Store-Eintrag/Website), Play-Datensicherheit-Formular mit PRIVACY.md abgleichen, Radio-Preroll nie umgehen (OGH 4 Ob 249/15v).
 - Android Auto, Hit-Mix, Playlists, Nachrichten im Auto testen (nur gebaut, nicht im Auto geprüft). Ebenso Klang (Equalizer) und Klang-Erkennung (YAMNet).
 - Prüfen, ob Hitradar `budget.hitradar.level` richtig liest, sobald Valdrakor es liefert (`/health` → `modus_quelle`).
 - Server wartet auf das nächste Valdrakor-Update: `lage.json` fehlt, `/api/last` hat noch kein `updateErlaubt` (Stand 27.11. 8 Uhr).
