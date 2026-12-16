@@ -931,8 +931,15 @@ class HitMix(
         val t = System.currentTimeMillis()
         if (r) talkHoldUntil = t + 3_000L
         // Kein Flackern Stumm/Laut: nach Sprache mindestens 3 s stumm bleiben, auch wenn die Erkennung kurz "Musik" meldet
-        if (!r) { if (talkSince != 0L && t < talkHoldUntil) return true; talkSince = 0L; return false }
-        if (talkSince == 0L) talkSince = t
+        if (!r) { if (talkSince != 0L && t < talkHoldUntil) return true; if (talkSince != 0L) logSwitch("Stumm vorbei: wieder laut nach ${(t - talkSince) / 1000} s"); talkSince = 0L; return false }
+        if (talkSince == 0L) {
+            talkSince = t
+            logSwitch("Stumm geschaltet: " + when {
+                NowSong.title == null -> "Sprache gehört, Sender nennt keinen Titel"
+                NowSong.known() && NowSong.elapsed() > NowSong.durMs - 15_000L -> "Lied fast zu Ende, Sprache gehört"
+                else -> "Sprache oder Werbung gehört, Titel noch Lied"
+            })
+        }
         // Nie endlos stumm (Nachrichten, Talkshow, nichts anderes zu finden): nach 5 Min. wieder hörbar (lieber stumm als Sprache)
         return t - talkSince < 300_000L
     }
