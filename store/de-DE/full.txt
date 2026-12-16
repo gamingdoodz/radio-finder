@@ -1,0 +1,26 @@
+Hitradar findet für dich, wo dein Lied gerade im Radio läuft, und spielt es sofort ab. Dazu ein Hit-Mix, der sich anfühlt wie ein Musikplayer: immer ein passender Hit, direkt vom Radiosender.
+
+LIED SUCHEN
+Lied eingeben, Hitradar prüft hunderte (mobil) bis tausende (WLAN) Internetradios und startet den Sender, auf dem es gerade läuft.
+
+WÄCHTER
+Läuft das Lied gerade nirgends? Hitradar sucht weiter und meldet sich, sobald es kommt.
+
+HIT-MIX
+Springt von Sender zu Sender, immer zu einem Hit, der gerade anfängt. Weiter und Zurück wie im Musikplayer. Charts je Land, Mixe nach Genre und Stimmung, Weihnachts-Mix im Dezember. Bekannte Lieder kommen öfter.
+
+WERBUNG UND VERKEHR
+Werbung wird automatisch stumm. Im Auto nur Verkehrsmeldungen für deine Region.
+
+ANDROID AUTO
+Reihe „Läuft gerade im Radio“, Live nach Buchstaben A–Z, Hit-Mixe, Favoriten und Suche per Sprache: „Hey Google, spiel [Lied] auf Hitradar“.
+
+AUCH DABEI
+• Favoriten und „Sender merken“
+• Radio-Wecker und Schlaf-Timer
+• Casten, Widgets für den Startbildschirm
+• Alexa-Skill
+• Nachrichten, Kinderradios und freie Musik (Jamendo, Audius, Internet Archive)
+• Sendersuche weltweit (radio-browser.info)
+
+Kostenlos, ohne Konto. Radio wird nie gespeichert oder weitergeleitet, jeder Sender kommt direkt vom Anbieter.
