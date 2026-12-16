@@ -2906,16 +2906,25 @@ class MainActivity : ComponentActivity() {
                 diagDetail("$time  $from → $to", g.reversed())
             }
         }.ifEmpty { listOf(Option(R.drawable.ic_radar, "Noch nichts aufgezeichnet", "Starte einen Hit-Mix, dann erscheinen hier die Entscheidungen der App.") {}) }
-        val copy = Option(R.drawable.ic_share, "Alles kopieren", "Ganzer Text mit allen Schritten, zum Einfügen und Schicken") {
-            val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "?" }
+        val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "?" }
+        fun diagText(): String {
             val body = lines.reversed().joinToString("\n") { p ->
                 if (p.size == 3) "${p[0]}  ${p[2]}" else if (p.size < 6) p.joinToString(" | ") else "${p[0]}  ${HitMix.plainWhy(p[1])} | ${p[2]} | ${p[3]} | ${p[4]} | ${p[5]}" + (if (p.size >= 9) " | ${p[6]} | ${p[7]} | ${p[8]}" else "")
             }
-            val text = "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + body
+            return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + body
+        }
+        val copy = Option(R.drawable.ic_share, "Alles kopieren", "Ganzer Text mit allen Schritten, zum Einfügen und Schicken") {
+            val text = diagText()
             (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Diagnose", text))
             showHint("Diagnose kopiert – jetzt einfügen und schicken")
         }
-        sheet("Diagnose", "Ein Wechsel pro Karte. Antippen zeigt alle Einzelschritte", null, "", false, null, listOf(copy) + opts)
+        val send = Option(R.drawable.ic_radar, "Diagnose senden", "Schickt nur diesen Text (Sender, Titel, Gründe) anonym an den Hitradar-Server, damit Fehler gefunden werden. Keine Kennung, keine IP, kein Standort. Wird nach 14 Tagen gelöscht.") {
+            if (lines.isEmpty()) showHint("Noch nichts zu senden") else lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { Radar.sendDiag(diagText(), ver ?: "?") }
+                showHint(if (ok) "Diagnose gesendet – danke!" else "Senden hat nicht geklappt")
+            }
+        }
+        sheet("Diagnose", "Ein Wechsel pro Karte. Antippen zeigt alle Einzelschritte", null, "", false, null, listOf(copy, send) + opts)
     }
 
     /** Alle Einzelschritte eines Wechsels (ältester zuerst), mit Sekunden, Ton, Netz. */
