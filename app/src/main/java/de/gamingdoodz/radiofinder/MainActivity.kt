@@ -2233,7 +2233,7 @@ class MainActivity : ComponentActivity() {
 
         settingsGroup("Rechtliches", listOf(
             Row.Setting(R.drawable.ic_book, "Datenschutz", null) {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/radio-finder/blob/main/PRIVACY.md"))) } catch (_: Exception) {}
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/hitradar-schalter/blob/main/DATENSCHUTZ.md"))) } catch (_: Exception) {}
             },
             Row.Setting(R.drawable.ic_note, "Open-Source-Lizenzen", null) {
                 android.app.AlertDialog.Builder(this)
