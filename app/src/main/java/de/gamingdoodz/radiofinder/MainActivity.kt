@@ -2902,9 +2902,29 @@ class MainActivity : ComponentActivity() {
                 listOf(zeit, "Ton: $ton", if (p.size >= 9) p[6] else "", if (p.size >= 9) p[7] else "").filter { it.isNotBlank() }.joinToString(" · ")
             }
             Option(if (pick != null) R.drawable.ic_radio else R.drawable.ic_bolt, "$time  $from → $to",
-                listOfNotNull(song.ifBlank { null }, why.joinToString(" → ").ifBlank { null }, det).joinToString("\n")) {}
+                listOfNotNull(song.ifBlank { null }, why.joinToString(" → ").ifBlank { null }, det).joinToString("\n") + "\nAntippen: alle Schritte") {
+                diagDetail("$time  $from → $to", g.reversed())
+            }
         }.ifEmpty { listOf(Option(R.drawable.ic_radar, "Noch nichts aufgezeichnet", "Starte einen Hit-Mix, dann erscheinen hier die Entscheidungen der App.") {}) }
-        sheet("Diagnose", "Ein Wechsel pro Karte: von → nach, Gründe, Details", null, "", false, null, opts)
+        sheet("Diagnose", "Ein Wechsel pro Karte. Antippen zeigt alle Einzelschritte", null, "", false, null, opts)
+    }
+
+    /** Alle Einzelschritte eines Wechsels (ältester zuerst), mit Sekunden, Ton, Netz. */
+    private fun diagDetail(title: String, steps: List<List<String>>) {
+        val opts = steps.map { p ->
+            val time = p[0]
+            if (p.size == 3) Option(if (p[2].startsWith("Gewählt")) R.drawable.ic_radio else R.drawable.ic_close, "$time  " + p[2].substringBefore(": \"").substringBefore(":"), p[2].substringAfter(": ", "").ifBlank { null }) {}
+            else if (p.size < 6) Option(R.drawable.ic_bolt, "$time  " + p.joinToString(" | "), null) {}
+            else {
+                val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
+                val zeit = if (n.size >= 2) "Lied ${n[0]} s von ${n[1]} s, noch ${(n[1] - n[0]).coerceAtLeast(0)} s" else "Lied seit ${n.firstOrNull() ?: 0} s, Länge unbekannt"
+                val ton = when { p[4].endsWith("MUSIC") -> "Musik"; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
+                Option(if (p[1].startsWith("Stumm")) R.drawable.ic_mic else R.drawable.ic_bolt, "$time  " + HitMix.plainWhy(p[1]),
+                    "Lief: " + p[2] + "\n" + zeit + " · Ton: " + ton + (if (p[5].endsWith("ja")) " · stumm" else "") +
+                        (if (p.size >= 9) "\n" + p[6] + " · " + p[7] + " · " + p[8] else "")) {}
+            }
+        }
+        sheet(title, "Alle Schritte, ältester zuerst", null, "", false, null, opts + Option(R.drawable.ic_back, "Zurück zur Diagnose", null) { diagSheet() })
     }
 
     /** Eigenes Auswahlfenster, das von unten hereinfährt. */
