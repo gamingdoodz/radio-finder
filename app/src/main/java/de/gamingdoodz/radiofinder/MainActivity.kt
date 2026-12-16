@@ -270,13 +270,14 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(R.id.navSettings).setOnClickListener { selectTab(Tab.SETTINGS) }
 
         mini.setOnClickListener { showFull(true) }
-        findViewById<View>(R.id.miniPlay).setOnClickListener { togglePlay() }
-        findViewById<View>(R.id.miniNext).setOnClickListener { next() }
+        findViewById<View>(R.id.miniPlay).setOnClickListener { it.buzz(); togglePlay() }
+        findViewById<View>(R.id.miniNext).setOnClickListener { it.buzz(); next() }
 
         findViewById<View>(R.id.fullClose).setOnClickListener { showFull(false) }
-        findViewById<View>(R.id.fullPlay).setOnClickListener { togglePlay() }
-        findViewById<View>(R.id.fullNext).setOnClickListener { next() }
+        findViewById<View>(R.id.fullPlay).setOnClickListener { it.buzz(); togglePlay() }
+        findViewById<View>(R.id.fullNext).setOnClickListener { it.buzz(); next() }
         findViewById<View>(R.id.fullPrev).setOnClickListener {
+            it.buzz()
             forgetWanted()
             val c = controller ?: return@setOnClickListener
             // Im Hit-Mix: vorheriger Sender (wie in der Benachrichtigung)
@@ -284,6 +285,7 @@ class MainActivity : ComponentActivity() {
             else c.seekToPreviousMediaItem()
         }
         findViewById<View>(R.id.fullStop).setOnClickListener {
+            it.buzz()
             forgetWanted()
             if (HitMix.activeName(this) != null) stopHitMix()
             controller?.stop()
@@ -291,6 +293,7 @@ class MainActivity : ComponentActivity() {
             showFull(false)
         }
         findViewById<View>(R.id.fullFav).setOnClickListener {
+            it.buzz()
             // Radio mit Lied: das Herz merkt sich das Lied (wie bei Spotify); den Sender merkt man im •••-Menü
             val song = radioSong()
             if (song != null) {
@@ -3643,7 +3646,7 @@ class MainActivity : ComponentActivity() {
             fav.setImageResource(if (Favorites.isFav(this@MainActivity, e.id)) R.drawable.ic_heart else R.drawable.ic_heart_outline)
             fav.setOnClickListener { Favorites.toggle(this@MainActivity, e) }
             v.setOnClickListener { onEntryTap(e, row.section) }
-            v.setOnLongClickListener { itemMenu(e, row.section); true }
+            v.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); itemMenu(e, row.section); true }
         }
     }
 
@@ -3703,7 +3706,10 @@ class MainActivity : ComponentActivity() {
             v.findViewById<TextView>(R.id.subtitle).text = e.subtitle
             v.findViewById<View>(R.id.badge).visibility = if (live) View.VISIBLE else View.GONE
             v.setOnClickListener { onEntryTap(e, entries) }
-            v.setOnLongClickListener { itemMenu(e, entries); true }
+            v.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); itemMenu(e, entries); true }
         }
     }
 }
+
+/** Kurzes, dezentes Vibrations-Feedback (folgt der Systemeinstellung "Touch-Feedback"). */
+private fun View.buzz() { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
