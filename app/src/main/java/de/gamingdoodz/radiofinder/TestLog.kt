@@ -71,9 +71,9 @@ object TestLog {
         jAt = System.currentTimeMillis(); jName = name; jSecs = 0; jOpen = true
     }
 
-    fun joinSample(c: Context, muted: Boolean, talk: Boolean) {
+    fun joinSample(c: Context, muted: Boolean, talk: Boolean, step: Int = 3) {
         if (!jOpen) return
-        if (muted || talk) jSecs += 3
+        if (muted || talk) jSecs += step
         if (System.currentTimeMillis() - jAt >= 45_000L) joinEnd(c)
     }
 
@@ -86,7 +86,9 @@ object TestLog {
         add(c, "EINSTIEG $jName | Sprache/Stille in den ersten 45 s: ${if (hit) "JA, ca. $jSecs s" else "nein ($jSecs s)"}")
     }
 
+    private var statsSince = System.currentTimeMillis()
     fun resetStats() {
+        statsSince = System.currentTimeMillis()
         joins = 0; joinsHit = 0; joinSecsSum = 0; joinNames.clear(); jOpen = false
         reasons.clear(); countries.clear()
         samples = 0; mutedN = 0; talkN = 0; pausedN = 0; quietRun = 0; quietMax = 0
@@ -94,12 +96,15 @@ object TestLog {
     }
 
     /** Alle 2 s im Selbsttest: stumm / Sprache erkannt / nicht spielend; längste Stille am Stück. */
-    fun sample(muted: Boolean, talk: Boolean, paused: Boolean) {
+    fun sample(muted: Boolean, talk: Boolean, paused: Boolean, step: Int = 2) {
+        // Alltags-Protokoll (ohne Selbsttest): alle 30 Min eine Zusammenfassung, dann Zähler neu
+        val c = jCtx
+        if (!running && c != null && samples > 0 && System.currentTimeMillis() - statsSince > 30 * 60_000L) { add(c, summary()); resetStats() }
         samples++
         if (muted) mutedN++
         if (talk) talkN++
         if (paused) pausedN++
-        if (muted || paused) { quietRun++; if (quietRun > quietMax) quietMax = quietRun } else quietRun = 0
+        if (muted || paused) { quietRun += step / 2; if (quietRun > quietMax) quietMax = quietRun } else quietRun = 0
     }
 
     fun reason(why: String) { val k = why.substringBefore(":").take(30); reasons[k] = (reasons[k] ?: 0) + 1 }
