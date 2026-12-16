@@ -30,7 +30,7 @@ Gute-Nacht-Geschichten, Märchen, Krimis und freie Hörbücher. Merkt sich, wo d
 Kinderradios, Kinderlieder und Geschichten – mit Kinder-Modus (PIN) und Einschlaf-Modus.
 
 ★ AUSSERDEM
-Radio-Wecker, Schlaf-Timer, Widget, Favoriten, „Sender merken“, Alexa-Skill, Lautstärke-Angleich, Datensparmodus, Sendersuche weltweit.
+Radio-Wecker, Schlaf-Timer, Widget, Favoriten, „Sender merken“, Google Cast, Lautstärke-Angleich, Datensparmodus, Sendersuche weltweit.
 
 Keine Anmeldung. Keine Werbung von uns. Keine Datensammlung.
 
