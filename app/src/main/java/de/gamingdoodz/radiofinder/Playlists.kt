@@ -184,19 +184,17 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). */
 object Changes {
     val list = listOf(
-        "November 2026 – großes Update" to listOf(
-            "Übersichtlichere Startseite: Schnellstart, Jetzt im Radio, Meistgespielt, Charts",
-            "Playlists: fertige Playlists mit bekannten Liedern und eigene Playlists – als Radio-Mix abspielen",
-            "Wünsch dir was direkt im Suchfeld (✨) – auch per Sprache",
-            "Radiosender suchen: alle rund 50.000 Sender",
-            "Hit-Mix nutzt alle laufenden Sender und spielt bekannte Lieder zuerst",
-            "Werbung am Senderanfang wird erkannt und für alle gemerkt",
-            "Wunschlieder repariert: werden zuverlässig gefunden, Suche läuft höchstens 1 Stunde",
-            "Hell- und Dunkel-Design, Schriftgröße, kompakte Ansicht",
-            "Meistgespielt im Radio: was heute auf allen Sendern am häufigsten lief",
-            "Mehr davon: ähnliche Lieder, gelernt aus dem Radio",
-            "Lied-Cover statt Senderlogos, auch in Android Auto und im Widget",
-            "Großes Widget, Teilen-Knopf, Verlauf mit Uhrzeit",
+        "Dezember 2026" to listOf(
+            "Hit-Mix wie ein Musikplayer: angetipptes Lied, danach passender Mix",
+            "Android Auto: \"Läuft gerade im Radio\" und Live nach Buchstaben",
+            "Weihnachts-Mix, Charts je Land, Vorhören vor Liedende",
+            "Weniger Werbung, kein Stumm/Laut-Flackern",
+            "Schneller Start, weniger Daten und Akku",
+        ),
+        "November 2026" to listOf(
+            "Neue Startseite, Playlists, Wünsch dir was (✨) per Text oder Sprache",
+            "Suche in rund 50.000 Radiosendern",
+            "Werbeerkennung, Hell/Dunkel-Design, Lied-Cover, Widget",
         ),
     )
 }

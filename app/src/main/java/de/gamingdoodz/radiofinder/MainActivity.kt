@@ -2116,13 +2116,21 @@ class MainActivity : ComponentActivity() {
 
         settingsGroup("Hilfe", listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
-                val text = Changes.list.joinToString("\n\n") { (title, items) -> title + "\n" + items.joinToString("\n") { "•  $it" } }
-                android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(text).setPositiveButton("OK", null).show()
+                fun fmt(l: List<Pair<String, List<String>>>) = l.joinToString("\n\n") { (t, items) -> t + "\n" + items.joinToString("\n") { "•  $it" } }
+                android.app.AlertDialog.Builder(this).setTitle("✨ Neuerungen").setMessage(fmt(Changes.list.take(1)))
+                    .setPositiveButton("OK", null)
+                    .setNeutralButton("Früher") { _, _ ->
+                        android.app.AlertDialog.Builder(this).setTitle("Früher").setMessage(fmt(Changes.list.drop(1))).setPositiveButton("OK", null).show()
+                    }.show()
             },
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
             Row.Setting(R.drawable.ic_radar, "Wechsel-Protokoll", "Wann und warum der Hit-Mix umgeschaltet hat") {
-                val text = HitMix.prefs(this).getString("switchlog", "")!!.ifBlank { "Noch nichts aufgezeichnet." }
-                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel").setMessage(text).setPositiveButton("OK", null).show()
+                val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(15)
+                val text = if (lines.isEmpty()) "Noch nichts aufgezeichnet." else lines.joinToString("\n\n") { l ->
+                    val p = l.split(" | ")
+                    if (p.size < 6) l else p[0].take(5) + "  " + p[1] + "\n" + p[2] + "\n" + p[3] + if (p[5].endsWith("ja")) " · stumm" else ""
+                }
+                android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel (15)").setMessage(text).setPositiveButton("OK", null).show()
             },
         ))
 
