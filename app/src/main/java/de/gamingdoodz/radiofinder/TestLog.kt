@@ -81,7 +81,7 @@ object TestLog {
         picks++
         val c = country.uppercase().ifEmpty { "?" }
         countries[c] = (countries[c] ?: 0) + 1
-        if (c in setOf("DE", "AT", "CH", "LI", "LU")) picksDach++ else if (c != "?") picksForeign++ else picksNoCountry++
+        if (c.uppercase() in Region.home()) picksDach++ else if (c != "?") picksForeign++ else picksNoCountry++
         if (known) picksKnown++
         if (!hasCover) picksNoCover++
         if (!startKnown) picksNoStart++

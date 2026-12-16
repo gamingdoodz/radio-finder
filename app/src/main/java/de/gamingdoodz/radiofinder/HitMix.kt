@@ -1160,7 +1160,7 @@ class HitMix(
         val currentTitle = currentStationId?.let { LiveIndex.get(it) }?.normalized
         val noSongs = Dislikes.songs(context); val noArtists = Dislikes.artists(context)
         val popF = LiveIndex.popularity()
-        val dach = setOf("DE", "AT", "CH", "LI", "LU")
+        val dach = Region.home()
         val pool = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
                 LiveIndex.isMusic(it.title) && !banned(it.station.id) &&
@@ -1168,7 +1168,7 @@ class HitMix(
                 (!themeOnly || themeWords?.containsMatchIn(it.title) == true) &&
                 // Ein Lied heißt "Künstler - Titel": Sendungsnamen wie "Eftermiddag i P4 Stockholm" nie als Lied nehmen
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
-                // Sender außerhalb DE/AT/CH nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
+                // Sender außerhalb des eigenen Landes (DE/AT/CH bzw. Handy-Region) nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
                 (it.station.country.isEmpty() || it.station.country.uppercase() in dach || (popF[it.normalized] ?: 1) > 1 || (Radar.chartPlays[it.normalized] ?: 0) > 0) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
                 !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && !almostOver(it, t) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
@@ -1232,7 +1232,7 @@ class HitMix(
                 // Sender, die beim Umschalten lange brauchen (Lücke), nach hinten
                 val slow = startDelay(n.station.id).let { d -> if (d > 6_000L) 400_000L else if (d > 3_000L) d * 40 else if (d in 1L..2_500L) -120_000L else 0L }   // schnelle Sender (unter 2,5 s bis zum Ton) zuerst: kein Warten beim Umschalten
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
-                val foreign = n.station.country.let { c -> if (c.isEmpty()) 400_000L else if (c !in setOf("DE", "AT", "CH", "LI", "LU")) 900_000L else 0L }
+                val foreign = n.station.country.let { c -> if (c.isEmpty()) 400_000L else if (c !in Region.home()) 900_000L else 0L }
                 Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
                     (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) + unknown - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
