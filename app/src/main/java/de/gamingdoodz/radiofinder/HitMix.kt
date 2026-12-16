@@ -105,6 +105,13 @@ class HitMix(
     /** Wörter, an denen man ein Themen-Lied im Titel erkennt (z. B. "Christmas"). */
     private var themeWords: Regex? = null
     private var themeOnly = false
+    /** Weihnachts-Mix hängt seit über 45 s auf einem gesperrten Sender (Werbung/Sprache) und findet kein Thema-Lied: dann lieber ein anderer Hit als Werbung. */
+    private val relaxTheme: Boolean get() {
+        if (!themeOnly || !waitingForNext) return false
+        val id = currentStationId ?: return false
+        val b = talkBan[id] ?: return false
+        return System.currentTimeMillis() - b in 45_000L..5 * 60_000L
+    }
     /** Titel, der beim Umschalten lief – ändert er sich, ist das Lied vorbei. */
     private var switchedTitle: String? = null
     /** Mix mit fester Richtung (Rock, Schlager, Künstler, Playlist …): nie "irgendeine Musik" als Ersatz. */
@@ -1167,7 +1174,7 @@ class HitMix(
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
                 LiveIndex.isMusic(it.title) && !banned(it.station.id) &&
                 // Weihnachts-Mix: nur Weihnachtslieder, auch in den Notstufen (kein Schlager von einem Weihnachtssender)
-                (!themeOnly || themeWords?.containsMatchIn(it.title) == true) &&
+                (!themeOnly || relaxTheme || themeWords?.containsMatchIn(it.title) == true) &&
                 // Ein Lied heißt "Künstler - Titel": Sendungsnamen wie "Eftermiddag i P4 Stockholm" nie als Lied nehmen
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
                 // Sender außerhalb des eigenen Landes (DE/AT/CH bzw. Handy-Region) nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
@@ -1196,7 +1203,7 @@ class HitMix(
             .sortedBy { (n, _) -> t - n.since }.take(limit).map { Choice(it.first, it.second) }
         val fromList = liveOf(songs)
         // Weihnachts-Mix: nach dem Lied wählen, nicht nach dem Sender (Weihnachtssender spielen auch Normales)
-        val fromGenre = pool.filter { if (themeOnly) theme(it) else (it.station.id in genreIds || theme(it)) }.map { it to it.normalized }.filter { (_, k) -> ok(k) }
+        val fromGenre = pool.filter { if (themeOnly && !relaxTheme) theme(it) else (it.station.id in genreIds || theme(it)) }.map { it to it.normalized }.filter { (_, k) -> ok(k) }
         val fromArtist = if (strict) emptyList() else pool.filter { n -> byArtist(n) }
             .map { it to it.normalized }.filter { (_, k) -> ok(k) }
         // Irgendeine Musik nur bei offenen Mixen (Charts, Mein Mix): sonst liefe im Rock-Mix plötzlich Schlager
