@@ -681,7 +681,7 @@ class HitMix(
                 (!musicGoesOn() || (SoundSense.quietWithin(3_500) && !stationFits()))
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken, why = if (broken) "Sender kaputt" else "Lied laut Länge vorbei"); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
-            if (muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
+            if ((!waitingForNext || tick % 5 == 0) && muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
                 addAdScore(currentStationId); ban(currentStationId); switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
             }
@@ -900,6 +900,9 @@ class HitMix(
      * (oder das Lied ist laut Länge vorbei). Mitten in einem Lied (Rap, gesprochene Stelle, Intro) nie.
      */
     fun muteForTalk(): Boolean {
+        // Es gibt gerade keinen anderen passenden Hit zum Wechseln und der Sender zeigt ein echtes Lied: nicht stumm bleiben
+        // (Chor/Gesang wird oft als Sprache erkannt: sonst läuft das Lied minutenlang ohne Ton)
+        if (waitingForNext && NowSong.stationId == currentStationId && NowSong.title?.let { MixLogic.isMusicTitle(it) && !Ads.isAd(it) } == true) { talkSince = 0L; return false }
         val r = talkNow()
         val t = System.currentTimeMillis()
         if (r) talkHoldUntil = t + 3_000L
