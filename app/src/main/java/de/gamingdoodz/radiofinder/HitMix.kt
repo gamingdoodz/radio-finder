@@ -105,12 +105,12 @@ class HitMix(
     /** Wörter, an denen man ein Themen-Lied im Titel erkennt (z. B. "Christmas"). */
     private var themeWords: Regex? = null
     private var themeOnly = false
-    /** Weihnachts-Mix hängt seit über 45 s auf einem gesperrten Sender (Werbung/Sprache) und findet kein Thema-Lied: dann lieber ein anderer Hit als Werbung. */
+    /** Weihnachts-Mix hängt seit über 12 s auf einem gesperrten Sender (Werbung/Sprache) und findet kein Thema-Lied: dann lieber ein anderer Hit als Werbung. */
     private val relaxTheme: Boolean get() {
         if (!themeOnly || !waitingForNext) return false
         val id = currentStationId ?: return false
         val b = talkBan[id] ?: return false
-        return System.currentTimeMillis() - b in 45_000L..5 * 60_000L
+        return System.currentTimeMillis() - b in 12_000L..5 * 60_000L
     }
     /** Titel, der beim Umschalten lief – ändert er sich, ist das Lied vorbei. */
     private var switchedTitle: String? = null
