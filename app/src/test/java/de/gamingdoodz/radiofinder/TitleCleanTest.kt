@@ -78,6 +78,7 @@ class SenderKennungTest {
         assertEquals(true, MixLogic.isStationTag("1LIVE DIGGI - Infos und Playlist auch im Netz: 1LIVEDIGGI.de"))
         assertEquals(false, MixLogic.isMusicTitle("1LIVE DIGGI - Infos und Playlist auch im Netz: 1LIVEDIGGI.de"))
         assertEquals(true, MixLogic.isMusicTitle("Sia - Snowman"))
+        assertEquals(false, MixLogic.isMusicTitle("Good old Country - Christmas Special 2020.2"))
         assertEquals(false, MixLogic.isStationTag("*** Verkehr"))
         assertEquals(false, MixLogic.isStationTag("Adele - Hello"))
         assertEquals(false, MixLogic.isStationTag("Wham! - Last Christmas"))
