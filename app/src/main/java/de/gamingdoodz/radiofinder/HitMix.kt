@@ -106,6 +106,7 @@ class HitMix(
 
     /** Startet den Hit-Mix und gibt den ersten Sender zurück (oder null, wenn gerade nichts passt oder inzwischen gestoppt wurde). */
     suspend fun start(genreKey: String?): MediaItem? {
+        logSwitch("Du: Mix gestartet")
         stop()
         val myGen = gen
         fun stale() = gen != myGen
@@ -411,6 +412,7 @@ class HitMix(
     /** Sofort zum nächsten Hit springen. Gibt false zurück, wenn wirklich nichts Passendes läuft. */
     suspend fun next(): Boolean {
         val g = gen
+        logSwitch("Du: Weiter getippt")
         if (TestLog.on(context)) TestLog.add(context, "NUTZER ${TestLog.stamp()} Weiter (Lied ${NowSong.elapsed() / 1000} s von ${if (NowSong.known()) NowSong.durMs / 1000 else -1} s auf ${currentStation?.name})")
         // Sofort: vorbereiteten Kandidaten nehmen bzw. aus dem vorhandenen Stand wählen (kein Warten aufs Netz)
         val item = withContext(Dispatchers.Default) {
@@ -576,6 +578,25 @@ class HitMix(
         }
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
         if (!done && g == gen && at == switchedAt) waitingForNext = true
+    }
+
+    /** Alltagssprache für das Wechsel-Protokoll. */
+    fun plainWhy(w: String): String = when {
+        w.startsWith("Du:") -> w
+        w == "Daumen runter" -> "Du hast Daumen runter gegeben"
+        w == "anderer Titel als erwartet" -> "Auf dem Sender lief ein anderes Lied als gedacht"
+        w == "Titel ist kein Lied mehr" -> "Das Lied war vorbei, es kam Moderation oder Werbung"
+        w == "Sender kaputt" -> "Der Sender lieferte keinen Ton"
+        w == "Lied laut Länge vorbei" -> "Das Lied war laut Länge zu Ende"
+        w == "Sprache gehört" -> "Es wurde nur gesprochen (Moderation/Werbung)"
+        w == "Werbung/Ansage im Titel" -> "Der Titel sah nach Werbung oder Ansage aus"
+        w.startsWith("stumm seit") || w.startsWith("insgesamt") -> "Der Sender war zu lange still"
+        w == "wartet auf nächsten Hit" -> "Nichts Passendes lief, die App suchte neu"
+        w == "Server: Lied vorbei" -> "Der Server meldete: Lied vorbei"
+        w.startsWith("Liedende") -> "Das Lied ging zu Ende, weiter zum nächsten Hit"
+        w.startsWith("Vorhören") -> "Vorgehört: " + w.substringAfter(": ").ifBlank { w }
+        w == "weiter" -> "Die App wechselte von sich aus"
+        else -> w
     }
 
     /** Protokoll der letzten Wechsel (nur Text, kein Ton): wann, warum, was lief. Mehr → Wechsel-Protokoll. */
@@ -983,6 +1004,7 @@ class HitMix(
     /** Zurück zum vorherigen Sender, oder (aus der Wiedergabeliste angetippt) direkt zu einem bestimmten. */
     private fun goBack(targetId: String?): Boolean {
         if (job?.isActive != true) return false
+        logSwitch(if (targetId != null) "Du: Sender aus der Liste gewählt" else "Du: Zurück getippt")
         if (targetId != null) {
             val i = history.indexOfLast { it.id == targetId }
             if (i < 0) return false
@@ -1025,6 +1047,7 @@ class HitMix(
 
     /** Daumen runter im laufenden Mix: merken und sofort zum nächsten passenden Lied. */
     suspend fun dislike(title: String, wholeArtist: Boolean): Boolean {
+        logSwitch(if (wholeArtist) "Du: Künstler ausgeblendet" else "Du: Lied ausgeblendet")
         if (wholeArtist) Dislikes.addArtist(context, title) else Dislikes.addSong(context, title)
         candidate = null
         return if (job?.isActive == true) next() else false
