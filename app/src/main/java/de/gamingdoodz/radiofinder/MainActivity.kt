@@ -2128,11 +2128,12 @@ class MainActivity : ComponentActivity() {
                 val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(15)
                 val text = if (lines.isEmpty()) "Noch nichts aufgezeichnet." else lines.joinToString("\n\n") { l ->
                     val p = l.split(" | ")
-                    if (p.size < 6) l else {
+                    if (p.size == 3 && p[1] == "NOTIZ") p[0].take(5) + "  " + p[2] else if (p.size < 6) l else {
                         val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
                         val zeit = if (n.size >= 2) "Lied ${n[0]} s von ${n[1]} s, noch ${(n[1] - n[0]).coerceAtLeast(0)} s" else "Lied seit ${n.firstOrNull() ?: 0} s, Länge unbekannt"
                         val ton = when { p[4].endsWith("MUSIC") -> "Musik" ; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
-                        p[0].take(5) + "  " + HitMix.plainWhy(p[1]) + "\nLief: " + p[2] + "\n" + zeit + " · Ton: " + ton + if (p[5].endsWith("ja")) " · stumm" else ""
+                        p[0].take(5) + "  " + HitMix.plainWhy(p[1]) + "\nLief: " + p[2] + "\n" + zeit + " · Ton: " + ton + (if (p[5].endsWith("ja")) " · stumm" else "") +
+                            (if (p.size >= 9) "\n" + p[6] + " · " + p[7] + " · " + p[8] else "")
                     }
                 }
                 android.app.AlertDialog.Builder(this).setTitle("Diagnose: letzte 15 Einträge").setMessage(text).setPositiveButton("OK", null).show()
