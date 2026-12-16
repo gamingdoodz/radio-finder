@@ -508,6 +508,8 @@ class HitMix(
         // Viele Sender schicken mitten im Lied ihren Slogan oder "Jetzt auf Radio X" als Titel: hört die
         // Klang-Erkennung noch Musik, ist das Lied nicht vorbei (die Ansage-Erkennung übernimmt, wenn Sprache kommt).
         if (stillMusic()) return
+        // Das Lied läuft laut Länge noch lange (Gesang wurde als Sprache gehört): nicht mitten hinein schneiden
+        if (NowSong.stationId == currentStationId && NowSong.known() && NowSong.durMs - NowSong.elapsed() > 30_000L && !SoundSense.mostlyTalk(12_000)) return
         if (confirmed || sinceSwitch > 25_000) switchNow(why = "Titel ist kein Lied mehr")
     }
 
@@ -741,7 +743,9 @@ class HitMix(
             // hinein schneiden (Betreiber). Gewechselt wird erst kurz vor Schluss, bei Pause, Moderation oder Werbung.
             val songLeft = if (NowSong.stationId == currentStationId && NowSong.known()) NowSong.durMs - NowSong.elapsed() else -1L
             // Sprache hat immer Vorrang: nur halten, wenn die Klang-Erkennung keine Sprache hört
-            val talkHeard = SoundSense.active && (SoundSense.talkFor(2_000) || SoundSense.mostlyTalk(6_000))
+            // Lied läuft laut Server/Titel noch lange: Gesang wird oft als "Sprache" erkannt, dann nur bei lang anhaltender Sprache schneiden
+            val songMid = songLeft > 30_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true
+            val talkHeard = SoundSense.active && (if (songMid) SoundSense.mostlyTalk(12_000) else (SoundSense.talkFor(2_000) || SoundSense.mostlyTalk(6_000)))
             val holdSong = !muted() && !talkHeard && (musicGoesOn() || (songLeft > 12_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true)) &&
                 !SoundSense.quietWithin(2_500) && System.currentTimeMillis() - switchedAt < 8 * 60_000L
             if (waitingForNext && tick % 3 == 0 && !holdSong) { switchNow(why = "wartet auf nächsten Hit"); continue }
