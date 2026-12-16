@@ -2859,27 +2859,52 @@ class MainActivity : ComponentActivity() {
         sheet("Neuerungen", title, null, "", false, null, opts)
     }
 
-    /** Diagnose: was die App entschieden hat und warum (Wechsel, Stumm, Senderwahl, Sperren). */
+    /** Diagnose: pro Wechsel EINE Karte (von → nach, Kette der Gründe, Details einmal). */
     private fun diagSheet() {
-        val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(20)
-        val opts = lines.map { l ->
-            val p = l.split(" | ")
-            val time = p[0].take(5)
-            if (p.size == 3 && p[1] == "NOTIZ") {
-                val ic = if (p[2].startsWith("Gewählt")) R.drawable.ic_radio else R.drawable.ic_close
-                Option(ic, "$time  " + p[2].substringBefore(":"), p[2].substringAfter(": ", "")) {}
-            } else if (p.size < 6) Option(R.drawable.ic_bolt, "$time  " + l, null) {}
-            else {
-                val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
-                val zeit = if (n.size >= 2) "Lied ${n[0]} s von ${n[1]} s, noch ${(n[1] - n[0]).coerceAtLeast(0)} s" else "Lied seit ${n.firstOrNull() ?: 0} s, Länge unbekannt"
-                val ton = when { p[4].endsWith("MUSIC") -> "Musik"; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
-                val stumm = p[1].startsWith("Stumm")
-                Option(if (stumm) R.drawable.ic_mic else R.drawable.ic_bolt, "$time  " + HitMix.plainWhy(p[1]),
-                    "Lief: " + p[2] + "\n" + zeit + " · Ton: " + ton + (if (p[5].endsWith("ja")) " · stumm" else "") +
-                        (if (p.size >= 9) "\n" + p[6] + " · " + p[7] + " · " + p[8] else "")) {}
+        val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.map { it.split(" | ") }
+        // Neueste zuerst; "Gewählt" beendet einen Wechsel, davor (älter) liegen seine Gründe
+        val groups = mutableListOf<MutableList<List<String>>>()
+        for (p in lines) {
+            val isPick = p.size == 3 && p[2].startsWith("Gewählt")
+            if (isPick || groups.isEmpty()) groups.add(mutableListOf(p)) else groups.last().add(p)
+        }
+        fun short(p: List<String>): String? {
+            if (p.size == 3) return when {
+                p[2].startsWith("Sender ") -> p[2].removePrefix("Sender ").substringBefore(" für ") + " gesperrt"
+                else -> null
             }
+            val w = p.getOrElse(1) { "" }
+            return when {
+                w == "Stumm geschaltet" || w.startsWith("Stumm geschaltet") -> "stumm"
+                w.startsWith("Stumm vorbei") -> w.substringAfter("wieder laut nach ").let { "wieder laut nach $it" }
+                w.startsWith("Vorhören") -> w.substringAfter("auf ").let { "$it vorgehört: Sprache" }
+                else -> HitMix.plainWhy(w)
+            }
+        }
+        val opts = groups.take(12).map { g ->
+            val pick = g.firstOrNull()?.takeIf { it.size == 3 && it[2].startsWith("Gewählt") }
+            val chain = (if (pick != null) g.drop(1) else g).reversed()
+            val switches = chain.filter { it.size >= 6 }
+            val from = switches.firstOrNull()?.get(2)?.substringBefore(":")?.trim() ?: "?"
+            val time = (pick ?: g.first())[0].take(5)
+            var to = "sucht noch …"; var song = ""
+            if (pick != null) {
+                val body = pick[2].substringAfter("Gewählt: ")
+                to = body.substringBefore(": \"").substringBefore(", ")
+                song = body.substringAfter("\"", "").substringBefore("\"")
+            }
+            val why = chain.mapNotNull { short(it) }.fold(mutableListOf<String>()) { acc, x -> if (acc.lastOrNull() != x) acc.add(x); acc }
+            val last = switches.lastOrNull()
+            val det = last?.let { p ->
+                val n = Regex("\\d+").findAll(p[3]).map { it.value.toInt() }.toList()
+                val ton = when { p[4].endsWith("MUSIC") -> "Musik"; p[4].endsWith("TALK") -> "Sprache"; else -> "unklar" }
+                val zeit = if (n.size >= 2) "Lied ${n[0]}/${n[1]} s" else "Länge unbekannt"
+                listOf(zeit, "Ton: $ton", if (p.size >= 9) p[6] else "", if (p.size >= 9) p[7] else "").filter { it.isNotBlank() }.joinToString(" · ")
+            }
+            Option(if (pick != null) R.drawable.ic_radio else R.drawable.ic_bolt, "$time  $from → $to",
+                listOfNotNull(song.ifBlank { null }, why.joinToString(" → ").ifBlank { null }, det).joinToString("\n")) {}
         }.ifEmpty { listOf(Option(R.drawable.ic_radar, "Noch nichts aufgezeichnet", "Starte einen Hit-Mix, dann erscheinen hier die Entscheidungen der App.") {}) }
-        sheet("Diagnose", "Warum die App gewechselt, stumm geschaltet oder einen Sender gewählt hat", null, "", false, null, opts)
+        sheet("Diagnose", "Ein Wechsel pro Karte: von → nach, Gründe, Details", null, "", false, null, opts)
     }
 
     /** Eigenes Auswahlfenster, das von unten hereinfährt. */
