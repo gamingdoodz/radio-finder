@@ -1170,7 +1170,7 @@ class HitMix(
         val noSongs = Dislikes.songs(context); val noArtists = Dislikes.artists(context)
         val popF = LiveIndex.popularity()
         val dach = Region.home()
-        val pool = LiveIndex.fresh().filter {
+        val pool0 = LiveIndex.fresh().filter {
             (ids == null || it.station.id in ids) && it.station.id != currentStationId && it.normalized != currentTitle &&
                 LiveIndex.isMusic(it.title) && !banned(it.station.id) &&
                 // Weihnachts-Mix: nur Weihnachtslieder, auch in den Notstufen (kein Schlager von einem Weihnachtssender)
@@ -1182,6 +1182,10 @@ class HitMix(
                 !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && !almostOver(it, t) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
+        }
+        // Eigenes Land zuerst (auch bei "Weltweit"): Ausland nur, wenn im Heimatland gerade nichts Neues Passendes läuft
+        val pool = pool0.filter { it.station.country.isNotEmpty() && it.station.country.uppercase() in dach && it.normalized !in played }.let { home ->
+            if (home.isEmpty()) pool0 else pool0.filter { it.station.country.isEmpty() || it.station.country.uppercase() in dach }
         }
         fun ok(key: String, norm: String = key) = (allowRepeats || (key !in played && norm !in played)) && key != currentSongKey
         // Künstler nur im Künstler-Teil suchen ("ABBA - Dancing Queen" ist kein Queen-Lied)
