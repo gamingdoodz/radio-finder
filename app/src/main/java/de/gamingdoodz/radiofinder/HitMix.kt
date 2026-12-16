@@ -561,6 +561,9 @@ class HitMix(
         if (next == null || g != gen || at != switchedAt || job?.isActive != true || player()?.let { it.playWhenReady && it.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE } != true) return false
         autoSwitches.addLast(System.currentTimeMillis())
         waitingForNext = false
+        val ps = next.now.station
+        logNote("Gewählt: ${ps.name}" + (ps.country.ifBlank { null }?.let { ", $it" } ?: "") + (ps.tags.split(",").take(2).filter { it.isNotBlank() }.joinToString().ifBlank { null }?.let { ", $it" } ?: "") +
+            ": \"${next.now.title}\" läuft dort seit ${(System.currentTimeMillis() - next.now.since) / 1000} s")
         switchTo(commit(next))
         return true
     }
@@ -596,6 +599,16 @@ class HitMix(
         else -> w
     }
 
+    /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
+    private fun logNote(text: String) {
+        try {
+            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
+            val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
+            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
+            TestLog.add(context, "WECHSEL $line")
+        } catch (_: Exception) {}
+    }
+
     /** Protokoll der letzten Wechsel (nur Text, kein Ton): wann, warum, was lief. Mehr → Wechsel-Protokoll. */
     private fun logSwitch(why: String) {
         try {
@@ -603,7 +616,7 @@ class HitMix(
             val title = NowSong.title ?: "kein Titel"
             val el = NowSong.elapsed() / 1000
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
-                " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"}"
+                " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (Net.isUnmetered(context)) "WLAN" else "mobil"} | Titel ${if (NowSong.localAt > 0) "vom Sender" else "geschätzt"} | ${if (switchedAt > 0) (System.currentTimeMillis() - switchedAt) / 1000 else 0} s auf dem Sender"
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
             prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
             TestLog.add(context, "WECHSEL $line")
@@ -644,7 +657,7 @@ class HitMix(
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     /** Sender, auf denen Sprache/Werbung erkannt wurde: 20 Minuten gar nicht mehr als Ziel (auch nicht als Notlösung). */
     private val talkBan = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun ban(id: String?) { id ?: return; talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
+    private fun ban(id: String?) { id ?: return; logNote("Sender ${LiveIndex.get(id)?.station?.name ?: id} für ${if (Favorites.isFav(context, "st:$id")) 2 else 5} Min gesperrt (Sprache/Werbung)"); talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
     private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < (if (Favorites.isFav(context, "st:$id")) 2 else 5) * 60_000L } == true
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
