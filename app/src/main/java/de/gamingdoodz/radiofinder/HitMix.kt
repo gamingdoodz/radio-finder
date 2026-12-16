@@ -32,6 +32,24 @@ class HitMix(
     private val targetVolume: () -> Float = { 1f },
 ) {
     companion object {
+    /** Alltagssprache für das Wechsel-Protokoll. */
+    fun plainWhy(w: String): String = when {
+        w == "Daumen runter" -> "Du hast Daumen runter gegeben"
+        w == "anderer Titel als erwartet" -> "Auf dem Sender lief ein anderes Lied als gedacht"
+        w == "Titel ist kein Lied mehr" -> "Das Lied war vorbei, es kam Moderation oder Werbung"
+        w == "Sender kaputt" -> "Der Sender lieferte keinen Ton"
+        w == "Lied laut Länge vorbei" -> "Das Lied war laut Länge zu Ende"
+        w == "Sprache gehört" -> "Es wurde nur gesprochen (Moderation/Werbung)"
+        w == "Werbung/Ansage im Titel" -> "Der Titel sah nach Werbung oder Ansage aus"
+        w.startsWith("stumm seit") || w.startsWith("insgesamt") -> "Der Sender war zu lange still"
+        w == "wartet auf nächsten Hit" -> "Nichts Passendes lief, die App suchte neu"
+        w == "Server: Lied vorbei" -> "Der Server meldete: Lied vorbei"
+        w.startsWith("Liedende") -> "Das Lied ging zu Ende, weiter zum nächsten Hit"
+        w.startsWith("Vorhören") -> "Vorgehört: " + w.substringAfter(": ").ifBlank { w }
+        w == "weiter" -> "Die App wechselte von sich aus"
+        else -> w
+    }
+
         fun prefs(context: Context) = context.applicationContext.getSharedPreferences("hitmix", Context.MODE_PRIVATE)
         fun activeName(context: Context): String? = prefs(context).getString("name", null)
         fun nowPlaying(context: Context): String? = prefs(context).getString("now", null)
@@ -579,24 +597,6 @@ class HitMix(
         }
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
         if (!done && g == gen && at == switchedAt) waitingForNext = true
-    }
-
-    /** Alltagssprache für das Wechsel-Protokoll. */
-    fun plainWhy(w: String): String = when {
-        w == "Daumen runter" -> "Du hast Daumen runter gegeben"
-        w == "anderer Titel als erwartet" -> "Auf dem Sender lief ein anderes Lied als gedacht"
-        w == "Titel ist kein Lied mehr" -> "Das Lied war vorbei, es kam Moderation oder Werbung"
-        w == "Sender kaputt" -> "Der Sender lieferte keinen Ton"
-        w == "Lied laut Länge vorbei" -> "Das Lied war laut Länge zu Ende"
-        w == "Sprache gehört" -> "Es wurde nur gesprochen (Moderation/Werbung)"
-        w == "Werbung/Ansage im Titel" -> "Der Titel sah nach Werbung oder Ansage aus"
-        w.startsWith("stumm seit") || w.startsWith("insgesamt") -> "Der Sender war zu lange still"
-        w == "wartet auf nächsten Hit" -> "Nichts Passendes lief, die App suchte neu"
-        w == "Server: Lied vorbei" -> "Der Server meldete: Lied vorbei"
-        w.startsWith("Liedende") -> "Das Lied ging zu Ende, weiter zum nächsten Hit"
-        w.startsWith("Vorhören") -> "Vorgehört: " + w.substringAfter(": ").ifBlank { w }
-        w == "weiter" -> "Die App wechselte von sich aus"
-        else -> w
     }
 
     /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
