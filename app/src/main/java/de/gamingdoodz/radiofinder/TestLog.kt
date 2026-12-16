@@ -57,13 +57,13 @@ object TestLog {
     private var samples = 0; private var mutedN = 0; private var talkN = 0; private var pausedN = 0
     private var quietRun = 0; private var quietMax = 0
     private var picks = 0; private var picksDach = 0; private var picksForeign = 0; private var picksKnown = 0
-    private var picksNoCover = 0; private var picksNoStart = 0; private var picksBad = 0
+    private var picksNoCountry = 0; private var picksNoCover = 0; private var picksNoStart = 0; private var picksBad = 0
     private val countries = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     fun resetStats() {
         reasons.clear(); countries.clear()
         samples = 0; mutedN = 0; talkN = 0; pausedN = 0; quietRun = 0; quietMax = 0
-        picks = 0; picksDach = 0; picksForeign = 0; picksKnown = 0; picksNoCover = 0; picksNoStart = 0; picksBad = 0
+        picks = 0; picksDach = 0; picksForeign = 0; picksNoCountry = 0; picksKnown = 0; picksNoCover = 0; picksNoStart = 0; picksBad = 0
     }
 
     /** Alle 2 s im Selbsttest: stumm / Sprache erkannt / nicht spielend; längste Stille am Stück. */
@@ -81,7 +81,7 @@ object TestLog {
         picks++
         val c = country.uppercase().ifEmpty { "?" }
         countries[c] = (countries[c] ?: 0) + 1
-        if (c in setOf("DE", "AT", "CH", "LI", "LU")) picksDach++ else picksForeign++
+        if (c in setOf("DE", "AT", "CH", "LI", "LU")) picksDach++ else if (c != "?") picksForeign++ else picksNoCountry++
         if (known) picksKnown++
         if (!hasCover) picksNoCover++
         if (!startKnown) picksNoStart++
@@ -93,7 +93,7 @@ object TestLog {
         val r = reasons.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} ${it.value}" }
         val l = countries.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} ${it.value}" }
         return "ZUSAMMENFASSUNG Messpunkte $samples | stumm ${pct(mutedN, samples)} | Sprache erkannt ${pct(talkN, samples)} | nicht spielend ${pct(pausedN, samples)} | " +
-            "längste Stille ${quietMax * 2} s | Wahlen $picks: DACH ${pct(picksDach, picks)}, Ausland ${pct(picksForeign, picks)}, bekannt ${pct(picksKnown, picks)}, ohne Cover ${pct(picksNoCover, picks)}, " +
+            "längste Stille ${quietMax * 2} s | Wahlen $picks: DACH ${pct(picksDach, picks)}, Ausland ${pct(picksForeign, picks)}, Land unbekannt ${pct(picksNoCountry, picks)}, bekannt ${pct(picksKnown, picks)}, ohne Cover ${pct(picksNoCover, picks)}, " +
             "Anfang unbekannt ${pct(picksNoStart, picks)}, auffällig ${pct(picksBad, picks)} | Länder: $l | Wechselgründe: $r"
     }
 }
