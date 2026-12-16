@@ -941,6 +941,8 @@ class HitMix(
         if (System.currentTimeMillis() - at > 60_000L) return null
         val cur = LiveIndex.get(c.now.station.id) ?: return null
         if (cur.normalized != c.now.normalized || c.now.station.id == currentStationId) return null
+        // Inzwischen wegen Sprache/Werbung gesperrt (z. B. gerade dort gewesen): nicht wieder dorthin zurück
+        if (banned(c.now.station.id) || adBad(c.now.station.id)) return null
         if (c.key in played || !isNew(cur, false)) return null
         if (almostOver(cur, System.currentTimeMillis())) return null
         return c
