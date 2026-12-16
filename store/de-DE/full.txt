@@ -1,26 +1,37 @@
-Hitradar findet für dich, wo dein Lied gerade im Radio läuft, und spielt es sofort ab. Dazu ein Hit-Mix, der sich anfühlt wie ein Musikplayer: immer ein passender Hit, direkt vom Radiosender.
+Dein Lieblingslied – jetzt sofort im Radio hören.
 
-LIED SUCHEN
-Lied eingeben, Hitradar prüft hunderte (mobil) bis tausende (WLAN) Internetradios und startet den Sender, auf dem es gerade läuft.
+Hitradar durchsucht tausende Internetradios und zeigt dir, wo dein Lied gerade läuft. Ein Tipp und du hörst es komplett, kostenlos und legal. Der Hit-Mix fühlt sich an wie ein Musikplayer: immer der nächste passende Hit, direkt vom Sender.
 
-WÄCHTER
-Läuft das Lied gerade nirgends? Hitradar sucht weiter und meldet sich, sobald es kommt.
+★ LIED FINDEN
+Gib einen Song oder Künstler ein. Hitradar zeigt dir sofort, auf welchem Sender er gerade läuft.
 
-HIT-MIX
-Springt von Sender zu Sender, immer zu einem Hit, der gerade anfängt. Weiter und Zurück wie im Musikplayer. Charts je Land, Mixe nach Genre und Stimmung, Weihnachts-Mix im Dezember. Bekannte Lieder kommen öfter.
+★ HIT-MIX
+Nur Hits, wenig Gerede: Ist ein Hit vorbei, springt Hitradar zu einem Sender, auf dem gerade der nächste anfängt. Weiter und Zurück wie im Musikplayer. Für Charts, Weihnachten, 80er, 90er, Party, Schlager, Rap und viele mehr.
 
-WERBUNG UND VERKEHR
+★ WÄCHTER
+Dein Lied läuft gerade nirgends? Der Wächter sucht im Hintergrund weiter und meldet sich, sobald es irgendwo kommt.
+
+★ CHARTS – LIVE
+Charts je Land mit Hinweis, welcher Hit gerade im Radio läuft.
+
+★ WERBUNG UND VERKEHR
 Werbung wird automatisch stumm. Im Auto nur Verkehrsmeldungen für deine Region.
 
-ANDROID AUTO
-Reihe „Läuft gerade im Radio“, Live nach Buchstaben A–Z, Hit-Mixe, Favoriten und Suche per Sprache: „Hey Google, spiel [Lied] auf Hitradar“.
+★ ANDROID AUTO
+Reihe „Läuft gerade im Radio“, Live nach Buchstaben A–Z, Hit-Mix, Favoriten und Sprachsuche: „Hey Google, spiel [Lied] auf Hitradar“.
 
-AUCH DABEI
-• Favoriten und „Sender merken“
-• Radio-Wecker und Schlaf-Timer
-• Casten, Widgets für den Startbildschirm
-• Alexa-Skill
-• Nachrichten, Kinderradios und freie Musik (Jamendo, Audius, Internet Archive)
-• Sendersuche weltweit (radio-browser.info)
+★ FREIE MUSIK
+Über 600.000 freie Lieder komplett und endlos – nach Genre gemischt.
 
-Kostenlos, ohne Konto. Radio wird nie gespeichert oder weitergeleitet, jeder Sender kommt direkt vom Anbieter.
+★ HÖRSPIELE & GESCHICHTEN
+Gute-Nacht-Geschichten, Märchen, Krimis und freie Hörbücher. Merkt sich, wo du aufgehört hast.
+
+★ FÜR KINDER
+Kinderradios, Kinderlieder und Geschichten – mit Kinder-Modus (PIN) und Einschlaf-Modus.
+
+★ AUSSERDEM
+Radio-Wecker, Schlaf-Timer, Widget, Favoriten, „Sender merken“, Alexa-Skill, Lautstärke-Angleich, Datensparmodus, Sendersuche weltweit.
+
+Keine Anmeldung. Keine Werbung von uns. Keine Datensammlung.
+
+Hinweis: Hitradar spielt öffentliche Radiostreams sowie freie Musik und Podcasts. Rechte an Sendern, Liedern und Hörspielen liegen bei den jeweiligen Eigentümern.

@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      AKTION: ${{ inputs.aktion || 'lesen' }}
+      AKTION: ${{ inputs.aktion || 'setzen' }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q google-auth requests
@@ -30,7 +30,7 @@ jobs:
           e = requests.post(B, headers=H, json={}).json()["id"]
           E = f"{B}/{e}"
           if os.environ["AKTION"] == "setzen":
-              d = {"language": "de-DE", "title": "Hitradar",
+              d = {"language": "de-DE", "title": "Hitradar - Lieder im Radio",
                    "shortDescription": open("store/de-DE/short.txt").read().strip(),
                    "fullDescription": open("store/de-DE/full.txt").read().strip()}
               r = requests.put(f"{E}/listings/de-DE", headers=H, json=d)
