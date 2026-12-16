@@ -2128,7 +2128,7 @@ class MainActivity : ComponentActivity() {
                 val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.take(15)
                 val text = if (lines.isEmpty()) "Noch nichts aufgezeichnet." else lines.joinToString("\n\n") { l ->
                     val p = l.split(" | ")
-                    if (p.size < 6) l else p[0].take(5) + "  " + p[1] + "\n" + p[2] + "\n" + p[3] + if (p[5].endsWith("ja")) " · stumm" else ""
+                    if (p.size < 6) l else p[0].take(5) + "  " + HitMix.plainWhy(p[1]) + "\nDavor: " + p[2] + " (" + p[3] + ")" + if (p[5].endsWith("ja")) " · war stumm" else ""
                 }
                 android.app.AlertDialog.Builder(this).setTitle("Letzte Wechsel (15)").setMessage(text).setPositiveButton("OK", null).show()
             },
