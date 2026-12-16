@@ -30,7 +30,7 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
                 field = v
                 if (!v) fill = 0
                 // Nach einer Pause neu anfangen: ein alter Stand ("Musik seit 3 Min.") wäre falsch
-                else { state = State.UNKNOWN; streakSince = System.currentTimeMillis(); synchronized(history) { history.clear() } }
+                else { state = State.UNKNOWN; streakSince = System.currentTimeMillis(); synchronized(history) { history.clear() }; synchronized(recentScores) { recentScores.clear() } }
             }
         }
 
@@ -70,10 +70,11 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
     /** Neuer Sender: altes Ergebnis vergessen. */
     /** Seit dem Senderwechsel schon mindestens 4 s am Stück Musik gehört: dann nie mehr aus gelernter Werbedauer stumm. */
     @Volatile var musicHeardSinceReset = false
-    fun reset() { musicHeardSinceReset = false; quietAt = 0L; state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() } }
+    fun reset() { musicHeardSinceReset = false; quietAt = 0L; state = State.UNKNOWN; streakSince = 0L; fill = 0; lastRun = 0L; musicDb = Float.NaN; musicDbCount = 0; synchronized(history) { history.clear() }; synchronized(recentScores) { recentScores.clear() } }
 
     /** Die letzten Ergebnisse (Zeit, Ergebnis), für "überwiegend Sprache" auch über kurze Wackler hinweg. */
     private val history = ArrayDeque<Pair<Long, State>>()
+    private val recentScores = ArrayDeque<FloatArray>()
 
     /**
      * Überwiegend Sprache in den letzten ms (mindestens 60 % Sprache, kaum Musik)? Moderation über einem
@@ -208,15 +209,16 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
             if (n < 277) return
             val scores = FloatArray(n) { out.getFloat() }
             // YAMNet-Klassen: 0–3 Sprache/Erzählen, 24–31 Gesang, 132–276 Musik und Instrumente
-            val speech = (0..3).maxOf { scores[it] }
-            val music = maxOf((132..276).maxOf { scores[it] }, (24..31).maxOf { scores[it] })
-            val now = when {
-                // Musik nur, wenn kaum Sprache dabei ist: Werbung mit Musik-Unterlage zählt nicht als Musik
-                music >= 0.45f && speech < 0.35f -> State.MUSIC
-                // Sprache auch über Musik-Unterlage (typisch Werbung, Moderation über Intro)
-                speech >= 0.45f && speech >= music * 0.7f -> State.TALK
-                else -> State.UNKNOWN
+            val sp = (0..3).maxOf { scores[it] }
+            val si = (24..31).maxOf { scores[it] }
+            val mu = maxOf((132..276).maxOf { scores[it] }, si)
+            // Mittel über die letzten 3 Messungen: ein einzelner Ausreißer bei Gesang/Rap kippt nichts
+            val sm = synchronized(recentScores) {
+                recentScores.addLast(floatArrayOf(sp, mu, si)); while (recentScores.size > 3) recentScores.removeFirst()
+                FloatArray(3) { i -> recentScores.map { it[i] }.average().toFloat() }
             }
+            val t = NowSong.title
+            val now = MixLogic.soundVerdict(sm[0], sm[1], sm[2], t != null && !Ads.isAd(t))
             if (now != state) { state = now; streakSince = lastRun }
             synchronized(history) { history.addLast(lastRun to now); while (history.size > 60) history.removeFirst() }
             // Lautstärke nur bei Musik messen (für gleiche Lautstärke zwischen Sendern)
