@@ -331,4 +331,13 @@ class MixLogicTest {
         assertTrue(MixLogic.isProgramTitle("Radio SRF 1 - Ein Angebot der SRG", setOf("srf1")))
         assertFalse(MixLogic.isProgramTitle("Radio Futura - Corazon De Tiza", setOf("srf1")))
     }
+
+    @Test fun gesangMitLiedtitelIstKeineSprache() {
+        val u = SoundSense.State.UNKNOWN
+        assertEquals(u, MixLogic.soundVerdict(0.55f, 0.5f, 0.4f, true))
+        assertEquals(SoundSense.State.TALK, MixLogic.soundVerdict(0.55f, 0.5f, 0.4f, false))
+        // Werbung mit Musikbett, aber ohne Gesang: bleibt Sprache, auch wenn noch ein Titel steht
+        assertEquals(SoundSense.State.TALK, MixLogic.soundVerdict(0.6f, 0.4f, 0.05f, true))
+        assertEquals(SoundSense.State.MUSIC, MixLogic.soundVerdict(0.1f, 0.8f, 0.5f, false))
+    }
 }
