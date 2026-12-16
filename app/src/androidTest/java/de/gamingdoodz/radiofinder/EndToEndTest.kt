@@ -378,6 +378,24 @@ class EndToEndTest {
         } catch (e: Exception) { Log.i(tag, "SHOT Fehler $e") }
     }
 
+    /** Nur die Fenster Neuerungen und Diagnose fotografieren (nach einem kurzen Hit-Mix, damit die Diagnose Einträge hat). */
+    @Test fun fenster() {
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("Willkommen")), 20_000)
+        if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
+        tapText("Hit-Mix"); Thread.sleep(8000)
+        tapDesc("Weiter"); Thread.sleep(6000)
+        tapDesc("Weiter"); Thread.sleep(6000)
+        device().pressBack(); Thread.sleep(1000)
+        tapText("Mehr"); Thread.sleep(3000)
+        tapText("Neuerungen"); Thread.sleep(1500); shot("a-neuerungen")
+        tapText("Früher", contains = true); Thread.sleep(1500); shot("b-frueher")
+        device().pressBack(); Thread.sleep(1000)
+        device().swipe(540, 1800, 540, 900, 20); Thread.sleep(800)
+        tapText("Diagnose", contains = true); Thread.sleep(1500); shot("c-diagnose")
+    }
+
     /** Aussehen: alle Bereiche der App durchklicken und fotografieren. */
     @Test fun ansicht() {
         setup()
