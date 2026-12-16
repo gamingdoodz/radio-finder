@@ -60,7 +60,34 @@ object TestLog {
     private var picksNoCountry = 0; private var picksNoCover = 0; private var picksNoStart = 0; private var picksBad = 0
     private val countries = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
+    // Einstieg: Sprache/Stille in den ersten 45 s nach jedem Sender-Wechsel (Werbung beim Draufschalten)
+    private var jAt = 0L; private var jName = ""; private var jSecs = 0; private var jOpen = false
+    private var jCtx: Context? = null
+    private var joins = 0; private var joinsHit = 0; private var joinSecsSum = 0
+    private val joinNames = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    fun joinStart(c: Context, name: String) {
+        joinEnd(c); jCtx = c.applicationContext
+        jAt = System.currentTimeMillis(); jName = name; jSecs = 0; jOpen = true
+    }
+
+    fun joinSample(c: Context, muted: Boolean, talk: Boolean) {
+        if (!jOpen) return
+        if (muted || talk) jSecs += 3
+        if (System.currentTimeMillis() - jAt >= 45_000L) joinEnd(c)
+    }
+
+    private fun joinEnd(c: Context) {
+        if (!jOpen) return
+        jOpen = false
+        joins++
+        val hit = jSecs >= 6
+        if (hit) { joinsHit++; joinSecsSum += jSecs; joinNames[jName] = (joinNames[jName] ?: 0) + 1 }
+        add(c, "EINSTIEG $jName | Sprache/Stille in den ersten 45 s: ${if (hit) "JA, ca. $jSecs s" else "nein ($jSecs s)"}")
+    }
+
     fun resetStats() {
+        joins = 0; joinsHit = 0; joinSecsSum = 0; joinNames.clear(); jOpen = false
         reasons.clear(); countries.clear()
         samples = 0; mutedN = 0; talkN = 0; pausedN = 0; quietRun = 0; quietMax = 0
         picks = 0; picksDach = 0; picksForeign = 0; picksNoCountry = 0; picksKnown = 0; picksNoCover = 0; picksNoStart = 0; picksBad = 0
@@ -92,7 +119,10 @@ object TestLog {
         fun pct(a: Int, b: Int) = if (b <= 0) "-" else "${a * 100 / b} %"
         val r = reasons.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} ${it.value}" }
         val l = countries.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} ${it.value}" }
-        return "ZUSAMMENFASSUNG Messpunkte $samples | stumm ${pct(mutedN, samples)} | Sprache erkannt ${pct(talkN, samples)} | nicht spielend ${pct(pausedN, samples)} | " +
+        jCtx?.let { joinEnd(it) }
+        val jn = joinNames.entries.sortedByDescending { it.value }.take(5).joinToString(", ") { "${it.key} ${it.value}x" }
+        val ein = "Einstieg: Werbung/Sprache bei $joinsHit von $joins Sendern (${pct(joinsHit, joins)}), im Mittel ${if (joinsHit > 0) joinSecsSum / joinsHit else 0} s" + (if (jn.isNotEmpty()) " [$jn]" else "")
+        return "ZUSAMMENFASSUNG $ein | Messpunkte $samples | stumm ${pct(mutedN, samples)} | Sprache erkannt ${pct(talkN, samples)} | nicht spielend ${pct(pausedN, samples)} | " +
             "längste Stille ${quietMax * 2} s | Wahlen $picks: DACH ${pct(picksDach, picks)}, Ausland ${pct(picksForeign, picks)}, Land unbekannt ${pct(picksNoCountry, picks)}, bekannt ${pct(picksKnown, picks)}, ohne Cover ${pct(picksNoCover, picks)}, " +
             "Anfang unbekannt ${pct(picksNoStart, picks)}, auffällig ${pct(picksBad, picks)} | Länder: $l | Wechselgründe: $r"
     }
