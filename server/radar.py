@@ -2328,7 +2328,13 @@ async def h_diag_post(req):
     return web.json_response({"ok": True})
 
 
+DIAG_HASH = "3e003a5ae8e36e86c331934b4145821ac617663e604e0c695b3cd841b541eb6d"  # SHA-256 des Abruf-Passworts (das Passwort selbst liegt nur als GitHub-Secret DIAG_TOKEN)
+
+
 async def h_diag_get(req):
+    import hashlib
+    if hashlib.sha256((req.query.get("t") or "").encode()).hexdigest() != DIAG_HASH:
+        return web.Response(status=403, text="kein Zugriff\n")
     items = _diag_load()
     groups = {}
     for x in items:
