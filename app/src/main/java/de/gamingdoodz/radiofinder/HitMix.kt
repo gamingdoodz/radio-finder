@@ -664,7 +664,7 @@ class HitMix(
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     /** Sender, auf denen Sprache/Werbung erkannt wurde: 20 Minuten gar nicht mehr als Ziel (auch nicht als Notlösung). */
     private val talkBan = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun ban(id: String?) { id ?: return; logNote("Sender ${LiveIndex.get(id)?.station?.name ?: id} für ${if (Favorites.isFav(context, "st:$id")) 2 else 5} Min gesperrt (Sprache/Werbung)"); talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
+    private fun ban(id: String?) { id ?: return; if (banned(id)) return; logNote("Sender ${LiveIndex.get(id)?.station?.name ?: id} für ${if (Favorites.isFav(context, "st:$id")) 2 else 5} Min gesperrt (Sprache/Werbung)"); talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
     private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < (if (Favorites.isFav(context, "st:$id")) 2 else 5) * 60_000L } == true
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
