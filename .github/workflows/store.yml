@@ -2,6 +2,8 @@ name: Store-Eintrag
 
 # Liest den Play-Store-Eintrag (Texte, Bildanzahl) oder setzt die Texte aus store/de-DE/. Nur von Hand.
 on:
+  push:
+    branches: [store-eintrag]
   workflow_dispatch:
     inputs:
       aktion:
@@ -13,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      AKTION: ${{ inputs.aktion }}
+      AKTION: ${{ inputs.aktion || 'lesen' }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q google-auth requests
