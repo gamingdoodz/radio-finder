@@ -2029,6 +2029,7 @@ class MainActivity : ComponentActivity() {
         val rx0 = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()); val tx0 = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid())
         val t0 = System.currentTimeMillis(); val bat0 = bat()
         TestLog.add(this, "MESSUNG Start Akku $bat0 % ${if (chg()) "(lädt!)" else ""}")
+        TestLog.resetStats()
         showHint("Selbsttest läuft 20 Min – Bildschirm anlassen, Handy bleibt stumm", long = true)
         startHitMix(null, "– Test")
         testJob = lifecycleScope.launch {
@@ -2081,6 +2082,7 @@ class MainActivity : ComponentActivity() {
                     val used = bat0 - bat()
                     TestLog.add(this@MainActivity, "MESSUNG Ende: Daten %.0f MB in %.0f Min = %.0f MB/h | Akku %d %% -> %d %% = %.1f %%/h %s".format(mb, h * 60, mb / h, bat0, bat(), used / h, if (chg()) "(lädt, nicht aussagekräftig)" else ""))
                 }
+                TestLog.add(this@MainActivity, TestLog.summary())
                 TestLog.add(this@MainActivity, "=== SELBSTTEST ENDE ${TestLog.stamp()} ===")
                 TestLog.running = false; TestLog.silent = false
                 controller?.volume = 1f
