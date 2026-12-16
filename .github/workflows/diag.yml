@@ -7,8 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Diagnosen vom Server lesen
+        env:
+          T: ${{ secrets.DIAG_TOKEN }}
         run: |
-          r=$(curl -s -m 20 "https://130-61-78-232.sslip.io:8080/diaglog" || curl -s -m 20 "http://130.61.78.232/diaglog" || true)
+          echo "::add-mask::$T"
+          r=$(curl -s -m 20 "https://130-61-78-232.sslip.io:8080/diaglog?t=$T" || curl -s -m 20 "http://130.61.78.232/diaglog?t=$T" || true)
           echo "=== DIAGNOSEN ==="
           echo "$r"
           echo "=== ENDE ==="
