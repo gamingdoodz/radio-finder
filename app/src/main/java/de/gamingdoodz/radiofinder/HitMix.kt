@@ -902,12 +902,15 @@ class HitMix(
     fun muteForTalk(): Boolean {
         val r = talkNow()
         val t = System.currentTimeMillis()
-        if (!r) { talkSince = 0L; return false }
+        if (r) talkHoldUntil = t + 3_000L
+        // Kein Flackern Stumm/Laut: nach Sprache mindestens 3 s stumm bleiben, auch wenn die Erkennung kurz "Musik" meldet
+        if (!r) { if (talkSince != 0L && t < talkHoldUntil) return true; talkSince = 0L; return false }
         if (talkSince == 0L) talkSince = t
         // Nie endlos stumm (Nachrichten, Talkshow, nichts anderes zu finden): nach 5 Min. wieder hörbar (lieber stumm als Sprache)
         return t - talkSince < 300_000L
     }
     @Volatile private var talkSince = 0L
+    @Volatile private var talkHoldUntil = 0L
 
     private fun talkNow(): Boolean {
         if (job?.isActive != true || NowSong.stationId != currentStationId) return false
@@ -1168,6 +1171,8 @@ class HitMix(
                 val played = if (eraMix) 0L else (Radar.chartPlays[n.normalized] ?: 0).coerceAtMost(300) * 3_000L
                 val top = rank[key]?.let { (100 - it).coerceAtLeast(0) * 2_000L } ?: 0L
                 val knownArtist = if (byArtist(n)) 90_000L else 0L
+                // Unbekannte Lieder (nur auf einem Sender, nicht in den Charts) hinter bekannte: Kevin will bekannte Hits
+                val unknown = if (!eraMix && (pop[n.normalized] ?: 1) <= 1 && (Radar.chartPlays[n.normalized] ?: 0) == 0 && rank[key] == null && !byArtist(n)) 180_000L else 0L
                 // Frisch angefangen zählt; fast vorbei (über 3 Min.) und Sender mit Vorab-Werbung rutschen nach hinten
                 val age = t - n.since
                 // Wenig Rest (unter 2,5 Min.): deutlich nach hinten, damit nicht nach einer Minute schon wieder gesprungen wird
@@ -1178,7 +1183,7 @@ class HitMix(
                 // Heimat bevorzugen: Sender aus dem Ausland (Land bekannt, nicht DE/AT/CH) rutschen nach hinten
                 val foreign = n.station.country.let { c -> if (c.isEmpty()) 120_000L else if (c !in setOf("DE", "AT", "CH", "LI", "LU")) 240_000L else 0L }
                 Triple(n, key, foreign + adScore(n.station.id) * 60_000L + adBucketScore(n.station.id) * 60_000L + age + slow + short + (if (age > 180_000L) 300_000L else 0L) +
-                    (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) - many - played - top - knownArtist)
+                    (if (Ads.duration(context, n.station.id) > 0) 120_000L else 0L) + unknown - many - played - top - knownArtist)
             }.sortedBy { it.third }.asSequence().filter { isNew(it.first, allowRepeats) }
             .distinctBy { it.second }.distinctBy { MixLogic.stationBaseName(it.first.station.name) }
             .take(limit).map { Choice(it.first, it.second) }.toList()
