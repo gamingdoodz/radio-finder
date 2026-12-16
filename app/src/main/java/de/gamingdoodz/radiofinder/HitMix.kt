@@ -984,12 +984,14 @@ class HitMix(
         if (NowSong.titleAt == 0L) return false
         // Moderator über dem Liedanfang (Titel kommt oft früher als die Musik): 5 s reine Sprache am Stück genügen sofort
         // Erst 5,5 s nach dem Titelwechsel: davor stammt die Sprache noch vom Spot/Jingle davor, nicht vom neuen Lied
-        if (heard >= 5_500L && SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || !NowSong.known() || NowSong.elapsed() >= NowSong.durMs - 30_000L) return true }
+        if (heard >= 5_500L && SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || (!NowSong.known() && heard >= 150_000L) || (NowSong.known() && NowSong.elapsed() >= NowSong.durMs - 30_000L)) return true }
         if (heard < 25_000L) return false
         val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L && NowSong.elapsed() > 25_000L
         // Mitten im Lied mit sekundengenau bekanntem Anfang: Sprache heißt Gesang/Chor/Rap, nie Werbung (Werbung kommt am Liedende)
         if (midKnown && NowSong.startAccMs <= 5_000L) return false
-        return SoundSense.mostlyTalk(if (midKnown) 16_000L else 6_000L)
+        // Länge/Anfang unbekannt, Titel steht erst seit unter 2,5 Min.: das Lied läuft sehr wahrscheinlich noch (leiser Gesang wird oft als Sprache gehört)
+        val midUnknown = !NowSong.known() && heard < 150_000L && NowSong.title?.let { MixLogic.isMusicTitle(it) && !Ads.isAd(it) } == true
+        return SoundSense.mostlyTalk(if (midKnown || midUnknown) 16_000L else 6_000L)
     }
 
     /** Vorbereiteten Kandidaten nehmen, wenn er noch stimmt (läuft noch dasselbe Lied, nicht zu alt). */
