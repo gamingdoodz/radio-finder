@@ -1202,6 +1202,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startHitMix(key: String?, label: String) {
+        window.decorView.buzz()
         forgetWanted()
         val c = controller ?: run {
             pendingAction = { startHitMix(key, label) }
