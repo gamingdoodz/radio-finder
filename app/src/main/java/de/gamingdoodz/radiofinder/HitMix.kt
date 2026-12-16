@@ -261,7 +261,7 @@ class HitMix(
         focused = strict || MixLogic.focused(genreKey)
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
-        themeOnly = genre?.key == "xmas"
+        themeOnly = genre?.key == "xmas" || genre?.key == "kids"
         themeWords = if (genre?.key == "kids")
             Regex("(?i)kinderlied|kinder lied|zuckowski|sommerland|deine freunde|volker rosin|jöcker|lichterkinder|bibi blocksberg|bibi und tina|benjamin blümchen|schlümpfe|biene maja|pippi|kikaninchen|sternschnuppe|frederik vahle|paw patrol|sandmännchen|die maus|kinderdisco|" +
                 "kinderlieder superstar|kinderlieder-?bande|bummi|sing ?kinderlieder|toggolino|" +
@@ -588,7 +588,7 @@ class HitMix(
         waitingForNext = false
         val ps = next.now.station
         logNote("Gewählt: ${ps.name}" + (ps.country.ifBlank { null }?.let { ", $it" } ?: "") + (ps.tags.split(",").take(2).filter { it.isNotBlank() }.joinToString().ifBlank { null }?.let { ", $it" } ?: "") +
-            ": \"${next.now.title}\" läuft dort seit ${(System.currentTimeMillis() - next.now.since) / 1000} s")
+            ": \"${next.now.title}\" ${LiveIndex.minRunning(next.now).let { m -> if (LiveIndex.sinceKnown(next.now)) "läuft dort seit ${m / 1000} s" else "läuft dort mindestens seit ${m / 1000} s (Anfang unbekannt)" }}")
         switchTo(commit(next))
         return true
     }
