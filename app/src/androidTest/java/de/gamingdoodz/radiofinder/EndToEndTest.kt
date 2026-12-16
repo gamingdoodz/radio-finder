@@ -387,7 +387,7 @@ class EndToEndTest {
         tapText("Hit-Mix"); Thread.sleep(8000)
         tapDesc("Weiter"); Thread.sleep(6000)
         tapDesc("Weiter"); Thread.sleep(6000)
-        device().pressBack(); Thread.sleep(1000)
+        shot("0-nach-weiter")
         tapText("Mehr"); Thread.sleep(3000)
         tapText("Neuerungen"); Thread.sleep(1500); shot("a-neuerungen")
         tapText("Früher", contains = true); Thread.sleep(1500); shot("b-frueher")
