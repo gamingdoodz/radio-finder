@@ -10,7 +10,13 @@ object Text {
 
     fun clean(raw: String): String = lead(cleanRaw(raw))
 
-    private fun cleanRaw(raw: String): String {
+    /** Manche Sender schicken Metadaten als Schlüssel="Wert": Künstler - text="Titel" song_spot="M" MediaBaseId=... */
+    private val kv = Regex("^(.*?)\\s*-\\s*text=\"([^\"]*)\"")
+    private val kvOnly = Regex("^text=\"([^\"]*)\"")
+
+    private fun cleanRaw(raw0: String): String {
+        val raw = kv.find(raw0.trim())?.let { m -> m.groupValues[1].trim().let { a -> if (a.isEmpty()) m.groupValues[2] else a + " - " + m.groupValues[2] } }
+            ?: kvOnly.find(raw0.trim())?.groupValues?.get(1) ?: raw0
         // "Eminem_Lose_Yourself" -> "Eminem Lose Yourself"
         val s = if (raw.contains('_')) raw.replace(Regex("_+"), " ").replace(Regex("\\s+"), " ") else raw
         if (!s.contains('&')) return s.trim()
