@@ -272,6 +272,18 @@ class MainActivity : ComponentActivity() {
         mini.setOnClickListener { showFull(true) }
         findViewById<View>(R.id.miniPlay).setOnClickListener { it.buzz(); togglePlay() }
         findViewById<View>(R.id.miniNext).setOnClickListener { it.buzz(); next() }
+        findViewById<View>(R.id.ttsStop).setOnClickListener { VerkehrAnsage.stop(this, force = true); updateTts() }
+        findViewById<View>(R.id.trafficBtn).setOnClickListener { v ->
+            v.buzz()
+            android.widget.PopupMenu(this, v).apply {
+                menu.add(0, 1, 0, "Verkehr in deiner Nähe"); menu.add(0, 2, 1, "Nachrichten (Tagesschau)")
+                setOnMenuItemClickListener { mi ->
+                    if (mi.itemId == 1) speakTraffic()
+                    else controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
+                    true
+                }
+            }.show()
+        }
 
         findViewById<View>(R.id.fullClose).setOnClickListener { showFull(false) }
         findViewById<View>(R.id.fullPlay).setOnClickListener { it.buzz(); togglePlay() }
@@ -692,6 +704,7 @@ class MainActivity : ComponentActivity() {
         searchBox.visibility = if ((tab == Tab.FIND || tab == Tab.HOME) && page == null && !kids()) View.VISIBLE else View.GONE
         val chip = findViewById<TextView>(R.id.liveChip)
         val n = LiveIndex.fresh().size
+        findViewById<View>(R.id.trafficBtn).visibility = if (page == null && tab == Tab.HOME && !kids()) View.VISIBLE else View.GONE
         chip.visibility = if (page == null && tab == Tab.HOME && n > 0) View.VISIBLE else View.GONE
         chip.text = "● ${"%,d".format(n).replace(',', '.')} live"
         backCallback.isEnabled = page != null || full.visibility == View.VISIBLE ||
@@ -2198,10 +2211,7 @@ class MainActivity : ComponentActivity() {
 
         settingsGroup("Verkehr und Nachrichten", listOf(
             Row.Setting(R.drawable.ic_radar, "Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen, Musik läuft danach weiter") {
-                if (VerkehrAnsage.isSpeaking()) VerkehrAnsage.stop(this, force = true) else {
-                    if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 8)
-                    lifecycleScope.launch { showHint(VerkehrAnsage.sprich(applicationContext)) }
-                }
+                speakTraffic()
             },
             Row.Setting(R.drawable.ic_mic, "Nachrichten", "Tagesschau in 100 Sekunden") {
                 controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
@@ -3414,8 +3424,29 @@ class MainActivity : ComponentActivity() {
 
     private var adShown = false
 
+    /** "Verkehr jetzt": starten, oder beenden wenn es gerade vorgelesen wird. */
+    private fun speakTraffic() {
+        if (VerkehrAnsage.isSpeaking()) { VerkehrAnsage.stop(this, force = true); updateTts(); return }
+        if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 8)
+        showHint("Verkehr wird geholt…")
+        lifecycleScope.launch { showHint(VerkehrAnsage.sprich(applicationContext)); updateTts() }
+    }
+
+    /** Vorlesen-Leiste über dem Mini-Player, nur während der Sprachausgabe. */
+    private fun updateTts() {
+        val st = VerkehrAnsage.status()
+        val bar = findViewById<View>(R.id.ttsBar)
+        bar.visibility = if (st != null) View.VISIBLE else View.GONE
+        if (st != null) {
+            findViewById<TextView>(R.id.ttsTitle).text = st.first
+            findViewById<TextView>(R.id.ttsSub).text = st.second
+            findViewById<ProgressBar>(R.id.ttsProgress).progress = st.third
+        }
+    }
+
     /** Laufleiste und Zeiten, alle halbe Sekunde. */
     private fun updateProgress() {
+        updateTts()
         val c = controller ?: return
         val item = c.currentMediaItem ?: return
         val isStation = item.mediaId.startsWith("st:")

@@ -24,4 +24,12 @@ class VerkehrAnsageTest {
         val t = VerkehrAnsage.sprechtext(listOf("A1 > Köln (Stau) *Achtung* & Gefahr <b>"))
         assertFalse(t.any { it in "<>()*&|" })
     }
+
+    @Test fun dauerSchaetzung() {
+        assertEquals(0L, VerkehrAnsage.estimate(listOf("")))
+        // 130 Zeichen = 10 s, zwei Texte = eine Pause von 0,7 s
+        assertEquals(10_000L + 10_000L + 700L, VerkehrAnsage.estimate(listOf("a".repeat(130), "b".repeat(130))))
+    }
+
+    @Test fun keinStatusOhneVorlesen() = org.junit.Assert.assertNull(VerkehrAnsage.status())
 }

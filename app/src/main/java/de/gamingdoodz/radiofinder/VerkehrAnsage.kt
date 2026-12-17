@@ -55,9 +55,9 @@ object VerkehrAnsage {
 
     /** Holt und liest vor. Gibt eine kurze Meldung für die Anzeige zurück. */
     suspend fun sprich(c: Context): String {
-        val state = Verkehr.stateNow(c)
+        val loc = Verkehr.freshLocation(c)
+        val state = Verkehr.stateNow(c, loc)
         val list = roads[state]?.split(" ")
-        val loc = Verkehr.location(c)
         if (list == null) { diag(c, diagText(state, loc != null, 0, 0, 0)); return "Für diese Region gibt es keine Autobahn-Meldungen" }
         val t0 = System.currentTimeMillis()
         val found = withContext(Dispatchers.IO) { holen(list, loc) }
@@ -117,6 +117,22 @@ object VerkehrAnsage {
 
     fun isSpeaking() = speaking
 
+    @Volatile private var idx = 0
+    @Volatile private var total = 1
+    @Volatile private var estMs = 0L
+
+    /** Für die Anzeige: Titel, Untertitel, Fortschritt 0..1000. null = es wird nicht vorgelesen. */
+    fun status(): Triple<String, String, Int>? {
+        if (!speaking) return null
+        val el = System.currentTimeMillis() - startedAt
+        val left = ((estMs - el) / 1000).coerceAtLeast(0)
+        val sub = (if (total > 1) "Meldung ${idx.coerceAtLeast(1)} von ${total - 1} · " else "") + "noch ca. %d:%02d".format(left / 60, left % 60)
+        return Triple("Verkehr in deiner Nähe", sub, (1000 * el / estMs.coerceAtLeast(1)).toInt().coerceIn(0, 1000))
+    }
+
+    /** Geschätzte Sprechdauer (~14 Zeichen/s bei Tempo 0,95) plus Pausen. */
+    fun estimate(texts: List<String>): Long = texts.sumOf { (it.length * 1000L / 13) } + 700L * (texts.size - 1)
+
     /** Vorlesen sofort beenden (Pause/Weiter in der App, Benachrichtigung oder Android Auto). Kurz nach dem Start ignoriert. */
     fun stop(c: Context, force: Boolean = false) {
         if (!speaking || (!force && System.currentTimeMillis() - startedAt < 4000)) return
@@ -143,11 +159,11 @@ object VerkehrAnsage {
             bestVoice(t)?.let { t.voice = it }
             val last = "verkehr${texts.size - 1}"
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) {}
+                override fun onStart(id: String?) { id?.removePrefix("verkehr")?.toIntOrNull()?.let { idx = it } }
                 override fun onDone(id: String?) { if (id == last) { speaking = false; focus?.let { am.abandonAudioFocusRequest(it) } } }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) { speaking = false; focus?.let { am.abandonAudioFocusRequest(it) } }
             })
-            startedAt = System.currentTimeMillis(); speaking = true
+            startedAt = System.currentTimeMillis(); speaking = true; idx = 0; total = texts.size; estMs = estimate(texts)
             t.stop()
             texts.forEachIndexed { i, x ->
                 t.speak(x, TextToSpeech.QUEUE_ADD, null, "verkehr$i")
