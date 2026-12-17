@@ -411,9 +411,29 @@ object MixLogic {
 
     /** Sendername passt? Wie oben, zusätzlich Wortteile ab 4 Buchstaben ("antenne" in "Rockantenne"). */
     fun stationNameMatches(normalizedName: String, queryWords: List<String>, fuzzy: Boolean = false): Boolean =
-        queryWords.isNotEmpty() && queryWords.all { q ->
-            (q.length >= 4 && normalizedName.contains(q)) || searchMatches(normalizedName, listOf(q), fuzzy)
+        queryWords.isNotEmpty() && (
+            // Leerzeichen egal: "radio7" = "Radio 7"
+            queryWords.joinToString("").let { it.length >= 4 && normalizedName.replace(" ", "").contains(it) } ||
+            queryWords.all { q ->
+                (q.length >= 4 && normalizedName.contains(q)) || searchMatches(normalizedName, listOf(q), fuzzy)
+            })
+
+    /** Wie gut passt ein Sendername zur Suche? 0 = gar nicht (Teiltreffer mitten in Zahlen/Wörtern), 100 = genau. */
+    fun stationRank(normalizedName: String, queryWords: List<String>): Int {
+        if (queryWords.isEmpty()) return 0
+        val q = queryWords.joinToString(" ")
+        val cq = queryWords.joinToString("")
+        val c = normalizedName.replace(" ", "")
+        return when {
+            normalizedName == q || c == cq -> 100
+            normalizedName.startsWith("$q ") -> 90
+            cq.length >= 4 && c.startsWith(cq) -> 80
+            searchMatches(normalizedName, queryWords) -> 60
+            stationNameMatches(normalizedName, queryWords) -> 40
+            stationNameMatches(normalizedName, queryWords, fuzzy = true) -> 20
+            else -> 0
         }
+    }
 
     /** Mittlerer Wert (Ausreißer zählen nicht so stark wie beim Durchschnitt). */
     fun median(values: List<Long>): Long {

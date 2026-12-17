@@ -254,10 +254,9 @@ object LiveIndex {
             }
             return result?.toList().orEmpty()
         }
-        val hits = viaIndex(false).ifEmpty { viaIndex(true) }.ifEmpty {
-            // Sonderfälle (zusammengeschrieben "acdc", Ein-Buchstaben-Wörter): alle Titel durchgehen
-            fresh().filter { MixLogic.searchMatches(it.normalized, words) }
-        }
+        // Sonderfälle (zusammengeschrieben "radio7"/"acdc", Ein-Buchstaben-Wörter): alle Titel durchgehen, vor Tippfehlern
+        val hits = viaIndex(false).ifEmpty { fresh().filter { MixLogic.searchMatches(it.normalized, words) } }
+            .ifEmpty { viaIndex(true) }
         return hits.sortedByDescending { it.since }
     }
 

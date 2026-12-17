@@ -808,13 +808,13 @@ class MainActivity : ComponentActivity() {
                 stationHits = withContext(Dispatchers.Default) { Scanner.stationsByName(all, words, 8).map { it.toEntry() } }
                 if (myId != searchId) return@launch
                 render()
-                remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = it; render() } }
+                remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } }
                 return@launch
             }
             val words = Scanner.words(q)
             stationHits = withContext(Dispatchers.Default) { Scanner.stationsByName(all, words, 8).map { it.toEntry() } }
             if (myId != searchId) return@launch
-            launch { remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = it; render() } } }
+            launch { remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } } }
             val toScan = all.filter { !LiveIndex.isFresh(it) }
             scanTotal = toScan.size
             render()
@@ -1647,14 +1647,29 @@ class MainActivity : ComponentActivity() {
         if (list.size > n && key !in expanded) rows.add(Row.More("${list.size - n} weitere anzeigen") { expanded.add(key); render() })
     }
 
+    /** Sender passend zur Suche: genaue Namen zuerst, Teiltreffer ("Radio 357" bei "radio 7") raus. */
+    private fun stationsRanked(): List<Entry> {
+        val w = Scanner.words(query)
+        return stationHits.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
+            .sortedByDescending { it.second }.map { it.first }
+    }
+
+    /** Laufende Treffer: Sender, dessen Name genau passt, zuerst. */
+    private fun liveRanked(): List<Entry> {
+        val w = Scanner.words(query)
+        return radioHits.sortedByDescending { MixLogic.stationRank(Scanner.normalize(it.name), w) }
+    }
+
     /** Der eine beste Treffer ganz oben. */
     private fun topRow(): Row? {
-        radioHits.firstOrNull()?.let { e ->
-            return Row.Top(e, "LÄUFT GERADE LIVE", "${e.subtitle} · tippen und live mithören") { play(e, radioHits.toList()) }
+        val live = liveRanked()
+        val stations = stationsRanked()
+        live.firstOrNull()?.let { e ->
+            return Row.Top(e, "LÄUFT GERADE LIVE", "${e.subtitle} · tippen und live mithören") { play(e, live) }
         }
         val nq = Scanner.normalize(query)
-        stationHits.firstOrNull { Scanner.normalize(it.name).startsWith(nq) }?.let { e ->
-            return Row.Top(e, "SENDER", "Jetzt einschalten") { play(e, stationHits) }
+        stations.firstOrNull { Scanner.normalize(it.name).startsWith(nq) }?.let { e ->
+            return Row.Top(e, "SENDER", "Jetzt einschalten") { play(e, stations) }
         }
         songHits.firstOrNull { Scanner.normalize(it.title) == nq }?.let { e ->
             return Row.Top(e, "LIED", "${e.subtitle}") { onEntryTap(e, songHits) }
@@ -1716,7 +1731,7 @@ class MainActivity : ComponentActivity() {
                 else -> "Tippe auf Suchen, um alle Sender zu durchsuchen."
             }))
         } else {
-            val list = dedupe(radioHits.toList())
+            val list = dedupe(liveRanked())
             loadCovers(list)
             limited("radio", list, n) { rows.add(Row.Item(Covers.dress(it), list, "● LIVE")) }
         }
@@ -1746,9 +1761,10 @@ class MainActivity : ComponentActivity() {
                 now.forEach { rows.add(Row.Item(it, now, "● LIVE")) }
             }
         }
-        if (stationHits.isNotEmpty()) {
+        val stationsShown = if (asGenre != null) stationHits else stationsRanked()
+        if (stationsShown.isNotEmpty()) {
             rows.add(Row.Header(if (asGenre != null) "${asGenre.name}-Sender" else "Sender", "Tippen: Sender hören"))
-            limited("stations", stationHits, if (searchFilter == 0) 4 else 30) { rows.add(Row.Item(it, stationHits)) }
+            limited("stations", stationsShown, if (searchFilter == 0) 4 else 30) { rows.add(Row.Item(it, stationsShown)) }
         }
         }
         if (showSongs) {
