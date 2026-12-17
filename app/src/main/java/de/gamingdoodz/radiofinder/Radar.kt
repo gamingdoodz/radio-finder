@@ -357,7 +357,7 @@ object Radar {
     /** Diagnose senden (nur auf Knopfdruck): Text in Stücken von 1000 Zeichen, zufällige Nummer, keine Gerätekennung. Gibt zurück, ob alles ankam. */
     fun sendDiag(text: String, version: String): Boolean {
         val id = java.lang.Long.toString(java.util.Random().nextLong() and 0xffffffffffL, 36)
-        var rest = text.take(20_000); var n = 0; var ok = true
+        var rest = if (text.length > 20_000) text.take(120) + "\n…\n" + text.takeLast(19_800) else text; var n = 0; var ok = true
         while (rest.isNotEmpty()) {
             val part = rest.take(1_000)
             ok = ok && fetch("/diag?i=$id&n=$n&v=" + URLEncoder.encode(version, "UTF-8") + "&d=" + URLEncoder.encode(part, "UTF-8"), 5000, 1_000) != null
