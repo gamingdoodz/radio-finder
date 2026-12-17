@@ -170,3 +170,4 @@ fun newsItem(key: String, title: String, sub: String, group: String): MediaItem 
         )
         .build()
 const val TRAFFIC_ID = "traffic"
+const val TRAFFIC_NOW = "news:traffic-now"

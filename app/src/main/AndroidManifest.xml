@@ -24,6 +24,7 @@
         <package android:name="com.aspiro.tidal" />
         <package android:name="com.soundcloud.android" />
         <package android:name="com.audible.application" />
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application

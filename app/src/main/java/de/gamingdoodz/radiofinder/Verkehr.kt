@@ -51,18 +51,31 @@ object Verkehr {
         if (cached.contains("|") && System.currentTimeMillis() - cached.substringBefore("|").toLong() < 6 * 3600_000L)
             return cached.substringAfter("|")
         if (!hasPermission(c)) return ""
-        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return ""
-        val loc = runCatching {
+        return stateByLocation(c) ?: cached.substringAfter("|", "")
+    }
+
+    /** Grober letzter Standort (nur auf dem Handy) oder null. */
+    fun location(c: Context): android.location.Location? {
+        if (!hasPermission(c)) return null
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        return runCatching {
             listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.GPS_PROVIDER)
                 .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        }.getOrNull() ?: return cached.substringAfter("|", "")
+        }.getOrNull()
+    }
+
+    private fun stateByLocation(c: Context): String? {
+        val loc = location(c) ?: return null
         val key = states.minByOrNull { (_, _, m) ->
             val dy = loc.latitude - m.first; val dx = (loc.longitude - m.second) * 0.65
             dy * dy + dx * dx
-        }?.first ?: return ""
-        p.edit().putString("traffic_loc", "${System.currentTimeMillis()}|$key").apply()   // nur lokal gespeichert
+        }?.first ?: return null
+        Settings.prefs(c).edit().putString("traffic_loc", "${System.currentTimeMillis()}|$key").apply()   // nur lokal gespeichert
         return key
     }
+
+    /** Für "Verkehr jetzt": Standort hat Vorrang (auch wenn "Verkehr im Auto" aus ist), sonst eingestelltes Bundesland. */
+    fun stateNow(c: Context): String = stateByLocation(c) ?: setting(c).takeIf { it != "auto" }.orEmpty().ifEmpty { state(c) }
 
     fun label(c: Context): String = when (val s = setting(c)) {
         "" -> "Aus"
