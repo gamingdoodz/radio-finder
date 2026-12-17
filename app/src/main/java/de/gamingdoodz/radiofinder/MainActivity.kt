@@ -2164,7 +2164,11 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        settingsGroup("Hilfe", listOf(
+        settingsGroup("Einstellungen", listOf(
+            Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Schieberegler: Sprache, Werbung, Sperren",
+                value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
+        ))
+        foldGroup("Hilfe", R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
                 newsSheet(0)
             },
@@ -2177,7 +2181,7 @@ class MainActivity : ComponentActivity() {
         val q = Settings.quality(this)
         val norm = Settings.normalize(this)
         val mine = Services.all.filter { it.key in Services.mine(this) }
-        settingsGroup("Wiedergabe", listOf(
+        foldGroup("Wiedergabe", R.drawable.ic_radio, "Länder, Qualität, Klang, Musik-Apps", listOf(
             Row.Setting(R.drawable.ic_radio, "Sender aus welchen Ländern", "Z. B. nur deutschsprachige Sender", value = Region.label(this)) { regionSheet() },
             Row.Setting(R.drawable.ic_eq, "Audioqualität", if (q == 3) "Gerade: " + (if (Settings.highQuality(this)) "Hoch (WLAN)" else "Normal (mobil)") else "Für freie Musik",
                 value = listOf("Datensparend", "Normal", "Hoch", "Automatisch")[q.coerceIn(0, 3)]) { qualitySheet() },
@@ -2204,15 +2208,13 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
-        settingsGroup("Hit-Mix und Werbung", listOf(
+        foldGroup("Hit-Mix und Werbung", R.drawable.ic_bolt, "Werbung stumm, Verkehr, Wunschlied", listOf(
             Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
                 toggle = Settings.muteAds(this), chevron = false) {
                 val on = !Settings.muteAds(this); Settings.setMuteAds(this, on); Settings.setSoundSense(this, on); render()
             },
             Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
                 value = Verkehr.label(this)) { trafficSheet() },
-            Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Wie streng Sprache und Werbung erkannt werden (Schieberegler)",
-                value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
             Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
                 toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
         ))
