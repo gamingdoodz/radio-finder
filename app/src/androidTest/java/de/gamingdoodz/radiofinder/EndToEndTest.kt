@@ -428,10 +428,10 @@ class EndToEndTest {
         val pkg = inst.targetContext.packageName
         fun alive() = device().hasObject(androidx.test.uiautomator.By.pkg(pkg))
         fun find(t: String): Boolean {
-            repeat(6) { device().swipe(540, 600, 540, 1800, 15); Thread.sleep(150) }   // erst nach oben
-            repeat(10) {
+            repeat(6) { device().swipe(540, 800, 540, 1600, 60); Thread.sleep(400) }   // erst nach oben (langsam, kein Fling)
+            repeat(14) {
                 if (device().findObject(androidx.test.uiautomator.By.text(t)) != null) return true
-                device().swipe(540, 1700, 540, 700, 20); Thread.sleep(400)
+                device().swipe(540, 1500, 540, 900, 80); Thread.sleep(500)
             }
             return false
         }
