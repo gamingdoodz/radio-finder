@@ -1161,7 +1161,8 @@ class HitMix(
             val tn = System.currentTimeMillis()
             val dur = Covers.byKey(n.normalized)?.durMs ?: 0L
             val left = if (LiveIndex.sinceKnown(n, tn) && dur > 0) (dur - (tn - n.since)) / 1000 else -1L
-            val bad = almostOver(n, tn) || (left in 0..45) || MixLogic.isStationTag(n.title) || Ads.isAd(n.title) || !MixLogic.isMusicTitle(n.title)
+            val bad = almostOver(n, tn) || (left in 0..45) || MixLogic.isStationTag(n.title) || Ads.isAd(n.title) || !MixLogic.isMusicTitle(n.title) ||
+                (kidsMix && themeWords?.containsMatchIn(n.title) != true) || (themeOnly && !kidsMix && themeWords?.containsMatchIn(n.title) != true && !relaxTheme)
             run {
                 val known = ((LiveIndex.popularity()[n.normalized] ?: 1) > 1) || (Radar.chartPlays[n.normalized] ?: 0) > 0
                 TestLog.pick(n.station.country, known, Covers.byKey(n.normalized) != null, LiveIndex.sinceKnown(n, tn), bad)
