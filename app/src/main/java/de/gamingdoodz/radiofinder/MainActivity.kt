@@ -2194,8 +2194,10 @@ class MainActivity : ComponentActivity() {
 
         settingsGroup("Verkehr und Nachrichten", listOf(
             Row.Setting(R.drawable.ic_radar, "Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen, Musik läuft danach weiter") {
-                if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 8)
-                lifecycleScope.launch { showHint(VerkehrAnsage.sprich(applicationContext)) }
+                if (VerkehrAnsage.isSpeaking()) VerkehrAnsage.stop(this, force = true) else {
+                    if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 8)
+                    lifecycleScope.launch { showHint(VerkehrAnsage.sprich(applicationContext)) }
+                }
             },
             Row.Setting(R.drawable.ic_mic, "Nachrichten", "Tagesschau in 100 Sekunden") {
                 controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
