@@ -991,8 +991,16 @@ class HitMix(
         return MixLogic.kidsStoryStation(st.tags, st.name, st.country, Region.home())
     }
 
+    private val diagNoted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private fun noteOnce(key: String, text: String) { if (diagNoted.add(key)) { if (diagNoted.size > 200) diagNoted.clear(); logNote(text) } }
+
     private fun talkNow(): Boolean {
-        if (kidsTalkOk()) return false
+        if (kidsTalkOk()) {
+            if (SoundSense.talkFor(3_000)) noteOnce("kids-" + currentStationId + "-" + (switchedAt / 600_000L), "Kinder-Geschichte durchgelassen: Sprache auf ${LiveIndex.get(currentStationId ?: "")?.station?.name ?: "Kindersender"} (Kindersender im Heimatland, kein Stumm/keine Sperre)")
+            return false
+        }
+        if (NowSong.title == null && NowSong.sinceTune() in 1L..20_000L && SoundSense.talkFor(tw(3_000L)) && !SoundSense.talkFor(tw(6_000L)))
+            noteOnce("grace-" + currentStationId + "-" + switchedAt, "Schonfrist: Sprache ohne Titel in den ersten 20 s, ich warte noch kurz (${LiveIndex.get(currentStationId ?: "")?.station?.name ?: "Sender"})")
         if (job?.isActive != true || NowSong.stationId != currentStationId) return false
         val talking = SoundSense.talkFor(tw(2_000))
         if (!talking && NowSong.title == null) return false
@@ -1000,7 +1008,7 @@ class HitMix(
         // (Moderation/Jingle). Sender ohne Titel: Gesang und Sprache sind dort nicht sicher zu trennen, lieber nichts tun.
         if (NowSong.title == null) return NowSong.localAt > 0 ||
             // Gerade umgeschaltet und dort läuft Werbung/Moderation statt des erwarteten Liedes: auch ohne Titel stumm
-            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(tw(if (NowSong.sinceTune() < 20_000L) 6_000L else 3_000L)))
+            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(tw(MixLogic.talkNeededMs(true, NowSong.sinceTune()))))
         if (talking && NowSong.known() && NowSong.elapsed() > NowSong.durMs - 15_000L) return true
         // Viele Sender lassen den Liedtitel stehen, während schon moderiert oder Werbung gespielt wird.
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
