@@ -1990,6 +1990,17 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Fügt eine Gruppe von Einstellungen als zusammenhängende Karte hinzu. */
+    private val openGroups = mutableSetOf<String>()
+
+    /** Einklappbare Gruppe: eine Kopfzeile, Antippen klappt die Einträge auf oder zu. */
+    private fun foldGroup(label: String, icon: Int, sub: String, items: List<Row.Setting>) {
+        val open = label in openGroups
+        rows.add(Row.Label(""))
+        rows.add(Row.Setting(icon, label, if (open) "Antippen zum Einklappen" else sub, value = if (open) "▲" else "▼", chevron = false,
+            pos = if (open) 1 else 0) { if (open) openGroups.remove(label) else openGroups.add(label); render() })
+        if (open) items.forEachIndexed { i, it -> rows.add(it.copy(pos = if (i == items.lastIndex) 3 else 2)) }
+    }
+
     private fun settingsGroup(label: String, items: List<Row.Setting>) {
         rows.add(Row.Label(label))
         items.forEachIndexed { i, it ->
@@ -2183,7 +2194,7 @@ class MainActivity : ComponentActivity() {
         val sizeName = listOf("Klein", "Normal", "Groß", "Sehr groß")[Settings.textSize(this).coerceIn(0, 3)]
         val tabName = listOf("Start", "Musik", "Hörspiele", "Bibliothek")[Settings.startTab(this).coerceIn(0, 3)]
         val compact = Settings.compact(this)
-        settingsGroup("Darstellung", listOf(
+        foldGroup("Darstellung", R.drawable.ic_sun, "Design, Schrift, Startseite", listOf(
             Row.Setting(R.drawable.ic_sun, "Design", "Hell, dunkel oder automatisch", value = themeName) {
                 choiceSheet("Design", listOf("Wie das Handy", "Hell", "Dunkel"), Settings.theme(this)) {
                     Settings.setTheme(this, it); recreate()
@@ -2204,7 +2215,7 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
-        settingsGroup("Wecker und Kinder", listOf(
+        foldGroup("Wecker und Kinder", R.drawable.ic_bell, "Radio-Wecker, Kinder-Modus", listOf(
             Row.Setting(R.drawable.ic_bell, "Radio-Wecker",
                 if (alarmOn) "${if (Settings.alarmWeekdays(this)) "Mo–Fr" else "Täglich"} · ${Settings.alarmLabel(this)}" else "Sanft mit Musik aufwachen",
                 value = if (alarmOn) "%02d:%02d".format(Settings.alarmHour(this), Settings.alarmMinute(this)) else "Aus") { alarmSheet() },
@@ -2215,7 +2226,7 @@ class MainActivity : ComponentActivity() {
 
         val saver = Settings.saver(this)
         val share = Settings.share(this)
-        settingsGroup("Daten und Datenschutz", listOf(
+        foldGroup("Daten und Datenschutz", R.drawable.ic_book, "Datensparen, Senderlisten, Datenschutz, Lizenzen", listOf(
             Row.Setting(R.drawable.ic_bolt, "Datensparen unterwegs",
                 if (saver) "Mobil weniger Sender, im WLAN alle" else "Mobil mehr Sender, mehr Daten",
                 toggle = saver, chevron = false) { Settings.setSaver(this, !saver); render() },
