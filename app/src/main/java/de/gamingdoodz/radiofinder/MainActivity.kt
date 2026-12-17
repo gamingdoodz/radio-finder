@@ -1308,7 +1308,7 @@ class MainActivity : ComponentActivity() {
     private fun playingLive(e: Entry): String? {
         val c = controller ?: return null
         if (!c.isPlaying || c.mediaMetadata.title == null) return null
-        val cur = Scanner.normalize(c.mediaMetadata.title.toString() + " " + c.mediaMetadata.artist.orEmpty())
+        val cur = Scanner.normalize(c.mediaMetadata.title.toString() + " " + c.mediaMetadata.artist?.toString().orEmpty())
         val t = Scanner.normalize(e.title); val a = Scanner.normalize(e.subtitle.substringBefore(" · "))
         return if (t.length >= 3 && cur.contains(t) && (a.isEmpty() || cur.contains(a.split(' ').first()))) "● LIVE" else null
     }
