@@ -2871,6 +2871,7 @@ class MainActivity : ComponentActivity() {
         fun short(p: List<String>): String? {
             if (p.size == 3) return when {
                 p[2].startsWith("Sender ") -> p[2].removePrefix("Sender ").substringBefore(" für ") + " gesperrt"
+                p[2].startsWith("Kein Lied als Titel") -> "Titel verworfen: " + p[2].substringAfter("schickt ")
                 else -> null
             }
             val w = p.getOrElse(1) { "" }
