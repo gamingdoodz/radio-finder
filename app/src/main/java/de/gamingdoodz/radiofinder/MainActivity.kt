@@ -1308,9 +1308,8 @@ class MainActivity : ComponentActivity() {
     private fun playingLive(e: Entry): String? {
         val c = controller ?: return null
         if (!c.isPlaying || c.mediaMetadata.title == null) return null
-        val cur = Scanner.normalize(c.mediaMetadata.title.toString() + " " + c.mediaMetadata.artist?.toString().orEmpty())
-        val t = Scanner.normalize(e.title); val a = Scanner.normalize(e.subtitle.substringBefore(" · "))
-        return if (t.length >= 3 && cur.contains(t) && (a.isEmpty() || cur.contains(a.split(' ').first()))) "● LIVE" else null
+        val cur = c.mediaMetadata.title.toString() + " " + c.mediaMetadata.artist?.toString().orEmpty()
+        return if (MixLogic.playingMatches(cur, e.title, e.subtitle)) "● LIVE" else null
     }
 
     private fun addSongs(list: List<Entry>, ranked: Boolean) {

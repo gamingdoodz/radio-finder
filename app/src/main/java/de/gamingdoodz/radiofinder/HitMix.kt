@@ -988,8 +988,7 @@ class HitMix(
     private fun kidsTalkOk(): Boolean {
         if (!kidsMix) return false
         val st = currentStationId?.let { LiveIndex.get(it)?.station } ?: return false
-        if (st.country.isNotEmpty() && st.country.uppercase() !in Region.home()) return false
-        return Regex("(?i)kinder|märchen|maerchen|hörspiel|hoerspiel|geschichten|kids|children|schwany").containsMatchIn(st.tags + " " + st.name)
+        return MixLogic.kidsStoryStation(st.tags, st.name, st.country, Region.home())
     }
 
     private fun talkNow(): Boolean {
