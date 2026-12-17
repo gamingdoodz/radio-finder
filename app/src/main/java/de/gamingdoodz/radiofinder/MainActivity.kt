@@ -1302,7 +1302,16 @@ class MainActivity : ComponentActivity() {
             }
 
     private fun liveText(e: Entry): String? =
-        if (e.preview) LiveIndex.findSong(e.title, e.subtitle)?.let { "● LIVE" } else null
+        if (e.preview) (LiveIndex.findSong(e.title, e.subtitle)?.let { "● LIVE" } ?: playingLive(e)) else null
+
+    /** Das Lied läuft gerade im Player als Live-Radio (Titel vom Sender): dann ist es auch in der Liste LIVE. */
+    private fun playingLive(e: Entry): String? {
+        val c = controller ?: return null
+        if (!c.isPlaying || c.mediaMetadata.title == null) return null
+        val cur = Scanner.normalize(c.mediaMetadata.title.toString() + " " + c.mediaMetadata.artist.orEmpty())
+        val t = Scanner.normalize(e.title); val a = Scanner.normalize(e.subtitle.substringBefore(" · "))
+        return if (t.length >= 3 && cur.contains(t) && (a.isEmpty() || cur.contains(a.split(' ').first()))) "● LIVE" else null
+    }
 
     private fun addSongs(list: List<Entry>, ranked: Boolean) {
         list.forEachIndexed { i, e -> rows.add(Row.Item(e, list, liveText(e), if (ranked) i + 1 else null)) }
