@@ -2283,22 +2283,27 @@ class MainActivity : ComponentActivity() {
             }
             box.addView(head); box.addView(sub); box.addView(sb)
         }
-        slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) {
-            when {
-                it < 2 -> "Sprache muss länger zu hören sein, bevor stumm geschaltet wird. Weniger Fehlalarm bei Gesang und Rap, dafür hörst du Moderation und Werbung etwas länger."
-                it == 2 -> "Ausgewogen: so arbeitet die App bisher."
-                else -> "Sprache und Werbung werden schneller stumm geschaltet. Dafür kann Gesang oder Rap manchmal kurz fälschlich stumm werden."
+        slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) { x ->
+            val sec = "%.1f".format(java.util.Locale.GERMANY, Settings.talkMsFor(x, 6_000L) / 1000.0)
+            "Sprache oder Werbung muss etwa $sec s am Stück zu hören sein, dann wird stumm geschaltet. " + when {
+                x < 2 -> "Gelassener: weniger Fehlalarm bei Gesang und Rap, aber Moderation und Werbung laufen etwas länger."
+                x == 2 -> "So arbeitet die App bisher."
+                else -> "Strenger: weniger Werbung, aber Gesang oder Rap kann manchmal kurz fälschlich stumm werden."
             }
         }
-        slider("Schonfrist am Senderanfang", "r_grace", 0, 20, Settings.ruleGrace(this), 8, { "$it s" }) {
-            if (it < 8) "Läuft nach dem Wechsel Jingle oder Sprache, wird früher weitergeschaltet. Schneller beim Lied, aber auch Sender mit kurzem Jingle fliegen raus."
-            else if (it == 8) "So arbeitet die App bisher."
-            else "Ein neuer Sender darf länger Jingle oder Ansage haben, bevor gewechselt wird. Weniger Wechsel, dafür hörst du am Anfang länger Sprache oder bleibst länger stumm."
+        slider("Schonfrist am Senderanfang", "r_grace", 0, 20, Settings.ruleGrace(this), 8, { "$it s" }) { x ->
+            (if (x == 0) "Läuft nach dem Wechsel Jingle oder Sprache, wird sofort weitergeschaltet. " else "Läuft nach dem Wechsel noch $x s Jingle oder Sprache, wird weitergeschaltet. ") + when {
+                x < 8 -> "Schneller beim Lied, aber Sender mit kurzem Jingle fliegen raus."
+                x == 8 -> "So arbeitet die App bisher."
+                else -> "Weniger Wechsel, dafür hörst du am Anfang länger Sprache oder bleibst länger stumm."
+            }
         }
-        slider("Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) {
-            if (it < 5) "Ein Sender mit Werbung oder Sprache kommt früher wieder dran. Mehr Auswahl, aber die Werbung kann schneller wiederkehren."
-            else if (it == 5) "So arbeitet die App bisher. Favoriten werden höchstens 2 Min gesperrt."
-            else "Ein Sender mit Werbung oder Sprache wird lange gemieden. Weniger Werbung, aber weniger Sender zur Auswahl. Favoriten höchstens 2 Min."
+        slider("Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) { x ->
+            "Ein Sender mit Werbung oder Sprache kommt frühestens nach $x Min wieder dran (Favoriten nach ${minOf(2, x)} Min). " + when {
+                x < 5 -> "Mehr Auswahl, aber Werbung kann schneller wiederkehren."
+                x == 5 -> "So arbeitet die App bisher."
+                else -> "Weniger Werbung, aber weniger Sender zur Auswahl."
+            }
         }
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_back)

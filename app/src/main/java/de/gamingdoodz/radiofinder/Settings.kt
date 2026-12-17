@@ -65,7 +65,8 @@ object Settings {
     fun ruleBan(context: Context) = prefs(context).getInt("r_ban", 5).coerceIn(1, 10)
     fun setRule(context: Context, key: String, v: Int) = prefs(context).edit().putInt(key, v).apply()
     /** Wie lange Sprache am Stück gehört werden muss, bevor sie zählt (Faktor je Stufe). */
-    fun talkMs(context: Context, ms: Long): Long = (ms * listOf(1.6, 1.25, 1.0, 0.8, 0.65)[ruleTalk(context)]).toLong()
+    fun talkMsFor(level: Int, ms: Long): Long = (ms * listOf(1.6, 1.25, 1.0, 0.8, 0.65)[level.coerceIn(0, 4)]).toLong()
+    fun talkMs(context: Context, ms: Long): Long = talkMsFor(ruleTalk(context), ms)
     fun rulesText(context: Context) = "Regler: Sprache ${talkNames[ruleTalk(context)]}, Schonfrist ${ruleGrace(context)} s, Sperre ${ruleBan(context)} Min"
 
     fun quality(context: Context) = prefs(context).getInt("quality", 3)
