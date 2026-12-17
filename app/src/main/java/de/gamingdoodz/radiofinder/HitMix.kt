@@ -494,6 +494,11 @@ class HitMix(
         lastLocal = now
         val norm = Scanner.normalize(title)
         val sinceSwitch = now - switchedAt
+        // Diagnose: Sender schickt etwas, das kein Lied ist (z. B. Sendername, Werbung, Ansage) – je Sender höchstens alle 10 Min.
+        if (!music && title.isNotBlank() && now - (oddTitleAt[stationId] ?: 0L) > 600_000L) {
+            oddTitleAt[stationId] = now; if (oddTitleAt.size > 100) oddTitleAt.clear()
+            logNote("Kein Lied als Titel verworfen: ${LiveIndex.get(stationId)?.station?.name ?: stationId} schickt \"${title.take(80)}\"")
+        }
         // Daumen runter für dieses Lied/diesen Künstler: gleich weiter
         if (music && Dislikes.isDisliked(context, title)) { switchNow(force = true, why = "Daumen runter"); return }
         if (music && (switchedTitle == null || sameSong(norm, switchedTitle))) {
@@ -605,6 +610,8 @@ class HitMix(
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
         if (!done && g == gen && at == switchedAt) waitingForNext = true
     }
+
+    private val oddTitleAt = HashMap<String, Long>()
 
     /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
     private fun logNote(text: String) {
