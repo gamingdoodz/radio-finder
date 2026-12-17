@@ -625,7 +625,7 @@ class HitMix(
         try {
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
-            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
+            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(150).joinToString("\n")).apply()
             TestLog.add(context, "WECHSEL $line")
         } catch (_: Exception) {}
     }
@@ -639,7 +639,7 @@ class HitMix(
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
                 " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (Net.isUnmetered(context)) "WLAN" else "mobil"} | Titel ${if (NowSong.localAt > 0) "vom Sender" else "geschätzt"} | ${if (switchedAt > 0) (System.currentTimeMillis() - switchedAt) / 1000 else 0} s auf dem Sender"
             val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
-            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(40).joinToString("\n")).apply()
+            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(150).joinToString("\n")).apply()
             TestLog.add(context, "WECHSEL $line")
             if (TestLog.on(context)) TestLog.reason(why)
         } catch (_: Exception) {}
