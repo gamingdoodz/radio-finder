@@ -1347,10 +1347,13 @@ class PlaybackService : MediaLibraryService() {
     /** Neueste Nachrichtenfolge (Tagesschau in 100 Sekunden bzw. Deutschlandfunk-Nachrichten). Notfalls Deutschlandfunk live. */
     private suspend fun latestNews(key: String): MediaItem? {
         val term = if (key == "dlf") "Deutschlandfunk Nachrichten" else "tagesschau in 100 Sekunden"
+        // Tagesschau in 100 Sekunden: offizieller Feed der Tagesschau direkt (immer die neueste Folge), sonst Podcast-Suche
+        val direct = if (key == "dlf") null else Entry("pd:ts100", Kind.SHOW, "tagesschau in 100 Sekunden", "tagesschau",
+            "https://www.tagesschau.de/multimedia/sendung/tagesschau_in_100_sekunden/podcast-ts100-audio-100~podcast.xml", "", "tagesschau")
         val ep = try {
-            withTimeoutOrNull(8_000) {
-                val show = Podcasts.search(term, limit = 3).firstOrNull()
-                show?.let { Podcasts.episodes(it).lastOrNull() }
+            withTimeoutOrNull(10_000) {
+                direct?.let { Podcasts.episodes(it).lastOrNull() }
+                    ?: Podcasts.search(term, limit = 3).firstOrNull()?.let { Podcasts.episodes(it).lastOrNull() }
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
         if (ep != null) return ep.toMediaItem()

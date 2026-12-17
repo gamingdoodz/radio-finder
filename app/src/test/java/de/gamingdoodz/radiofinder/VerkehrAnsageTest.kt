@@ -32,4 +32,19 @@ class VerkehrAnsageTest {
     }
 
     @Test fun keinStatusOhneVorlesen() = org.junit.Assert.assertNull(VerkehrAnsage.status())
+
+    @Test fun zeitenWerdenNichtVorgelesen() {
+        val t = VerkehrAnsage.sprechtext(listOf("A9 | Nürnberg - München", "Stau", "Beginn: 17.12.2026 08:00", "Ende: 17.12.2026 18:00", "Länge: 3 km"))
+        assertEquals("A 9, Nürnberg, München. Stau. Länge: 3 Kilometer.", t)
+        assertFalse(t.contains("17.12"))
+        assertFalse(t.contains("08:00"))
+    }
+
+    @Test fun zeitImSatzWirdEntfernt() =
+        assertEquals("Stau.", VerkehrAnsage.sprechtext(listOf("Stau am 17.12.2026 um 08:00 Uhr")))
+
+    @Test fun nurZeitZeile() {
+        assertEquals(true, VerkehrAnsage.zeitZeile("Beginn: 17.12.2026 08:00"))
+        assertEquals(false, VerkehrAnsage.zeitZeile("Stau mit 3 km Länge"))
+    }
 }
