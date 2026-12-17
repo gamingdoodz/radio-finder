@@ -2304,27 +2304,45 @@ class MainActivity : ComponentActivity() {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         d.setContentView(v)
         v.findViewById<TextView>(R.id.sheetTitle).text = "Mix-Regeln"
-        v.findViewById<TextView>(R.id.sheetSub).text = "Tippe auf einen Regler-Titel für die Erklärung"
+        v.findViewById<TextView>(R.id.sheetSub).text = "Tippe auf eine Karte für die Erklärung"
         v.findViewById<View>(R.id.sheetHint).visibility = View.GONE
         v.findViewById<View>(R.id.sheetArtBox).visibility = View.GONE
         val box = v.findViewById<ViewGroup>(R.id.sheetOptions)
         val pad = (16 * resources.displayMetrics.density).toInt()
-        fun slider(title: String, key: String, min: Int, max: Int, cur: Int, def: Int, label: (Int) -> String, explain: (Int) -> String) {
-            val head = TextView(this).apply { setPadding(pad, pad, pad, 0); textSize = 16f; setTextColor(Color.WHITE) }
-            val sub = TextView(this).apply { setPadding(pad, 0, pad, 0); textSize = 13f; alpha = 0.75f; setTextColor(Color.WHITE) }
-            fun show(x: Int) { head.text = title + "  ·  " + label(x) + "   ⓘ"; sub.text = explain(x) }
-            sub.visibility = View.GONE
-            head.setOnClickListener { sub.visibility = if (sub.visibility == View.GONE) View.VISIBLE else View.GONE }
+        fun slider(icon: Int, title: String, key: String, min: Int, max: Int, cur: Int, def: Int, label: (Int) -> String, explain: (Int) -> String) {
+            val dp = resources.displayMetrics.density
+            val card = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_option)
+                setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (6 * dp).toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() }
+            }
+            val top = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            val ic = ImageView(this).apply {
+                setImageResource(icon); setBackgroundResource(R.drawable.bg_chip); setPadding((8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
+                imageTintList = android.content.res.ColorStateList.valueOf(resources.getColor(R.color.c_ff2ee6a8, theme))
+                layoutParams = android.widget.LinearLayout.LayoutParams((38 * dp).toInt(), (38 * dp).toInt())
+            }
+            val col = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = (14 * dp).toInt() }
+            }
+            val head = TextView(this).apply { textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(resources.getColor(R.color.c_ffffffff, theme)) }
+            val sub = TextView(this).apply { textSize = 13f; setTextColor(resources.getColor(R.color.c_99ffffff, theme)) }
+            val expl = TextView(this).apply { textSize = 13f; setPadding(0, (8 * dp).toInt(), 0, 0); setTextColor(resources.getColor(R.color.c_99ffffff, theme)); visibility = View.GONE }
+            fun show(x: Int) { head.text = title + "  ⓘ"; sub.text = label(x) + if (x == def) " · Standard" else ""; expl.text = explain(x) }
             show(cur)
+            card.setOnClickListener { expl.visibility = if (expl.visibility == View.GONE) View.VISIBLE else View.GONE }
             val sb = SeekBar(this).apply {
-                this.max = max - min; progress = cur - min; isEnabled = !Settings.ruleAuto(this@MainActivity); setPadding(pad, pad / 2, pad, pad / 2)
+                this.max = max - min; progress = cur - min; isEnabled = !Settings.ruleAuto(this@MainActivity)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar, p: Int, u: Boolean) { show(p + min); if (u) Settings.setRule(this@MainActivity, key, p + min) }
                     override fun onStartTrackingTouch(s: SeekBar) {}
                     override fun onStopTrackingTouch(s: SeekBar) { Settings.setRule(this@MainActivity, key, s.progress + min) }
                 })
             }
-            box.addView(head); box.addView(sub); box.addView(sb)
+            col.addView(head); col.addView(sub); top.addView(ic); top.addView(col)
+            card.addView(top); card.addView(expl); card.addView(sb); box.addView(card)
         }
         val auto = Settings.ruleAuto(this)
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
@@ -2333,7 +2351,7 @@ class MainActivity : ComponentActivity() {
             findViewById<TextView>(R.id.optSub).text = if (auto) "Empfohlen. Antippen zum Selbsteinstellen" else "Antippen für die empfohlenen Werte"
             setOnClickListener { d.dismiss(); Settings.setRuleAuto(this@MainActivity, !auto); rulesSheet() }
         })
-        slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) { x ->
+        slider(R.drawable.ic_mic, "Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) { x ->
             val sec = "%.1f".format(java.util.Locale.GERMANY, Settings.talkMsFor(x, 6_000L) / 1000.0)
             "Sprache oder Werbung muss etwa $sec s am Stück zu hören sein, dann wird stumm geschaltet. " + when {
                 x < 2 -> "Gelassener: weniger Fehlalarm bei Gesang und Rap, aber Moderation und Werbung laufen etwas länger."
@@ -2341,14 +2359,14 @@ class MainActivity : ComponentActivity() {
                 else -> "Strenger: weniger Werbung, aber Gesang oder Rap kann manchmal kurz fälschlich stumm werden."
             }
         }
-        slider("Schonfrist am Senderanfang", "r_grace", 0, 20, Settings.ruleGrace(this), 8, { "$it s" }) { x ->
+        slider(R.drawable.ic_radar, "Schonfrist am Senderanfang", "r_grace", 0, 20, Settings.ruleGrace(this), 8, { "$it s" }) { x ->
             (if (x == 0) "Läuft nach dem Wechsel Jingle oder Sprache, wird sofort weitergeschaltet. " else "Läuft nach dem Wechsel noch $x s Jingle oder Sprache, wird weitergeschaltet. ") + when {
                 x < 8 -> "Schneller beim Lied, aber Sender mit kurzem Jingle fliegen raus."
                 x == 8 -> "So arbeitet die App bisher."
                 else -> "Weniger Wechsel, dafür hörst du am Anfang länger Sprache oder bleibst länger stumm."
             }
         }
-        slider("Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) { x ->
+        slider(R.drawable.ic_radio, "Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) { x ->
             "Ein Sender mit Werbung oder Sprache kommt frühestens nach $x Min wieder dran (Favoriten nach ${minOf(2, x)} Min). " + when {
                 x < 5 -> "Mehr Auswahl, aber Werbung kann schneller wiederkehren."
                 x == 5 -> "So arbeitet die App bisher."
