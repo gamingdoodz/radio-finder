@@ -600,8 +600,13 @@ class HitMix(
         return true
     }
 
+    private var lastSwitchCall = 0L
     private suspend fun switchNow(force: Boolean = false, why: String = "") {
         if (switching) return
+        // Doppelter Aufruf in derselben Sekunde (zwei Titel-Meldungen hintereinander): nur einmal wechseln
+        val nowMs = System.currentTimeMillis()
+        if (!force && nowMs - lastSwitchCall < 2_000L) return
+        lastSwitchCall = nowMs
         logSwitch(why.ifBlank { "weiter" })
         val g = gen
         val at = switchedAt
@@ -993,7 +998,7 @@ class HitMix(
         // (Moderation/Jingle). Sender ohne Titel: Gesang und Sprache sind dort nicht sicher zu trennen, lieber nichts tun.
         if (NowSong.title == null) return NowSong.localAt > 0 ||
             // Gerade umgeschaltet und dort läuft Werbung/Moderation statt des erwarteten Liedes: auch ohne Titel stumm
-            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(3_000))
+            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(if (NowSong.sinceTune() < 20_000L) 6_000 else 3_000))
         if (talking && NowSong.known() && NowSong.elapsed() > NowSong.durMs - 15_000L) return true
         // Viele Sender lassen den Liedtitel stehen, während schon moderiert oder Werbung gespielt wird.
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
