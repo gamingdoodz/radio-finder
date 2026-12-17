@@ -1650,7 +1650,8 @@ class MainActivity : ComponentActivity() {
     /** Sender passend zur Suche: genaue Namen zuerst, Teiltreffer ("Radio 357" bei "radio 7") raus. */
     private fun stationsRanked(): List<Entry> {
         val w = Scanner.words(query)
-        return stationHits.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
+        // auch Sender, die schon als "läuft gerade" gefunden sind, damit der Sender nie nur oben steht
+        return (stationHits + radioHits.filter { it.kind == Kind.STATION }).distinctBy { it.id }.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
             .sortedByDescending { it.second }.map { it.first }
     }
 
