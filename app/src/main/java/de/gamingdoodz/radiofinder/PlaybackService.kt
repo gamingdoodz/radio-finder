@@ -1377,6 +1377,12 @@ class PlaybackService : MediaLibraryService() {
             ?: StationRepository.load(applicationContext, big = false).firstOrNull()?.toEntry()?.toMediaItem()
     }
 
+    /** "Verkehr jetzt": Meldungen vorlesen, die Musik läuft weiter (laufender Eintrag bleibt, sonst Musik). */
+    private suspend fun trafficNow(): MediaItem {
+        scope.launch { try { VerkehrAnsage.sprich(applicationContext) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { } }
+        return withContext(Dispatchers.Main) { session?.player?.currentMediaItem } ?: anyMusicStation()
+    }
+
     private var trafficCache: Pair<Long, List<MediaItem>>? = null
     private var trafficCacheState = ""
 
@@ -1410,6 +1416,7 @@ class PlaybackService : MediaLibraryService() {
         val uri = item.requestMetadata.mediaUri
         return when {
             !query.isNullOrBlank() -> findForVoice(query)
+            item.mediaId == TRAFFIC_NOW -> trafficNow()
             item.mediaId.startsWith("news:") -> latestNews(item.mediaId.removePrefix("news:"))
             item.localConfiguration != null -> item
             uri != null -> item.buildUpon().setUri(uri).build()
@@ -1572,6 +1579,7 @@ class PlaybackService : MediaLibraryService() {
                     listOf(
                         newsItem("ts100", "Tagesschau", "In 100 Sekunden · immer aktuell", g1),
                         newsItem("dlf", "Deutschlandfunk", "Nachrichten · stündlich neu", g1),
+                        newsItem("traffic-now", "🚗 Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen", g1),
                         folderItem(TRAFFIC_ID, "🚗 Verkehr in deiner Region").inGroup(g1),
                         folderItem("az:", "🔤 Live nach Buchstaben").inGroup(g2),
                         folderItem(LIVE_ID, "🔴 Jetzt im Radio").inGroup(g2),
@@ -1863,6 +1871,12 @@ class PlaybackService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long
         ): MediaSession.MediaItemsWithStartPosition {
+            // Verkehr jetzt: nur vorlesen, laufende Wiedergabe (und Hit-Mix) nicht anfassen
+            if (mediaItems.any { it.mediaId == TRAFFIC_NOW }) {
+                val cur = trafficNow()
+                val pos = withContext(Dispatchers.Main) { session?.player?.currentPosition } ?: C.TIME_UNSET
+                return MediaSession.MediaItemsWithStartPosition(listOf(cur), 0, pos)
+            }
             // Hit-Mix gewählt?
             val hm = mediaItems.firstOrNull { it.mediaId.startsWith("hitmix:") }
             if (hm != null) {

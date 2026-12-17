@@ -25,6 +25,8 @@ Misst die App, wie lange ein Sender beim Einschalten Werbung spielt, meldet sie 
 ## Verkehrsmeldungen im Auto (Standort)
 Für Android Auto kann Hitradar Verkehrsmeldungen von Sendern deiner Region anbieten. Dafür fragt die App **einmalig und freiwillig** nach dem **ungefähren Standort** (Berechtigung „Ungefährer Standort“). Daraus bestimmt sie auf deinem Gerät grob dein Bundesland. **Der Standort wird nur auf deinem Gerät verwendet und gespeichert, nie an den Hitradar-Server oder Dritte gesendet.** Alternativ kannst du das Bundesland in den Einstellungen selbst wählen oder die Funktion ausschalten (Mehr → Einstellungen → „Verkehr im Auto“). Ohne Standort und ohne Auswahl gibt es keine Verkehrsmeldungen.
 
+**„Verkehr jetzt“ (nur auf Tipp):** Die App ruft dann direkt vom Handy die öffentlichen Autobahn-Meldungen der Autobahn GmbH des Bundes (verkehr.autobahn.de) ab und liest sie per Sprachausgabe vor. Abgefragt werden nur Autobahnnamen deines Bundeslands, **nicht dein Standort**; die Auswahl der nahen Meldungen passiert auf dem Gerät. Die Autobahn GmbH sieht dabei wie bei jedem Webseitenaufruf deine IP-Adresse. Der Hitradar-Server ist nicht beteiligt.
+
 ## Hörer-Meldungen (anonym)
 Hört die App selbst, wann ein Lied auf einem Sender anfängt oder dass dort länger Sprache/Werbung läuft, meldet sie **nur Sender-ID, Liedtitel und Zeitpunkt** an den Hitradar-Server. So wird die Laufleiste für alle genauer und Sender mit Werbung können gemieden werden. Es werden keine Kennung und keine IP-Adresse gespeichert.
 
