@@ -2333,6 +2333,14 @@ class MainActivity : ComponentActivity() {
                 else -> "Weniger Werbung, aber weniger Sender zur Auswahl."
             }
         }
+        val skip = Settings.skipTalk(this)
+        box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
+            findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_mic)
+            findViewById<TextView>(R.id.optLabel).text = "Sprache im Hit-Mix überspringen: " + if (skip) "an" else "aus"
+            findViewById<TextView>(R.id.optSub).text = if (skip) "Moderation, Nachrichten und Jingles werden stumm und übersprungen. Antippen zum Ausschalten (Sprache bleibt dann hörbar, Werbung eingeschlossen)"
+                else "Sprache bleibt hörbar, der Mix wechselt dabei nicht von selbst. Antippen zum Einschalten"
+            setOnClickListener { d.dismiss(); Settings.setSkipTalk(this@MainActivity, !skip); rulesSheet() }
+        })
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_back)
             findViewById<TextView>(R.id.optLabel).text = "Von Hand auf Standard (wie bisher)"

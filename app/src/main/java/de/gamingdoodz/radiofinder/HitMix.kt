@@ -961,6 +961,7 @@ class HitMix(
      * (oder das Lied ist laut Länge vorbei). Mitten in einem Lied (Rap, gesprochene Stelle, Intro) nie.
      */
     fun muteForTalk(): Boolean {
+        if (!Settings.skipTalk(context)) return false
         // Es gibt gerade keinen anderen passenden Hit zum Wechseln und der Sender zeigt ein echtes Lied: nicht stumm bleiben
         // (Chor/Gesang wird oft als Sprache erkannt: sonst läuft das Lied minutenlang ohne Ton)
         if (waitingForNext && NowSong.stationId == currentStationId && NowSong.title?.let { MixLogic.isMusicTitle(it) && !Ads.isAd(it) } == true) { talkSince = 0L; return false }
