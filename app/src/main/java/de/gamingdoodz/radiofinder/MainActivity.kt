@@ -2184,7 +2184,7 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
                 value = Verkehr.label(this)) { trafficSheet() },
             Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Wie streng Sprache und Werbung erkannt werden (Schieberegler)",
-                value = Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
+                value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
             Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
                 toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
         ))
@@ -2274,7 +2274,7 @@ class MainActivity : ComponentActivity() {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         d.setContentView(v)
         v.findViewById<TextView>(R.id.sheetTitle).text = "Mix-Regeln"
-        v.findViewById<TextView>(R.id.sheetSub).text = "Jeder Regler wirkt sofort. Darunter steht, was dann passiert"
+        v.findViewById<TextView>(R.id.sheetSub).text = "Automatisch nimmt immer die besten bekannten Werte. Von Hand: jeder Regler wirkt sofort, darunter steht, was dann passiert"
         v.findViewById<View>(R.id.sheetHint).visibility = View.GONE
         v.findViewById<View>(R.id.sheetArtBox).visibility = View.GONE
         val box = v.findViewById<ViewGroup>(R.id.sheetOptions)
@@ -2285,7 +2285,7 @@ class MainActivity : ComponentActivity() {
             fun show(x: Int) { head.text = title + ": " + label(x) + if (x == def) " (Standard)" else ""; sub.text = explain(x) }
             show(cur)
             val sb = SeekBar(this).apply {
-                this.max = max - min; progress = cur - min; setPadding(pad, pad / 2, pad, pad / 2)
+                this.max = max - min; progress = cur - min; isEnabled = !Settings.ruleAuto(this@MainActivity); setPadding(pad, pad / 2, pad, pad / 2)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar, p: Int, u: Boolean) { show(p + min); if (u) Settings.setRule(this@MainActivity, key, p + min) }
                     override fun onStartTrackingTouch(s: SeekBar) {}
@@ -2294,6 +2294,13 @@ class MainActivity : ComponentActivity() {
             }
             box.addView(head); box.addView(sub); box.addView(sb)
         }
+        val auto = Settings.ruleAuto(this)
+        box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
+            findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_bolt)
+            findViewById<TextView>(R.id.optLabel).text = if (auto) "Automatisch: an (empfohlen)" else "Automatisch: aus"
+            findViewById<TextView>(R.id.optSub).text = if (auto) "Antippen zum Selbsteinstellen. Die Werte unten kommen aus Diagnosen von allen Hörern" else "Antippen: die App nimmt wieder die besten bekannten Werte"
+            setOnClickListener { d.dismiss(); Settings.setRuleAuto(this@MainActivity, !auto); rulesSheet() }
+        })
         slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) { x ->
             val sec = "%.1f".format(java.util.Locale.GERMANY, Settings.talkMsFor(x, 6_000L) / 1000.0)
             "Sprache oder Werbung muss etwa $sec s am Stück zu hören sein, dann wird stumm geschaltet. " + when {
@@ -2318,9 +2325,9 @@ class MainActivity : ComponentActivity() {
         }
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_back)
-            findViewById<TextView>(R.id.optLabel).text = "Alles auf Standard"
+            findViewById<TextView>(R.id.optLabel).text = "Von Hand auf Standard (wie bisher)"
             findViewById<TextView>(R.id.optSub).visibility = View.GONE
-            setOnClickListener { d.dismiss(); Settings.setRule(this@MainActivity, "r_talk", 2); Settings.setRule(this@MainActivity, "r_grace", 8); Settings.setRule(this@MainActivity, "r_ban", 5); rulesSheet() }
+            setOnClickListener { d.dismiss(); Settings.setRuleAuto(this@MainActivity, false); Settings.setRule(this@MainActivity, "r_talk", 2); Settings.setRule(this@MainActivity, "r_grace", 8); Settings.setRule(this@MainActivity, "r_ban", 5); rulesSheet() }
         })
         d.setOnDismissListener { render() }
         d.window?.apply {
