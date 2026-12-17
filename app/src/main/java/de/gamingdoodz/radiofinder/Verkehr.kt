@@ -64,8 +64,24 @@ object Verkehr {
         }.getOrNull()
     }
 
-    private fun stateByLocation(c: Context): String? {
-        val loc = location(c) ?: return null
+    /** Frischer grober Standort (bis 4 s warten), sonst der letzte bekannte. Nur auf dem Handy. */
+    suspend fun freshLocation(c: Context): android.location.Location? {
+        if (!hasPermission(c) || android.os.Build.VERSION.SDK_INT < 30) return location(c)
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return location(c)
+        val fresh = kotlinx.coroutines.withTimeoutOrNull(4_000) {
+            kotlinx.coroutines.suspendCancellableCoroutine<android.location.Location?> { k ->
+                val cancel = android.os.CancellationSignal()
+                k.invokeOnCancellation { cancel.cancel() }
+                runCatching {
+                    lm.getCurrentLocation(LocationManager.NETWORK_PROVIDER, cancel, c.mainExecutor) { l -> if (k.isActive) k.resume(l) {} }
+                }.onFailure { if (k.isActive) k.resume(null) {} }
+            }
+        }
+        return fresh ?: location(c)
+    }
+
+    private fun stateByLocation(c: Context, known: android.location.Location? = null): String? {
+        val loc = known ?: location(c) ?: return null
         val key = states.minByOrNull { (_, _, m) ->
             val dy = loc.latitude - m.first; val dx = (loc.longitude - m.second) * 0.65
             dy * dy + dx * dx
@@ -75,7 +91,7 @@ object Verkehr {
     }
 
     /** Für "Verkehr jetzt": Standort hat Vorrang (auch wenn "Verkehr im Auto" aus ist), sonst eingestelltes Bundesland. */
-    fun stateNow(c: Context): String = stateByLocation(c) ?: setting(c).takeIf { it != "auto" }.orEmpty().ifEmpty { state(c) }
+    fun stateNow(c: Context, loc: android.location.Location? = null): String = stateByLocation(c, loc) ?: setting(c).takeIf { it != "auto" }.orEmpty().ifEmpty { state(c) }
 
     fun label(c: Context): String = when (val s = setting(c)) {
         "" -> "Aus"
