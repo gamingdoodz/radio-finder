@@ -87,6 +87,16 @@ jobs:
           n=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?event=workflow_dispatch&status=success&created=%3E$seit" --jq '.total_count' || echo 0)
           if [ "${n:-0}" -gt 0 ]; then echo "Heute schon von Hand hochgeladen, Zeitplan lädt nicht hoch."; echo "SCHON_HOCHGELADEN=1" >> "$GITHUB_ENV"; fi
 
+      # Neuerungen müssen zum Upload passen: oberster Titel in Changes (Playlists.kt) darf höchstens 30 Builds alt sein
+      - name: Neuerungen aktuell? (vor dem Upload)
+        if: ${{ env.PLAY_JSON != '' && env.SCHON_HOCHGELADEN != '1' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[play]')) }}
+        run: |
+          v=$(grep -m1 -o 'Version 1\.0\.[0-9]*' app/src/main/java/de/gamingdoodz/radiofinder/Playlists.kt | grep -o '[0-9]*$' || true)
+          if [ -z "$v" ] || [ $(( ${{ github.run_number }} - v )) -gt 30 ]; then
+            echo "::error::Neuerungen (object Changes in Playlists.kt) sind nicht aktuell: oberster Titel Version 1.0.${v:-?}, Build ${{ github.run_number }}. Bitte nachtragen."
+            exit 1
+          fi
+
       - name: In Google Play hochladen (geschlossener Test)
         if: ${{ env.PLAY_JSON != '' && env.SCHON_HOCHGELADEN != '1' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[play]')) }}
         uses: r0adkll/upload-google-play@v1
