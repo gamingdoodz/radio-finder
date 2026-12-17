@@ -2304,7 +2304,7 @@ class MainActivity : ComponentActivity() {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         d.setContentView(v)
         v.findViewById<TextView>(R.id.sheetTitle).text = "Mix-Regeln"
-        v.findViewById<TextView>(R.id.sheetSub).text = "Automatisch nimmt immer die besten bekannten Werte. Von Hand: jeder Regler wirkt sofort, darunter steht, was dann passiert"
+        v.findViewById<TextView>(R.id.sheetSub).text = "Tippe auf einen Regler-Titel für die Erklärung"
         v.findViewById<View>(R.id.sheetHint).visibility = View.GONE
         v.findViewById<View>(R.id.sheetArtBox).visibility = View.GONE
         val box = v.findViewById<ViewGroup>(R.id.sheetOptions)
@@ -2312,7 +2312,9 @@ class MainActivity : ComponentActivity() {
         fun slider(title: String, key: String, min: Int, max: Int, cur: Int, def: Int, label: (Int) -> String, explain: (Int) -> String) {
             val head = TextView(this).apply { setPadding(pad, pad, pad, 0); textSize = 16f; setTextColor(Color.WHITE) }
             val sub = TextView(this).apply { setPadding(pad, 0, pad, 0); textSize = 13f; alpha = 0.75f; setTextColor(Color.WHITE) }
-            fun show(x: Int) { head.text = title + ": " + label(x) + if (x == def) " (Standard)" else ""; sub.text = explain(x) }
+            fun show(x: Int) { head.text = title + "  ·  " + label(x) + "   ⓘ"; sub.text = explain(x) }
+            sub.visibility = View.GONE
+            head.setOnClickListener { sub.visibility = if (sub.visibility == View.GONE) View.VISIBLE else View.GONE }
             show(cur)
             val sb = SeekBar(this).apply {
                 this.max = max - min; progress = cur - min; isEnabled = !Settings.ruleAuto(this@MainActivity); setPadding(pad, pad / 2, pad, pad / 2)
@@ -2327,8 +2329,8 @@ class MainActivity : ComponentActivity() {
         val auto = Settings.ruleAuto(this)
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_bolt)
-            findViewById<TextView>(R.id.optLabel).text = if (auto) "Automatisch: an (empfohlen)" else "Automatisch: aus"
-            findViewById<TextView>(R.id.optSub).text = if (auto) "Antippen zum Selbsteinstellen. Die Werte unten kommen aus Diagnosen von allen Hörern" else "Antippen: die App nimmt wieder die besten bekannten Werte"
+            findViewById<TextView>(R.id.optLabel).text = if (auto) "Automatisch: an" else "Automatisch: aus"
+            findViewById<TextView>(R.id.optSub).text = if (auto) "Empfohlen. Antippen zum Selbsteinstellen" else "Antippen für die empfohlenen Werte"
             setOnClickListener { d.dismiss(); Settings.setRuleAuto(this@MainActivity, !auto); rulesSheet() }
         })
         slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) { x ->
@@ -2356,14 +2358,13 @@ class MainActivity : ComponentActivity() {
         val skip = Settings.skipTalk(this)
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_mic)
-            findViewById<TextView>(R.id.optLabel).text = "Sprache im Hit-Mix überspringen: " + if (skip) "an" else "aus"
-            findViewById<TextView>(R.id.optSub).text = if (skip) "Moderation, Nachrichten und Jingles werden stumm und übersprungen. Antippen zum Ausschalten (Sprache bleibt dann hörbar, Werbung eingeschlossen)"
-                else "Sprache bleibt hörbar, der Mix wechselt dabei nicht von selbst. Antippen zum Einschalten"
+            findViewById<TextView>(R.id.optLabel).text = "Sprache überspringen: " + if (skip) "an" else "aus"
+            findViewById<TextView>(R.id.optSub).text = "Moderation, Nachrichten, Jingles im Hit-Mix"
             setOnClickListener { d.dismiss(); Settings.setSkipTalk(this@MainActivity, !skip); rulesSheet() }
         })
         box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
             findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_back)
-            findViewById<TextView>(R.id.optLabel).text = "Von Hand auf Standard (wie bisher)"
+            findViewById<TextView>(R.id.optLabel).text = "Auf Standardwerte zurück"
             findViewById<TextView>(R.id.optSub).visibility = View.GONE
             setOnClickListener { d.dismiss(); Settings.setRuleAuto(this@MainActivity, false); Settings.setRule(this@MainActivity, "r_talk", 2); Settings.setRule(this@MainActivity, "r_grace", 8); Settings.setRule(this@MainActivity, "r_ban", 5); rulesSheet() }
         })
