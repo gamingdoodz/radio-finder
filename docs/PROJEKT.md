@@ -31,7 +31,7 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 
 - GitHub: `gamingdoodz/radio-finder` (öffentlich). Paket `de.gamingdoodz.hitradar`, Code-Namespace `de.gamingdoodz.radiofinder`.
 - App-Code: `app/src/main/java/de/gamingdoodz/radiofinder/` (Kotlin, Media3).
-- Workflow **„App bauen“** (`.github/workflows/build.yml`): baut bei jedem Push; lädt in den internen + geschlossenen Play-Test hoch
+- Workflow **„App bauen“** (`.github/workflows/build.yml`): baut bei jedem Push; lädt nur in den geschlossenen Play-Test (alpha; intern nicht mehr, Kevin 17.12.) hoch
   bei `gh workflow run "App bauen" --ref main`, täglich morgens per Zeitplan oder mit `[play]` in der Commit-Nachricht.
   Versionsnummer = Lauf-Nummer (`1.0.<run_number>`).
 - Kein Android-SDK in der Cloud-Umgebung: Kompilieren nur über den Workflow.
@@ -255,3 +255,4 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 - 16.12.: „Diagnose senden“ (Mehr → Diagnose): Knopf schickt den Diagnose-Text anonym an den Server (`/diag`, Teile à 1000 Zeichen, Zufalls-ID, 14 Tage, max. 200 Teile, 150/h; Datei `server/diag.json`). Auswerten: Workflow „Diagnosen holen“ (diag.yml) starten, Log lesen (`/diaglog`, ohne Code, enthält keine Personendaten). Auf Zuruf „analysiere die Diagnosen“: Workflow laufen lassen, nach Muster gruppieren (Stumm, Sperren, Senderwahl, Netz). Server-Update nötig (nur über radar-update.sh, nicht während Kevins Test).
 - 17.12.: Mix-Regeln (Mehr → Hit-Mix und Werbung): 3 Regler (Sprache erkennen 5 Stufen, Schonfrist am Senderanfang 0–20 s, Sender sperren 1–10 Min), Standard = altes Verhalten, Erklärung je Stellung. Werte stehen in Diagnose und Selbsttest (Zeile "Regler: …"). Mehr-Seite: 6 Gruppen, Darstellung / Wecker+Kinder / Daten einklappbar. Gebaut auf main ohne Upload; Upload nur mit Kevins Ja.
 - 17.12.: „Verkehr jetzt“ (Mehr → Verkehr und Nachrichten, Android Auto Radio → Nachrichten & Verkehr): `VerkehrAnsage.kt` holt auf Tipp Autobahn-Warnungen (verkehr.autobahn.de, Straßenliste je Bundesland, nur ≤80 km um groben Standort, max. 5) direkt vom Handy und liest per TTS vor (Audiofokus duck, Musik läuft weiter). Nur Autobahnen. API ohne Lizenzangabe → wenige Abrufe, nur auf Tipp. Nachrichten (Tagesschau) auch in der App. Kopie von PRIVACY.md nach hitradar-schalter/DATENSCHUTZ.md noch mitpflegen. Nicht hochgeladen, ungetestet (Host in Cloud gesperrt). Offen: Kevin-Ja Upload.
+- 17.12.: Uploads gehen nur noch in den geschlossenen Test (build.yml tracks: alpha). Intern entfällt (Kevin: alle internen Tester entfernt, 12 Tester im geschlossenen Test nötig). Hochgeladen: 1.0.448, 1.0.451 (Verkehr jetzt).
