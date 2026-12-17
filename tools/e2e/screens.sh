@@ -10,7 +10,17 @@ adb emu geo fix 11.58 48.14
 adb shell cmd uimode night yes
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 45
-shot() { adb exec-out screencap -p > "shots/$1.png"; }
+pip install -q pillow > /dev/null 2>&1
+shot() { adb exec-out screencap -p > "shots/$1.png"
+  python3 -c "
+import sys,base64
+from PIL import Image
+im=Image.open('shots/$1.png').convert('RGB'); im=im.resize((540,im.height*540//im.width)); im.save('shots/$1.jpg',quality=55)
+b=base64.b64encode(open('shots/$1.jpg','rb').read()).decode()
+print('B64BEGIN $1')
+for i in range(0,len(b),3000): print('B64 '+b[i:i+3000])
+print('B64END')
+"; }
 tap() { # tap <text-or-desc>
   adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull /sdcard/u.xml u.xml > /dev/null 2>&1
   python3 - "$1" <<'P' > tap.txt
@@ -22,6 +32,7 @@ for m in re.finditer(r'<node [^>]*>',x):
         b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
         if b: a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
+  grep -o 'content-desc="[^"]\+"' u.xml | sort -u | head -25 | tr '\n' ' '; echo
   read X Y < tap.txt; echo "tap $1 -> $X $Y"; [ -n "$X" ] && adb shell input tap $X $Y; sleep 2
 }
 shot 1-start
