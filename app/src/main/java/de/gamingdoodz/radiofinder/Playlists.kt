@@ -184,13 +184,14 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
-        "17. Dezember – Version 1.0.451" to listOf(
+        "17. Dezember – Version 1.0.484" to listOf(
+            "Rundes Symbol oben auf Start: Verkehr in deiner Nähe und Nachrichten (Tagesschau in 100 Sekunden), Vorlese-Leiste mit Fortschritt und Stopp",
             "Mix-Regeln: Schieberegler unter Mehr (z. B. Sprache überspringen), „Automatisch“ ist die Vorgabe",
             "Mehr-Seite kurz: Mix-Regeln ganz oben, alle anderen Gruppen einklappbar",
             "Diagnose (Mehr): ein Wechsel pro Karte, „Alles kopieren“ und „Diagnose senden“",
             "Kinder-Mix: Geschichten von Kindersendern in deinem Land laufen, keine fremden Lieder",
             "Mix nimmt zuerst Sender aus deinem Land; Gesang wird nicht mehr als Sprache gehört",
-            "Verkehr jetzt: Autobahn-Meldungen in der Nähe, natürlichere Stimme, Stopp per Pause oder Tipp",
+            "Verkehr jetzt: Autobahn-Meldungen in der Nähe, Richtung zuerst, ohne Datum und Nummern, Stopp per Pause oder Tipp",
             "Sendersuche: Leerzeichen egal (Radio7 = Radio 7), Treffer aus „Läuft gerade“ auch bei Sendern",
             "Kurzes Vibrieren bei wichtigen Knöpfen",
         ),
