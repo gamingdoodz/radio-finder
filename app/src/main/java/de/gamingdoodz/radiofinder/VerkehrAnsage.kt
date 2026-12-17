@@ -68,7 +68,7 @@ object VerkehrAnsage {
         }
         if (found == null) return "Verkehr gerade nicht erreichbar"
         val texts = if (found.isEmpty()) listOf("Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe.")
-            else listOf("Verkehr in deiner Nähe.") + found.map { it.text }
+            else listOf("Meldungen der Autobahn GmbH in deiner Nähe.") + found.map { it.text }
         withContext(Dispatchers.Main) { lesen(c.applicationContext, texts) }
         return if (found.isEmpty()) "Keine Staus bei dir" else "${found.size} Meldungen"
     }
@@ -86,6 +86,9 @@ object VerkehrAnsage {
 
     private fun meldung(o: JSONObject, loc: android.location.Location?): Meldung? {
         if (o.optBoolean("future", false) || o.optString("future") == "true") return null   // noch nicht gültig
+        // Alte Meldungen (Beginn vor über 24 Stunden, nicht gesperrt) sind meist Dauerbaustellen: nicht vorlesen
+        val since = runCatching { java.time.OffsetDateTime.parse(o.optString("startTimestamp")).toInstant().toEpochMilli() }.getOrNull()
+        if (since != null && System.currentTimeMillis() - since > 24 * 3600_000L && o.optString("isBlocked") != "true") return null
         var km = 0.0
         if (loc != null) {
             val co = o.optJSONObject("coordinate") ?: return null
@@ -117,7 +120,7 @@ object VerkehrAnsage {
     fun sprechtext(kopf: String, lines: List<String>, maxZeilen: Int = 4): String {
         val road = kopf.substringBefore(" ").trim()
         val rest = lines.filterNot { it.startsWith("Ereignisnummer", true) || it.startsWith("Zusammengesetzte", true) }
-            .map { it.replace(Regex("^" + Regex.escape(road) + "\\s*:\\s*"), "").replace(Regex("^.*? in Richtung [^,]+,\\s*(?=zwischen)"), "") }
+            .map { it.replace(Regex("^" + Regex.escape(road) + "\\s*:\\s*"), "").replace(Regex("^.*?(in Richtung|->|→)\\s*[^,]+,\\s*(?=zwischen)"), "") }
         return sprechtext(listOf(kopf) + rest, maxZeilen)
     }
 
