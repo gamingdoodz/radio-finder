@@ -56,4 +56,12 @@ class VerkehrAnsageTest {
             "Ereignisnummer: NLSB 2026 004186.", "Beginn: 17.12.2026 08:52"))
         assertEquals("A 93 in Richtung Holledau. zwischen 0,4 Kilometer hinter Harberhof Ost und 0,3 Kilometer vor Anschlussstelle Siegenburg.", t)
     }
+
+    @Test fun echteZeilenMitPfeil() {
+        val t = VerkehrAnsage.sprechtext("A93 in Richtung Holledau", listOf(
+            "Beginn: 17.12.26 um 08:52 Uhr",
+            "A93: Weiden -> Holledau, zwischen 0.4 km hinter Harberhof Ost und 0.3 km vor AS Siegenburg",
+            "Ereignisnummer: NLSB_2026_004186"))
+        assertEquals("A 93 in Richtung Holledau. zwischen 0,4 Kilometer hinter Harberhof Ost und 0,3 Kilometer vor Anschlussstelle Siegenburg.", t)
+    }
 }
