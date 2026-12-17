@@ -433,6 +433,7 @@ class EndToEndTest {
                 if (device().findObject(androidx.test.uiautomator.By.text(t)) != null) return true
                 device().swipe(540, 1500, 540, 900, 80); Thread.sleep(500)
             }
+            Log.i(tag, "MEHRTEXTE: " + device().findObjects(androidx.test.uiautomator.By.pkg(pkg)).mapNotNull { it.text }.filter { it.isNotBlank() }.distinct().take(30))
             return false
         }
         var okN = 0; var badN = 0
