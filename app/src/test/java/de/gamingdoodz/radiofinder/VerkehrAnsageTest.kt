@@ -47,4 +47,13 @@ class VerkehrAnsageTest {
         assertEquals(true, VerkehrAnsage.zeitZeile("Beginn: 17.12.2026 08:00"))
         assertEquals(false, VerkehrAnsage.zeitZeile("Stau mit 3 km Länge"))
     }
+
+    @Test fun echteMeldung() {
+        val k = VerkehrAnsage.kopf("A93", " Weiden -> Holledau")
+        assertEquals("A93 in Richtung Holledau", k)
+        val t = VerkehrAnsage.sprechtext(k, listOf(
+            "A93: Weiden in Richtung Holledau, zwischen 0.4 Kilometer hinter Harberhof Ost und 0.3 Kilometer vor Anschlussstelle Siegenburg.",
+            "Ereignisnummer: NLSB 2026 004186.", "Beginn: 17.12.2026 08:52"))
+        assertEquals("A 93 in Richtung Holledau. zwischen 0,4 Kilometer hinter Harberhof Ost und 0,3 Kilometer vor Anschlussstelle Siegenburg.", t)
+    }
 }
