@@ -976,7 +976,16 @@ class HitMix(
     @Volatile private var talkSince = 0L
     @Volatile private var talkHoldUntil = 0L
 
+    /** Kinder-Mix auf einem Kindersender im Heimatland: Geschichten/Märchen sind gewollt, Sprache ist dort keine Werbung. */
+    private fun kidsTalkOk(): Boolean {
+        if (!kidsMix) return false
+        val st = currentStationId?.let { LiveIndex.get(it)?.station } ?: return false
+        if (st.country.isNotEmpty() && st.country.uppercase() !in Region.home()) return false
+        return Regex("(?i)kinder|märchen|maerchen|hörspiel|hoerspiel|geschichten|kids|children|schwany").containsMatchIn(st.tags + " " + st.name)
+    }
+
     private fun talkNow(): Boolean {
+        if (kidsTalkOk()) return false
         if (job?.isActive != true || NowSong.stationId != currentStationId) return false
         val talking = SoundSense.talkFor(2_000)
         if (!talking && NowSong.title == null) return false
