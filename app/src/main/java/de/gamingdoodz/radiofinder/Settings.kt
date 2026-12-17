@@ -60,14 +60,17 @@ object Settings {
 
     /** Mix-Regeln (Standard = bisheriges Verhalten): Sprach-Empfindlichkeit 0–4, Schonfrist am Senderanfang in s, Sperrdauer in Min. */
     val talkNames = listOf("Sehr gelassen", "Gelassen", "Normal", "Streng", "Sehr streng")
-    fun ruleTalk(context: Context) = prefs(context).getInt("r_talk", 2).coerceIn(0, 4)
-    fun ruleGrace(context: Context) = prefs(context).getInt("r_grace", 8).coerceIn(0, 20)
-    fun ruleBan(context: Context) = prefs(context).getInt("r_ban", 5).coerceIn(1, 10)
+    /** Automatisch (Vorgabe): die empfohlenen Werte kommen aus schalter.json (aus Diagnosen ermittelt), sonst die Standardwerte. */
+    fun ruleAuto(context: Context) = prefs(context).getBoolean("r_auto", true)
+    fun ruleTalk(context: Context) = if (ruleAuto(context)) Schalter.regel("talk", 2, 0, 4) else prefs(context).getInt("r_talk", 2).coerceIn(0, 4)
+    fun ruleGrace(context: Context) = if (ruleAuto(context)) Schalter.regel("grace", 8, 0, 20) else prefs(context).getInt("r_grace", 8).coerceIn(0, 20)
+    fun ruleBan(context: Context) = if (ruleAuto(context)) Schalter.regel("ban", 5, 1, 10) else prefs(context).getInt("r_ban", 5).coerceIn(1, 10)
+    fun setRuleAuto(context: Context, on: Boolean) = prefs(context).edit().putBoolean("r_auto", on).apply()
     fun setRule(context: Context, key: String, v: Int) = prefs(context).edit().putInt(key, v).apply()
     /** Wie lange Sprache am Stück gehört werden muss, bevor sie zählt (Faktor je Stufe). */
     fun talkMsFor(level: Int, ms: Long): Long = (ms * listOf(1.6, 1.25, 1.0, 0.8, 0.65)[level.coerceIn(0, 4)]).toLong()
     fun talkMs(context: Context, ms: Long): Long = talkMsFor(ruleTalk(context), ms)
-    fun rulesText(context: Context) = "Regler: Sprache ${talkNames[ruleTalk(context)]}, Schonfrist ${ruleGrace(context)} s, Sperre ${ruleBan(context)} Min"
+    fun rulesText(context: Context) = "Regler (${if (ruleAuto(context)) "automatisch" else "von Hand"}): Sprache ${talkNames[ruleTalk(context)]}, Schonfrist ${ruleGrace(context)} s, Sperre ${ruleBan(context)} Min"
 
     fun quality(context: Context) = prefs(context).getInt("quality", 3)
 

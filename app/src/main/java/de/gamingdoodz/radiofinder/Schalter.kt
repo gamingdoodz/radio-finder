@@ -20,6 +20,9 @@ object Schalter {
     @Volatile var aus = false; private set
     @Volatile var drossel = 0; private set
     @Volatile var meldung = ""; private set
+    /** Empfohlene Mix-Regeln (optional "regeln": {"talk":0-4,"grace":0-20,"ban":1-10} in schalter.json); fehlt es: Standardwerte. */
+    @Volatile private var regeln: JSONObject? = null
+    fun regel(key: String, def: Int, lo: Int, hi: Int): Int = (regeln?.optInt(key, def) ?: def).coerceIn(lo, hi)
     @Volatile private var geholt = 0L
     @Volatile private var geladen = false
 
@@ -29,6 +32,7 @@ object Schalter {
         aus = o.optBoolean("aus", false)
         drossel = o.optInt("drossel", 0).coerceIn(0, 2)
         meldung = o.optString("meldung", "").take(300)
+        regeln = o.optJSONObject("regeln")
         return true
     }
 
