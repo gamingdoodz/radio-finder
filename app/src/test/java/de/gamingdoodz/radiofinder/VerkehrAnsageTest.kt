@@ -12,4 +12,16 @@ class VerkehrAnsageTest {
         assertEquals("Verkehr jetzt: Land ?, Einstellung, 0 Straßen, FEHLER (nicht erreichbar), 8.0 s", t)
         assertFalse(t.contains("Meldungen"))
     }
+
+    @Test fun pfeilWirdRichtung() = assertEquals("A 7 in Richtung München.", VerkehrAnsage.sprechtext(listOf("A7 -> München")))
+
+    @Test fun zeichenUndAbkuerzungen() {
+        assertEquals("Stau 3 Kilometer, Anschlussstelle Nürnberg Fürth.", VerkehrAnsage.sprechtext(listOf("Stau 3 km - AS Nürnberg-Fürth")))
+        assertEquals("A 9, Berlin. Richtung Süden.", VerkehrAnsage.sprechtext(listOf("A9 | Berlin", "", "Richtung Süden")))
+    }
+
+    @Test fun keineSonderzeichen() {
+        val t = VerkehrAnsage.sprechtext(listOf("A1 > Köln (Stau) *Achtung* & Gefahr <b>"))
+        assertFalse(t.any { it in "<>()*&|" })
+    }
 }

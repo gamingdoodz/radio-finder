@@ -579,6 +579,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) VerkehrAnsage.stop(this@PlaybackService)
                 if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} bereit=$playWhenReady Grund=" + when (reason) {
                     Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "Nutzer/App"
                     Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIOFOKUS WEG"

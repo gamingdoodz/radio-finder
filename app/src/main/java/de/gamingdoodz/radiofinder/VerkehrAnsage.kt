@@ -62,10 +62,10 @@ object VerkehrAnsage {
         val t0 = System.currentTimeMillis()
         val found = withContext(Dispatchers.IO) { holen(list, loc) }
         diag(c, diagText(state, loc != null, list.size, found?.size, System.currentTimeMillis() - t0))
-        val text = if (found == null) return "Verkehr gerade nicht erreichbar"
-            else if (found.isEmpty()) "Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe."
-            else "Verkehr in deiner Nähe. " + found.joinToString(" ") { it.text }
-        withContext(Dispatchers.Main) { lesen(c.applicationContext, text) }
+        if (found == null) return "Verkehr gerade nicht erreichbar"
+        val texts = if (found.isEmpty()) listOf("Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe.")
+            else listOf("Verkehr in deiner Nähe.") + found.map { it.text }
+        withContext(Dispatchers.Main) { lesen(c.applicationContext, texts) }
         return if (found.isEmpty()) "Keine Staus bei dir" else "${found.size} Meldungen"
     }
 
@@ -93,12 +93,44 @@ object VerkehrAnsage {
         }
         val d = o.optJSONArray("description")
         val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }.take(2)
-        val title = o.optString("title").replace(" | ", ", ").replace("|", ",")
-        val text = (listOf(title, o.optString("subtitle")) + lines).filter { it.isNotBlank() }.joinToString(". ").take(240).trimEnd('.') + "."
-        return Meldung(text.replace(Regex("\\bA(\\d+)\\b")) { "A ${it.groupValues[1]}" }, km, o.optString("isBlocked") == "true")
+        val text = sprechtext(listOf(o.optString("title"), o.optString("subtitle")) + lines)
+        return Meldung(text, km, o.optString("isBlocked") == "true")
     }
 
-    private fun lesen(c: Context, text: String) {
+    /** Macht aus Meldungstext natürliche Sätze für die Sprachausgabe (keine Zeichen vorlesen, Abkürzungen ausschreiben). */
+    fun sprechtext(parts: List<String>): String {
+        fun clean(x: String) = x
+            .replace(Regex("\\s*(<->|<=>|->|=>|→|–>|-->|>>|>)\\s*"), " in Richtung ")
+            .replace(Regex("\\s*(<-|<=|←|<<|<)\\s*"), " ")
+            .replace(Regex("\\bRi\\.\\s*"), "Richtung ")
+            .replace(Regex("\\bAS\\b\\.?"), "Anschlussstelle").replace(Regex("\\bAD\\b"), "Autobahndreieck").replace(Regex("\\bAK\\b"), "Autobahnkreuz")
+            .replace(Regex("\\bkm\\b"), "Kilometer").replace(Regex("\\bLKW\\b", RegexOption.IGNORE_CASE), "Lkw")
+            .replace(Regex("(?<=\\d)\\s*t\\b"), " Tonnen").replace("&", " und ").replace("+", " plus ").replace("%", " Prozent")
+            .replace(Regex("\\b([A-Z])\\s?(\\d{1,3})\\b")) { "${it.groupValues[1]} ${it.groupValues[2]}" }   // A7 -> "A 7" = "A sieben"
+            .replace(Regex("\\s+[-–—|/]+\\s+"), ", ").replace(Regex("(?<=\\p{L})[-–—/](?=\\p{L})"), " ")
+            .replace(Regex("[\\[\\]()*_#~^=|\\\\\"„“”]"), " ").replace(Regex("\\s+"), " ").trim(' ', ',', '.', ';', ':')
+        return parts.map(::clean).filter { it.isNotBlank() }.joinToString(". ").take(260).trim(' ', ',', '.') + "."
+    }
+
+    @Volatile private var startedAt = 0L
+    @Volatile private var speaking = false
+
+    fun isSpeaking() = speaking
+
+    /** Vorlesen sofort beenden (Pause/Weiter in der App, Benachrichtigung oder Android Auto). Kurz nach dem Start ignoriert. */
+    fun stop(c: Context, force: Boolean = false) {
+        if (!speaking || (!force && System.currentTimeMillis() - startedAt < 4000)) return
+        speaking = false
+        tts?.stop()
+        focus?.let { (c.getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
+    }
+
+    private fun bestVoice(t: TextToSpeech): android.speech.tts.Voice? = runCatching {
+        t.voices.orEmpty().filter { it.locale.language == "de" && !it.features.contains("notInstalled") }
+            .maxWithOrNull(compareBy<android.speech.tts.Voice>({ it.locale.country == "DE" }, { it.quality }, { -it.latency }))
+    }.getOrNull()
+
+    private fun lesen(c: Context, texts: List<String>) {
         val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -107,17 +139,25 @@ object VerkehrAnsage {
             focus = req
             am.requestAudioFocus(req)
             t.setAudioAttributes(attrs)
+            t.setSpeechRate(0.95f)
+            bestVoice(t)?.let { t.voice = it }
+            val last = "verkehr${texts.size - 1}"
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
-                override fun onDone(id: String?) { focus?.let { am.abandonAudioFocusRequest(it) } }
-                @Deprecated("Deprecated in Java") override fun onError(id: String?) { focus?.let { am.abandonAudioFocusRequest(it) } }
+                override fun onDone(id: String?) { if (id == last) { speaking = false; focus?.let { am.abandonAudioFocusRequest(it) } } }
+                @Deprecated("Deprecated in Java") override fun onError(id: String?) { speaking = false; focus?.let { am.abandonAudioFocusRequest(it) } }
             })
-            t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "verkehr")
+            startedAt = System.currentTimeMillis(); speaking = true
+            t.stop()
+            texts.forEachIndexed { i, x ->
+                t.speak(x, TextToSpeech.QUEUE_ADD, null, "verkehr$i")
+                if (i < texts.size - 1) t.playSilentUtterance(700, TextToSpeech.QUEUE_ADD, "pause$i")
+            }
         }
         tts?.let { say(it); return }
         tts = TextToSpeech(c) { st ->
             val t = tts
-            if (st == TextToSpeech.SUCCESS && t != null) { t.language = Locale.GERMAN; say(t) } else tts = null
+            if (st == TextToSpeech.SUCCESS && t != null) { t.language = Locale.GERMANY; say(t) } else tts = null
         }
     }
 }
