@@ -166,6 +166,7 @@ class MixLogicTest {
         assertTrue(MixLogic.isStationJingle("ROCK ANTENNE - Wir rocken Bayern", "ROCK ANTENNE"))
         assertTrue(MixLogic.isStationJingle("RADIO BOB! - Live", "RADIO BOB!"))
         assertTrue(MixLogic.isStationJingle("bigFM - Deutschlands biggest Beats", "bigFM"))
+        assertTrue(MixLogic.isStationJingle("ROCK ANTENNE - Classic Perlen", "ROCKANTENNE Classic Perlen (64 kbps AAC)"))
         assertFalse(MixLogic.isStationJingle("Bob Marley - Jamming", "RADIO BOB!"))
         assertFalse(MixLogic.isStationJingle("Queen - Radio Ga Ga", "Radio Gaga"))
         assertFalse(MixLogic.isStationJingle("Adele - Hello", null))
