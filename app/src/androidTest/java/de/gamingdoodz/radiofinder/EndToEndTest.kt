@@ -443,7 +443,9 @@ class EndToEndTest {
             if (group == null) return find(item)
             if (!find(group)) return false
             if (find(item)) return true
-            tapText(group); Thread.sleep(800)
+            val g = device().findObject(androidx.test.uiautomator.By.text(group))
+            Log.i(tag, "CHECK Gruppe $group: Knoten ${g != null} klickbar ${g?.isClickable} Eltern klickbar ${g?.parent?.isClickable}")
+            (g?.parent?.takeIf { it.isClickable } ?: g)?.click(); Thread.sleep(1500)
             return find(item)
         }
         val sheets = listOf(
