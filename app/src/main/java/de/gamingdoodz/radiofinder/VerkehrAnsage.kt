@@ -1,0 +1,105 @@
+package de.gamingdoodz.radiofinder
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.Locale
+
+/**
+ * "Verkehr jetzt": Autobahn-Meldungen (Autobahn GmbH, verkehr.autobahn.de) aus der Nähe holen und per Sprachausgabe vorlesen.
+ * Nur auf Tipp, direkt vom Handy (kein Hitradar-Server). Musik wird nur leiser (Audiofokus) und läuft danach weiter.
+ */
+object VerkehrAnsage {
+    private const val BASE = "https://verkehr.autobahn.de/o/autobahn/"
+    private const val NEAR_KM = 80.0
+
+    private val roads = mapOf(
+        "BW" to "A5 A6 A7 A8 A81 A96 A98 A656", "BY" to "A3 A6 A7 A8 A9 A70 A71 A72 A73 A92 A93 A94 A95 A96 A99",
+        "BE" to "A10 A100 A111 A113 A115", "BB" to "A9 A10 A11 A12 A13 A15 A19 A24", "HB" to "A1 A27 A281",
+        "HH" to "A1 A7 A23 A24 A25 A255", "HE" to "A3 A5 A7 A44 A45 A48 A49 A60 A66 A67 A661",
+        "MV" to "A14 A19 A20 A24", "NI" to "A1 A2 A7 A27 A28 A29 A30 A31 A37 A39 A352",
+        "NW" to "A1 A2 A3 A4 A30 A31 A33 A40 A42 A43 A44 A45 A46 A52 A57 A59 A61 A67",
+        "RP" to "A1 A3 A6 A8 A48 A60 A61 A62 A63 A65", "SL" to "A1 A6 A8 A620 A623",
+        "SN" to "A4 A9 A13 A14 A17 A38 A72", "ST" to "A2 A9 A14 A36 A38 A71 A143", "SH" to "A1 A7 A20 A21 A23 A24 A25",
+        "TH" to "A4 A9 A38 A71 A73",
+    )
+
+    private var tts: TextToSpeech? = null
+    private var focus: AudioFocusRequest? = null
+
+    private class Meldung(val text: String, val km: Double, val blocked: Boolean)
+
+    /** Holt und liest vor. Gibt eine kurze Meldung für die Anzeige zurück. */
+    suspend fun sprich(c: Context): String {
+        val state = Verkehr.stateNow(c)
+        val list = roads[state]?.split(" ") ?: return "Für diese Region gibt es keine Autobahn-Meldungen"
+        val loc = Verkehr.location(c)
+        val found = withContext(Dispatchers.IO) { holen(list, loc) }
+        val text = if (found == null) return "Verkehr gerade nicht erreichbar"
+            else if (found.isEmpty()) "Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe."
+            else "Verkehr in deiner Nähe. " + found.joinToString(" ") { it.text }
+        withContext(Dispatchers.Main) { lesen(c.applicationContext, text) }
+        return if (found.isEmpty()) "Keine Staus bei dir" else "${found.size} Meldungen"
+    }
+
+    private suspend fun holen(list: List<String>, loc: android.location.Location?): List<Meldung>? = coroutineScope {
+        val res = list.map { r -> async { Net.get("$BASE$r/services/warning", connectMs = 6000, readMs = 8000, maxBytes = 500_000) } }.awaitAll()
+        if (res.all { it == null }) return@coroutineScope null
+        res.filterNotNull().flatMap { body ->
+            runCatching {
+                val arr = JSONObject(body).optJSONArray("warning") ?: return@runCatching emptyList()
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> meldung(o, loc) } }
+            }.getOrDefault(emptyList())
+        }.sortedWith(compareBy({ !it.blocked }, { it.km })).take(5)
+    }
+
+    private fun meldung(o: JSONObject, loc: android.location.Location?): Meldung? {
+        var km = 0.0
+        if (loc != null) {
+            val co = o.optJSONObject("coordinate") ?: return null
+            val lat = co.optString("lat").toDoubleOrNull() ?: return null
+            val lon = co.optString("long").toDoubleOrNull() ?: return null
+            val r = FloatArray(1)
+            android.location.Location.distanceBetween(loc.latitude, loc.longitude, lat, lon, r)
+            km = r[0] / 1000.0
+            if (km > NEAR_KM) return null
+        }
+        val d = o.optJSONArray("description")
+        val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }.take(2)
+        val title = o.optString("title").replace(" | ", ", ").replace("|", ",")
+        val text = (listOf(title, o.optString("subtitle")) + lines).filter { it.isNotBlank() }.joinToString(". ").take(240).trimEnd('.') + "."
+        return Meldung(text.replace(Regex("\\bA(\\d+)\\b")) { "A ${it.groupValues[1]}" }, km, o.optString("isBlocked") == "true")
+    }
+
+    private fun lesen(c: Context, text: String) {
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        val say = { t: TextToSpeech ->
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
+            focus = req
+            am.requestAudioFocus(req)
+            t.setAudioAttributes(attrs)
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { focus?.let { am.abandonAudioFocusRequest(it) } }
+                @Deprecated("Deprecated in Java") override fun onError(id: String?) { focus?.let { am.abandonAudioFocusRequest(it) } }
+            })
+            t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "verkehr")
+        }
+        tts?.let { say(it); return }
+        tts = TextToSpeech(c) { st ->
+            val t = tts
+            if (st == TextToSpeech.SUCCESS && t != null) { t.language = Locale.GERMAN; say(t) } else tts = null
+        }
+    }
+}

@@ -2176,6 +2176,16 @@ class MainActivity : ComponentActivity() {
                 }) { servicesSheet() },
         ))
 
+        settingsGroup("Verkehr und Nachrichten", listOf(
+            Row.Setting(R.drawable.ic_radar, "Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen, Musik läuft danach weiter") {
+                if (!Verkehr.hasPermission(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 8)
+                lifecycleScope.launch { showHint(VerkehrAnsage.sprich(applicationContext)) }
+            },
+            Row.Setting(R.drawable.ic_mic, "Nachrichten", "Tagesschau in 100 Sekunden") {
+                controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
+            },
+        ))
+
         settingsGroup("Hit-Mix und Werbung", listOf(
             Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
                 toggle = Settings.muteAds(this), chevron = false) {
