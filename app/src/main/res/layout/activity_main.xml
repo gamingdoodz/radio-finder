@@ -74,6 +74,18 @@
                     android:textStyle="bold"
                     android:visibility="gone" />
 
+                <ImageButton
+                    android:id="@+id/trafficBtn"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:contentDescription="Verkehr und Nachrichten"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_radar"
+                    android:tint="@color/c_ff2ee6a8"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/liveChip"
                     android:layout_width="wrap_content"
@@ -210,6 +222,75 @@
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Beenden"
                 android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <!-- Vorlesen (Verkehr): erscheint nur während der Sprachausgabe -->
+        <LinearLayout
+            android:id="@+id/ttsBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_player"
+            android:elevation="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/ttsProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="18dp"
+                android:max="1000"
+                android:progressBackgroundTint="@color/c_22ffffff"
+                android:progressTint="@color/c_ff2ee6a8" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/ttsTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="@color/c_ffffffff"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/ttsSub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="@color/c_99ffffff"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/ttsStop"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Stopp"
+                    android:src="@drawable/ic_stop" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Mini-Player -->
