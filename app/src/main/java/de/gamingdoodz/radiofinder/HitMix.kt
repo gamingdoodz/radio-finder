@@ -678,8 +678,10 @@ class HitMix(
     /** Sender, die beim Umschalten gleich Werbung/Ansage brachten (Zeitpunkt): 2 Minuten lang (oder bis ein neues Lied kommt) nur im Notfall wählen. */
     /** Sender, auf denen Sprache/Werbung erkannt wurde: 20 Minuten gar nicht mehr als Ziel (auch nicht als Notlösung). */
     private val talkBan = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun ban(id: String?) { id ?: return; if (banned(id)) return; logNote("Sender ${LiveIndex.get(id)?.station?.name ?: id} für ${if (Favorites.isFav(context, "st:$id")) 2 else 5} Min gesperrt (Sprache/Werbung)"); talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
-    private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < (if (Favorites.isFav(context, "st:$id")) 2 else 5) * 60_000L } == true
+    private fun tw(ms: Long) = Settings.talkMs(context, ms)
+    private fun banMin(id: String) = if (Favorites.isFav(context, "st:$id")) minOf(2, Settings.ruleBan(context)) else Settings.ruleBan(context)
+    private fun ban(id: String?) { id ?: return; if (banned(id)) return; logNote("Sender ${LiveIndex.get(id)?.station?.name ?: id} für ${banMin(id)} Min gesperrt (Sprache/Werbung)"); talkBan[id] = System.currentTimeMillis(); if (talkBan.size > 300) talkBan.clear() }
+    private fun banned(id: String): Boolean = talkBan[id]?.let { System.currentTimeMillis() - it < banMin(id) * 60_000L } == true
     private val adBad = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun adBad(id: String): Boolean {
         val m = adBad[id] ?: return false
@@ -738,9 +740,9 @@ class HitMix(
                 (!musicGoesOn() || (SoundSense.quietWithin(3_500) && !stationFits()))
             if ((broken || overrun) && (!waitingForNext || tick % 3 == 0)) { switchNow(force = broken, why = if (broken) "Sender kaputt" else "Lied laut Länge vorbei"); continue }
             // Klang-Erkennung hört Moderation/Werbung zwischen den Liedern (ist schon stumm): gleich zum nächsten Hit
-            if ((!waitingForNext || tick % 5 == 0) && muteForTalk() && (SoundSense.talkFor(3_000) || SoundSense.mostlyTalk(6_000))) {
+            if ((!waitingForNext || tick % 5 == 0) && muteForTalk() && (SoundSense.talkFor(tw(3_000)) || SoundSense.mostlyTalk(tw(6_000)))) {
                 // Frisch umgeschaltet und dort nur Sprache: nicht die üblichen 20 s abwarten, sondern gleich weiter
-                addAdScore(currentStationId); ban(currentStationId); switchNow(force = SoundSense.talkFor(6_000) && System.currentTimeMillis() - switchedAt > 8_000L, why = "Sprache gehört"); continue
+                addAdScore(currentStationId); ban(currentStationId); switchNow(force = SoundSense.talkFor(tw(6_000)) && System.currentTimeMillis() - switchedAt > Settings.ruleGrace(context) * 1_000L, why = "Sprache gehört"); continue
             }
             // Stumm wegen Werbung/Ansage (auch bekannte Vorab-Werbung): nicht abwarten, nach ~6 s zu einem anderen bekannten Lied
             // Nur, wenn der Sender wirklich spielt (nicht beim Verbinden/Puffern: sonst Endlosschleife) und nicht gleich nach einem Sprung
@@ -771,7 +773,7 @@ class HitMix(
             if (accFor != switchedAt) { accFor = switchedAt; mutedAcc = 0L; lastAccT = accT }
             if (muted() && p.isPlaying) mutedAcc += (accT - lastAccT).coerceIn(0L, 4_000L)
             lastAccT = accT
-            if (mutedAcc >= 12_000L && accT - switchedAt > 8_000L) {
+            if (mutedAcc >= 12_000L && accT - switchedAt > Settings.ruleGrace(context) * 1_000L) {
                 mutedAcc = 0L; addAdScore(currentStationId); ban(currentStationId)
                 switchNow(force = true, why = "insgesamt 12 s stumm auf dem Sender"); continue
             }
@@ -992,13 +994,13 @@ class HitMix(
     private fun talkNow(): Boolean {
         if (kidsTalkOk()) return false
         if (job?.isActive != true || NowSong.stationId != currentStationId) return false
-        val talking = SoundSense.talkFor(2_000)
+        val talking = SoundSense.talkFor(tw(2_000))
         if (!talking && NowSong.title == null) return false
         // Kein Lied gemeldet: nur, wenn der Sender überhaupt Titel schickt und zuletzt "kein Lied" gemeldet hat
         // (Moderation/Jingle). Sender ohne Titel: Gesang und Sprache sind dort nicht sicher zu trennen, lieber nichts tun.
         if (NowSong.title == null) return NowSong.localAt > 0 ||
             // Gerade umgeschaltet und dort läuft Werbung/Moderation statt des erwarteten Liedes: auch ohne Titel stumm
-            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(if (NowSong.sinceTune() < 20_000L) 6_000 else 3_000))
+            (NowSong.sinceTune() in 1L..60_000L && SoundSense.talkFor(tw(if (NowSong.sinceTune() < 20_000L) 6_000L else 3_000L)))
         if (talking && NowSong.known() && NowSong.elapsed() > NowSong.durMs - 15_000L) return true
         // Viele Sender lassen den Liedtitel stehen, während schon moderiert oder Werbung gespielt wird.
         // Hört die Klang-Erkennung dann länger überwiegend Sprache, ist das Lied vorbei – auch ohne bekannte Länge.
@@ -1007,14 +1009,14 @@ class HitMix(
         if (NowSong.titleAt == 0L) return false
         // Moderator über dem Liedanfang (Titel kommt oft früher als die Musik): 5 s reine Sprache am Stück genügen sofort
         // Erst 5,5 s nach dem Titelwechsel: davor stammt die Sprache noch vom Spot/Jingle davor, nicht vom neuen Lied
-        if (heard >= 5_500L && SoundSense.talkFor(5_000)) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || (!NowSong.known() && heard >= 150_000L) || (NowSong.known() && NowSong.elapsed() >= NowSong.durMs - 30_000L)) return true }
+        if (heard >= 5_500L && SoundSense.talkFor(tw(5_000))) { if (heard < 25_000L || NowSong.elapsed() < 25_000L || (!NowSong.known() && heard >= 150_000L) || (NowSong.known() && NowSong.elapsed() >= NowSong.durMs - 30_000L)) return true }
         if (heard < 25_000L) return false
         val midKnown = NowSong.known() && NowSong.elapsed() < NowSong.durMs - 30_000L && NowSong.elapsed() > 25_000L
         // Mitten im Lied mit sekundengenau bekanntem Anfang: Sprache heißt Gesang/Chor/Rap, nie Werbung (Werbung kommt am Liedende)
         if (midKnown && NowSong.startAccMs <= 5_000L) return false
         // Länge/Anfang unbekannt, Titel steht erst seit unter 2,5 Min.: das Lied läuft sehr wahrscheinlich noch (leiser Gesang wird oft als Sprache gehört)
         val midUnknown = !NowSong.known() && heard < 150_000L && NowSong.title?.let { MixLogic.isMusicTitle(it) && !Ads.isAd(it) } == true
-        return SoundSense.mostlyTalk(if (midKnown || midUnknown) 16_000L else 6_000L)
+        return SoundSense.mostlyTalk(tw(if (midKnown || midUnknown) 16_000L else 6_000L))
     }
 
     /** Vorbereiteten Kandidaten nehmen, wenn er noch stimmt (läuft noch dasselbe Lied, nicht zu alt). */
