@@ -275,14 +275,12 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(R.id.ttsStop).setOnClickListener { VerkehrAnsage.stop(this, force = true); updateTts() }
         findViewById<View>(R.id.trafficBtn).setOnClickListener { v ->
             v.buzz()
-            android.widget.PopupMenu(this, v).apply {
-                menu.add(0, 1, 0, "Verkehr in deiner Nähe"); menu.add(0, 2, 1, "Nachrichten (Tagesschau)")
-                setOnMenuItemClickListener { mi ->
-                    if (mi.itemId == 1) speakTraffic()
-                    else controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
-                    true
-                }
-            }.show()
+            sheet("Verkehr und Nachrichten", "Tippen zum Vorlesen bzw. Abspielen. Die Musik wird dabei nur leiser.", null, "", false, null, listOf(
+                Option(R.drawable.ic_radar, "Verkehr in deiner Nähe", "Autobahn-Meldungen, vorgelesen") { speakTraffic() },
+                Option(R.drawable.ic_mic, "Nachrichten", "Tagesschau in 100 Sekunden") {
+                    controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
+                },
+            ))
         }
 
         findViewById<View>(R.id.fullClose).setOnClickListener { showFull(false) }
