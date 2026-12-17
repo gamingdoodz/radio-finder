@@ -181,9 +181,19 @@ object Playlists {
     fun get(c: Context, name: String): List<Entry> = mine(c)[name].orEmpty()
 }
 
-/** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). */
+/** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version 1.0.N" tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "17. Dezember – Version 1.0.451" to listOf(
+            "Mix-Regeln: Schieberegler unter Mehr (z. B. Sprache überspringen), „Automatisch“ ist die Vorgabe",
+            "Mehr-Seite aufgeräumt: Darstellung, Wecker/Kinder und Daten lassen sich einklappen",
+            "Diagnose (Mehr): ein Wechsel pro Karte, „Alles kopieren“ und „Diagnose senden“",
+            "Kinder-Mix: Geschichten von Kindersendern in deinem Land laufen, keine fremden Lieder",
+            "Mix nimmt zuerst Sender aus deinem Land; Gesang wird nicht mehr als Sprache gehört",
+            "Verkehr jetzt: Autobahn-Meldungen in der Nähe, natürlichere Stimme, Stopp per Pause oder Tipp",
+            "Sendersuche: Leerzeichen egal (Radio7 = Radio 7), Treffer aus „Läuft gerade“ auch bei Sendern",
+            "Kurzes Vibrieren bei wichtigen Knöpfen",
+        ),
         "Dezember 2026" to listOf(
             "Hit-Mix wie ein Musikplayer: angetipptes Lied, danach passender Mix",
             "Android Auto: \"Läuft gerade im Radio\" und Live nach Buchstaben",
