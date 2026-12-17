@@ -195,6 +195,10 @@ object Changes {
             "Kurzes Vibrieren bei wichtigen Knöpfen",
         ),
         "Dezember 2026" to listOf(
+            "NEU: Mix-Regeln (Mehr): Schieberegler für Sprache, Schonfrist am Senderanfang und Sperrdauer, dazu \"Automatisch\"",
+            "Mehr-Seite aufgeräumt: alle Gruppen einklappbar",
+            "Verkehr: Autobahn-Meldungen in der Nähe vorlesen, Nachrichten in der App",
+            "Diagnose und Selbsttest zeigen jetzt die Reglerwerte",
             "Hit-Mix wie ein Musikplayer: angetipptes Lied, danach passender Mix",
             "Android Auto: \"Läuft gerade im Radio\" und Live nach Buchstaben",
             "Weihnachts-Mix, Charts je Land, Vorhören vor Liedende",
