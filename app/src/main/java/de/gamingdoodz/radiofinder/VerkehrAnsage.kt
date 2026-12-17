@@ -38,12 +38,30 @@ object VerkehrAnsage {
 
     private class Meldung(val text: String, val km: Double, val blocked: Boolean)
 
+    /** Diagnose-Text (kein genauer Standort): Bundesland, Quelle des Orts, Straßen, Anzahl Meldungen (null = Fehler), Dauer. */
+    fun diagText(state: String, withLoc: Boolean, roadCount: Int, count: Int?, ms: Long) =
+        "Verkehr jetzt: Land ${state.ifEmpty { "?" }}, ${if (withLoc) "Standort" else "Einstellung"}, $roadCount Straßen, " +
+            (if (count == null) "FEHLER (nicht erreichbar)" else "$count Meldungen") + ", ${ms / 1000.0} s"
+
+    private fun diag(c: Context, text: String) {
+        runCatching {
+            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
+            val p = HitMix.prefs(c)
+            val old = p.getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
+            p.edit().putString("switchlog", (listOf(line) + old).take(150).joinToString("\n")).apply()
+            TestLog.add(c, "WECHSEL $line")
+        }
+    }
+
     /** Holt und liest vor. Gibt eine kurze Meldung für die Anzeige zurück. */
     suspend fun sprich(c: Context): String {
         val state = Verkehr.stateNow(c)
-        val list = roads[state]?.split(" ") ?: return "Für diese Region gibt es keine Autobahn-Meldungen"
+        val list = roads[state]?.split(" ")
         val loc = Verkehr.location(c)
+        if (list == null) { diag(c, diagText(state, loc != null, 0, 0, 0)); return "Für diese Region gibt es keine Autobahn-Meldungen" }
+        val t0 = System.currentTimeMillis()
         val found = withContext(Dispatchers.IO) { holen(list, loc) }
+        diag(c, diagText(state, loc != null, list.size, found?.size, System.currentTimeMillis() - t0))
         val text = if (found == null) return "Verkehr gerade nicht erreichbar"
             else if (found.isEmpty()) "Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe."
             else "Verkehr in deiner Nähe. " + found.joinToString(" ") { it.text }
