@@ -2041,6 +2041,7 @@ class MainActivity : ComponentActivity() {
         fun chg(): Boolean = (getSystemService(BATTERY_SERVICE) as android.os.BatteryManager).isCharging
         val rx0 = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()); val tx0 = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid())
         val t0 = System.currentTimeMillis(); val bat0 = bat()
+        TestLog.add(this, Settings.rulesText(this))
         TestLog.add(this, "MESSUNG Start Akku $bat0 % ${if (chg()) "(lädt!)" else ""}")
         TestLog.resetStats()
         showHint("Selbsttest läuft 20 Min – Bildschirm anlassen, Handy bleibt stumm", long = true)
@@ -2156,20 +2157,25 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_eq, "Klang", "Automatisch je nach Lautsprecher, Kopfhörer, Auto", value = Klang.label(this)) { klangSheet() },
             Row.Setting(R.drawable.ic_radio, "Lautstärke angleichen", "Alle Sender gleich laut",
                 toggle = norm, chevron = false) { Settings.setNormalize(this, !norm); render() },
-            Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
-                toggle = Settings.muteAds(this), chevron = false) {
-                val on = !Settings.muteAds(this); Settings.setMuteAds(this, on); Settings.setSoundSense(this, on); render()
-            },
-            Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
-                value = Verkehr.label(this)) { trafficSheet() },
-            Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
-                toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
             Row.Setting(R.drawable.ic_note, "Meine Musik-Apps", "Zum Öffnen von Liedern",
                 value = when (mine.size) {
                     0 -> Services.all.count { Services.installed(this, it) }.let { if (it == 0) "Wählen" else "Auto ($it)" }
                     1 -> mine[0].name
                     else -> "${mine.size} Apps"
                 }) { servicesSheet() },
+        ))
+
+        settingsGroup("Hit-Mix und Werbung", listOf(
+            Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
+                toggle = Settings.muteAds(this), chevron = false) {
+                val on = !Settings.muteAds(this); Settings.setMuteAds(this, on); Settings.setSoundSense(this, on); render()
+            },
+            Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
+                value = Verkehr.label(this)) { trafficSheet() },
+            Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Wie streng Sprache und Werbung erkannt werden (Schieberegler)",
+                value = Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
+            Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
+                toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
         ))
 
         val alarmOn = Settings.alarmOn(this)
@@ -2198,19 +2204,18 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
-        settingsGroup("Wecker", listOf(
+        settingsGroup("Wecker und Kinder", listOf(
             Row.Setting(R.drawable.ic_bell, "Radio-Wecker",
                 if (alarmOn) "${if (Settings.alarmWeekdays(this)) "Mo–Fr" else "Täglich"} · ${Settings.alarmLabel(this)}" else "Sanft mit Musik aufwachen",
                 value = if (alarmOn) "%02d:%02d".format(Settings.alarmHour(this), Settings.alarmMinute(this)) else "Aus") { alarmSheet() },
-        ))
 
-        settingsGroup("Kinder", listOf(
             Row.Setting(R.drawable.ic_kids, "Kinder-Modus", "Sperrt die App auf Kinderinhalte, Beenden mit PIN",
                 value = "Starten") { startKidsMode() },
         ))
 
         val saver = Settings.saver(this)
-        settingsGroup("Daten", listOf(
+        val share = Settings.share(this)
+        settingsGroup("Daten und Datenschutz", listOf(
             Row.Setting(R.drawable.ic_bolt, "Datensparen unterwegs",
                 if (saver) "Mobil weniger Sender, im WLAN alle" else "Mobil mehr Sender, mehr Daten",
                 toggle = saver, chevron = false) { Settings.setSaver(this, !saver); render() },
@@ -2220,15 +2225,8 @@ class MainActivity : ComponentActivity() {
                 loadHome()
                 showHint("Senderlisten werden neu geladen")
             },
-        ))
-
-        val share = Settings.share(this)
-        settingsGroup("Gemeinsam besser", listOf(
             Row.Setting(R.drawable.ic_heart, "Anonym beitragen", "Gehörte und gemerkte Lieder zählen für „Beliebt bei Hitradar-Hörern“ – ohne Daten über dich",
                 toggle = share, chevron = false) { Settings.setShare(this, !share); render() },
-        ))
-
-        settingsGroup("Rechtliches", listOf(
             Row.Setting(R.drawable.ic_book, "Datenschutz", null) {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/hitradar-schalter/blob/main/DATENSCHUTZ.md"))) } catch (_: Exception) {}
             },
@@ -2255,6 +2253,66 @@ class MainActivity : ComponentActivity() {
             "Daten und Musik von radio-browser.info, Deezer, Jamendo, Audius, Internet Archive / LibriVox und Apple Podcasts. " +
                 "Alle Rechte an Sendern, Liedern und Hörspielen liegen bei ihren Eigentümern."
         ))
+    }
+
+    /** Mix-Regeln: Schieberegler, Wert wird sofort gespeichert; Erklärung passt sich dem Wert an. Standard = bisheriges Verhalten. */
+    private fun rulesSheet() {
+        if (isFinishing || isDestroyed) return
+        val v = layoutInflater.inflate(R.layout.dialog_sheet, null)
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        d.setContentView(v)
+        v.findViewById<TextView>(R.id.sheetTitle).text = "Mix-Regeln"
+        v.findViewById<TextView>(R.id.sheetSub).text = "Jeder Regler wirkt sofort. Darunter steht, was dann passiert"
+        v.findViewById<View>(R.id.sheetHint).visibility = View.GONE
+        v.findViewById<View>(R.id.sheetArtBox).visibility = View.GONE
+        val box = v.findViewById<ViewGroup>(R.id.sheetOptions)
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        fun slider(title: String, key: String, min: Int, max: Int, cur: Int, def: Int, label: (Int) -> String, explain: (Int) -> String) {
+            val head = TextView(this).apply { setPadding(pad, pad, pad, 0); textSize = 16f; setTextColor(Color.WHITE) }
+            val sub = TextView(this).apply { setPadding(pad, 0, pad, 0); textSize = 13f; alpha = 0.75f; setTextColor(Color.WHITE) }
+            fun show(x: Int) { head.text = title + ": " + label(x) + if (x == def) " (Standard)" else ""; sub.text = explain(x) }
+            show(cur)
+            val sb = SeekBar(this).apply {
+                this.max = max - min; progress = cur - min; setPadding(pad, pad / 2, pad, pad / 2)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar, p: Int, u: Boolean) { show(p + min); if (u) Settings.setRule(this@MainActivity, key, p + min) }
+                    override fun onStartTrackingTouch(s: SeekBar) {}
+                    override fun onStopTrackingTouch(s: SeekBar) { Settings.setRule(this@MainActivity, key, s.progress + min) }
+                })
+            }
+            box.addView(head); box.addView(sub); box.addView(sb)
+        }
+        slider("Sprache erkennen", "r_talk", 0, 4, Settings.ruleTalk(this), 2, { Settings.talkNames[it] }) {
+            when {
+                it < 2 -> "Sprache muss länger zu hören sein, bevor stumm geschaltet wird. Weniger Fehlalarm bei Gesang und Rap, dafür hörst du Moderation und Werbung etwas länger."
+                it == 2 -> "Ausgewogen: so arbeitet die App bisher."
+                else -> "Sprache und Werbung werden schneller stumm geschaltet. Dafür kann Gesang oder Rap manchmal kurz fälschlich stumm werden."
+            }
+        }
+        slider("Schonfrist am Senderanfang", "r_grace", 0, 20, Settings.ruleGrace(this), 8, { "$it s" }) {
+            if (it < 8) "Läuft nach dem Wechsel Jingle oder Sprache, wird früher weitergeschaltet. Schneller beim Lied, aber auch Sender mit kurzem Jingle fliegen raus."
+            else if (it == 8) "So arbeitet die App bisher."
+            else "Ein neuer Sender darf länger Jingle oder Ansage haben, bevor gewechselt wird. Weniger Wechsel, dafür hörst du am Anfang länger Sprache oder bleibst länger stumm."
+        }
+        slider("Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) {
+            if (it < 5) "Ein Sender mit Werbung oder Sprache kommt früher wieder dran. Mehr Auswahl, aber die Werbung kann schneller wiederkehren."
+            else if (it == 5) "So arbeitet die App bisher. Favoriten werden höchstens 2 Min gesperrt."
+            else "Ein Sender mit Werbung oder Sprache wird lange gemieden. Weniger Werbung, aber weniger Sender zur Auswahl. Favoriten höchstens 2 Min."
+        }
+        box.addView(layoutInflater.inflate(R.layout.item_option, box, false).apply {
+            findViewById<ImageView>(R.id.optIcon).setImageResource(R.drawable.ic_back)
+            findViewById<TextView>(R.id.optLabel).text = "Alles auf Standard"
+            findViewById<TextView>(R.id.optSub).visibility = View.GONE
+            setOnClickListener { d.dismiss(); Settings.setRule(this@MainActivity, "r_talk", 2); Settings.setRule(this@MainActivity, "r_grace", 8); Settings.setRule(this@MainActivity, "r_ban", 5); rulesSheet() }
+        })
+        d.setOnDismissListener { render() }
+        d.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(android.view.Gravity.BOTTOM); setDimAmount(0.6f)
+        }
+        d.show()
     }
 
     /** Auswahl aus einer Liste (aktuelle Wahl markiert). */
@@ -2921,7 +2979,7 @@ class MainActivity : ComponentActivity() {
             val body = lines.reversed().joinToString("\n") { p ->
                 if (p.size == 3) "${p[0]}  ${p[2]}" else if (p.size < 6) p.joinToString(" | ") else "${p[0]}  ${HitMix.plainWhy(p[1])} | ${p[2]} | ${p[3]} | ${p[4]} | ${p[5]}" + (if (p.size >= 9) " | ${p[6]} | ${p[7]} | ${p[8]}" else "")
             }
-            return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + body
+            return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + Settings.rulesText(this) + "\n" + body
         }
         val copy = Option(R.drawable.ic_share, "Alles kopieren", "Ganzer Text mit allen Schritten, zum Einfügen und Schicken") {
             val text = diagText()
