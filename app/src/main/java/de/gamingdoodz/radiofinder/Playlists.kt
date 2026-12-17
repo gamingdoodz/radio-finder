@@ -181,7 +181,7 @@ object Playlists {
     fun get(c: Context, name: String): List<Entry> = mine(c)[name].orEmpty()
 }
 
-/** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version 1.0.N" tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
+/** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
         "17. Dezember – Version 1.0.451" to listOf(
