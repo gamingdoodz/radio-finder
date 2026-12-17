@@ -105,9 +105,10 @@ class HitMix(
     /** Wörter, an denen man ein Themen-Lied im Titel erkennt (z. B. "Christmas"). */
     private var themeWords: Regex? = null
     private var themeOnly = false
+    private var kidsMix = false
     /** Weihnachts-Mix hängt seit über 12 s auf einem gesperrten Sender (Werbung/Sprache) und findet kein Thema-Lied: dann lieber ein anderer Hit als Werbung. */
     private val relaxTheme: Boolean get() {
-        if (!themeOnly || !waitingForNext) return false
+        if (!themeOnly || kidsMix || !waitingForNext) return false
         val id = currentStationId ?: return false
         val b = talkBan[id] ?: return false
         return System.currentTimeMillis() - b in 12_000L..5 * 60_000L
@@ -262,6 +263,7 @@ class HitMix(
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
         themeOnly = genre?.key == "xmas" || genre?.key == "kids"
+        kidsMix = genre?.key == "kids"
         themeWords = if (genre?.key == "kids")
             Regex("(?i)kinderlied|kinder lied|zuckowski|sommerland|deine freunde|volker rosin|jöcker|lichterkinder|bibi blocksberg|bibi und tina|benjamin blümchen|schlümpfe|biene maja|pippi|kikaninchen|sternschnuppe|frederik vahle|paw patrol|sandmännchen|die maus|kinderdisco|" +
                 "kinderlieder superstar|kinderlieder-?bande|bummi|sing ?kinderlieder|toggolino|" +
