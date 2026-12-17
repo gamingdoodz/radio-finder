@@ -190,6 +190,12 @@ object MixLogic {
             val song = normalize(title.substringAfter(" - ").substringAfter(" – "))
             if (artist.any { it.isDigit() } || song.split(" ").all { it in jingleWords || it in name.split(" ") }) return true
         }
+        // Marke ohne Leerzeichen im Sendernamen ("ROCK ANTENNE - Classic Perlen" bei "ROCKANTENNE Classic Perlen (64 kbps AAC)")
+        val sq = artist.replace(" ", "")
+        if (sq.length >= 5 && name.replace(" ", "").startsWith(sq)) {
+            val song = normalize(title.substringAfter(" - ").substringAfter(" – ")).split(" ")
+            if (song.all { it in jingleWords || it in name.split(" ") }) return true
+        }
         return false
     }
 
