@@ -36,7 +36,7 @@ object VerkehrAnsage {
     private var tts: TextToSpeech? = null
     private var focus: AudioFocusRequest? = null
 
-    private class Meldung(val text: String, val km: Double, val blocked: Boolean)
+    private class Meldung(val text: String, val km: Double, val blocked: Boolean, val raw: String = "")
 
     /** Diagnose-Text (kein genauer Standort): Bundesland, Quelle des Orts, Straßen, Anzahl Meldungen (null = Fehler), Dauer. */
     fun diagText(state: String, withLoc: Boolean, roadCount: Int, count: Int?, ms: Long) =
@@ -62,6 +62,7 @@ object VerkehrAnsage {
         val t0 = System.currentTimeMillis()
         val found = withContext(Dispatchers.IO) { holen(list, loc) }
         diag(c, diagText(state, loc != null, list.size, found?.size, System.currentTimeMillis() - t0))
+        found?.forEach { diag(c, "Verkehr gelesen (${it.km.toInt()} km): \"${it.text}\" ROH: ${it.raw}".take(700)) }
         if (found == null) return "Verkehr gerade nicht erreichbar"
         val texts = if (found.isEmpty()) listOf("Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe.")
             else listOf("Verkehr in deiner Nähe.") + found.map { it.text }
@@ -95,7 +96,11 @@ object VerkehrAnsage {
         val d = o.optJSONArray("description")
         val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }
         val text = sprechtext(listOf(o.optString("title"), o.optString("subtitle")) + lines, maxZeilen = 4)
-        return Meldung(text, km, o.optString("isBlocked") == "true")
+        // Rohfelder für die Diagnose (ohne Koordinaten)
+        val raw = "title=" + o.optString("title") + " | sub=" + o.optString("subtitle") + " | icon=" + o.optString("icon") +
+            " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
+            " | zukunft=" + o.optString("future") + " | zeilen=" + lines.joinToString(" / ")
+        return Meldung(text, km, o.optString("isBlocked") == "true", raw)
     }
 
     private val zeitStart = Regex("(?i)^(beginn|ende|stand|dauer|gültig|aktualisiert|zeitraum|quelle|von|bis|ab)\\b[^a-zäöü]*\\d")
