@@ -62,7 +62,10 @@ object VerkehrAnsage {
         val t0 = System.currentTimeMillis()
         val found = withContext(Dispatchers.IO) { holen(list, loc) }
         diag(c, diagText(state, loc != null, list.size, found?.size, System.currentTimeMillis() - t0))
-        found?.forEach { diag(c, "Verkehr gelesen (${it.km.toInt()} km): \"${it.text}\" ROH: ${it.raw}".take(700)) }
+        found?.forEach {
+            diag(c, "Verkehr gelesen (${it.km.toInt()} km): \"${it.text}\"".take(500))
+            diag(c, "Verkehr ROH: ${it.raw}".take(1200))
+        }
         if (found == null) return "Verkehr gerade nicht erreichbar"
         val texts = if (found.isEmpty()) listOf("Keine Staus oder Sperrungen auf den Autobahnen in deiner Nähe.")
             else listOf("Verkehr in deiner Nähe.") + found.map { it.text }
@@ -95,17 +98,32 @@ object VerkehrAnsage {
         }
         val d = o.optJSONArray("description")
         val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }
-        val text = sprechtext(listOf(o.optString("title"), o.optString("subtitle")) + lines, maxZeilen = 4)
+        val road = o.optString("title").substringBefore("|").trim()
+        val text = sprechtext(kopf(road, o.optString("subtitle")), lines, maxZeilen = 4)
         // Rohfelder für die Diagnose (ohne Koordinaten)
         val raw = "title=" + o.optString("title") + " | sub=" + o.optString("subtitle") + " | icon=" + o.optString("icon") +
             " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
-            " | zukunft=" + o.optString("future") + " | zeilen=" + lines.joinToString(" / ")
-        return Meldung(text, km, o.optString("isBlocked") == "true", raw)
+            " | zukunft=" + o.optString("future") + " | footer=" + o.optString("footer") + " | empfehlung=" + o.optString("routeRecommendation")
+        return Meldung(text, km, o.optString("isBlocked") == "true", raw + "\nZEILEN " + lines.joinToString(" / "))
+    }
+
+    /** "A93" + "Weiden -> Holledau" = "A93 in Richtung Holledau". */
+    fun kopf(road: String, sub: String): String {
+        val dest = sub.substringAfter("->", "").trim()
+        return if (dest.isEmpty()) road else "$road in Richtung $dest"
+    }
+
+    /** Titel/Untertitel + Textzeilen zu natürlichen Sätzen: ohne Ereignisnummer, Technikzeilen, Wiederholungen der Straße. */
+    fun sprechtext(kopf: String, lines: List<String>, maxZeilen: Int = 4): String {
+        val road = kopf.substringBefore(" ").trim()
+        val rest = lines.filterNot { it.startsWith("Ereignisnummer", true) || it.startsWith("Zusammengesetzte", true) }
+            .map { it.replace(Regex("^" + Regex.escape(road) + "\\s*:\\s*"), "").replace(Regex("^.*? in Richtung [^,]+,\\s*(?=zwischen)"), "") }
+        return sprechtext(listOf(kopf) + rest, maxZeilen)
     }
 
     private val zeitStart = Regex("(?i)^(beginn|ende|stand|dauer|gültig|aktualisiert|zeitraum|quelle|von|bis|ab)\\b[^a-zäöü]*\\d")
     private val datum = Regex("\\d{1,2}\\.\\d{1,2}\\.(\\d{2,4})?")
-    private val uhr = Regex("\\d{1,2}[:.]\\d{2}(\\s*Uhr)?|\\b\\d{1,2}\\s*Uhr\\b")
+    private val uhr = Regex("\\d{1,2}:\\d{2}(\\s*Uhr)?|\\b\\d{1,2}\\s*Uhr\\b")
 
     /** Zeile besteht nur aus Zeitangaben (Beginn/Ende/Datum/Uhrzeit): nicht vorlesen. */
     fun zeitZeile(x: String): Boolean = zeitStart.containsMatchIn(x.trim()) || (x.trim().length < 40 && (datum.containsMatchIn(x) || uhr.containsMatchIn(x)) && !x.contains(Regex("(?i)stau|unfall|sperr|gefahr|baustelle|verkehr")))
@@ -122,7 +140,7 @@ object VerkehrAnsage {
             .replace(Regex("\\bRi\\.\\s*"), "Richtung ")
             .replace(Regex("\\bAS\\b\\.?"), "Anschlussstelle").replace(Regex("\\bAD\\b"), "Autobahndreieck").replace(Regex("\\bAK\\b"), "Autobahnkreuz")
             .replace(Regex("\\bkm\\b"), "Kilometer").replace(Regex("\\bLKW\\b", RegexOption.IGNORE_CASE), "Lkw")
-            .replace(Regex("(?<=\\d)\\s*t\\b"), " Tonnen").replace("&", " und ").replace("+", " plus ").replace("%", " Prozent")
+            .replace(Regex("(?<=\\d)\\s*t\\b"), " Tonnen").replace(Regex("(?<=\\d)\\.(?=\\d)"), ",").replace("&", " und ").replace("+", " plus ").replace("%", " Prozent")
             .replace(Regex("\\b([A-Z])\\s?(\\d{1,3})\\b")) { "${it.groupValues[1]} ${it.groupValues[2]}" }   // A7 -> "A 7" = "A sieben"
             .replace(Regex("\\s+[-–—|/]+\\s+"), ", ").replace(Regex("(?<=\\p{L})[-–—/](?=\\p{L})"), " ")
             .replace(Regex("[\\[\\]()*_#~^=|\\\\\"„“”]"), " ").replace(Regex("\\s+"), " ").trim(' ', ',', '.', ';', ':')
