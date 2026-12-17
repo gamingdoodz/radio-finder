@@ -419,6 +419,46 @@ class EndToEndTest {
         tapDesc("Weiter"); Thread.sleep(5000); shot("8-weiter")
     }
 
+    /** Mehr-Seite: jeden Eintrag öffnen, Schalter umlegen und zurück; App darf nie abstürzen, Fenster muss aufgehen. */
+    @Test fun mehr() {
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("Willkommen")), 20_000)
+        if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
+        val pkg = inst.targetContext.packageName
+        fun alive() = device().hasObject(androidx.test.uiautomator.By.pkg(pkg))
+        fun find(t: String): Boolean {
+            repeat(8) {
+                if (device().findObject(androidx.test.uiautomator.By.text(t)) != null) return true
+                device().swipe(540, 1700, 540, 700, 20); Thread.sleep(400)
+            }
+            return false
+        }
+        var okN = 0; var badN = 0
+        for (name in listOf("Sender aus welchen Ländern", "Audioqualität", "Klang", "Verkehr im Auto", "Meine Musik-Apps", "Design", "Schriftgröße", "Startseite anpassen", "Diagnose (Wechsel-Protokoll)")) {
+            tapText("Mehr"); Thread.sleep(1500)
+            if (!find(name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Eintrag fehlt: $name"); badN++; continue }
+            tapText(name); Thread.sleep(2000)
+            val ok = alive()
+            Log.i(tag, "CHECK ${if (ok) "OK" else "CHECKFEHLER"} Mehr: $name geöffnet, App läuft $ok")
+            if (ok) okN++ else badN++
+            shot("mehr-" + name.take(12).replace(' ', '_'))
+            device().pressBack(); Thread.sleep(800)
+            if (!alive()) { badN++; break }
+        }
+        // Schalter: zweimal umlegen
+        for (name in listOf("Werbung stumm schalten", "Lautstärke angleichen", "Kompakte Ansicht")) {
+            tapText("Mehr"); Thread.sleep(1200)
+            if (!find(name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Schalter fehlt: $name"); badN++; continue }
+            tapText(name); Thread.sleep(1200); tapText("Mehr"); Thread.sleep(800)
+            if (find(name)) { tapText(name); Thread.sleep(1200) }
+            val ok = alive()
+            Log.i(tag, "CHECK ${if (ok) "OK" else "CHECKFEHLER"} Mehr: Schalter $name umgelegt, App läuft $ok")
+            if (ok) okN++ else badN++
+        }
+        Log.i(tag, "SUMMARY mehr: OK $okN, Fehler $badN")
+    }
+
     private fun summary() {
         fun block(name: String, list: List<Tick>) {
             val playing = list.filter { it.playing }
