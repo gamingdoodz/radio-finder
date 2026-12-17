@@ -35,7 +35,7 @@ P
   grep -o 'content-desc="[^"]\+"' u.xml | sort -u | head -25 | tr '\n' ' '; echo
   read X Y < tap.txt; echo "tap $1 -> $X $Y"; [ -n "$X" ] && adb shell input tap $X $Y; sleep 2
 }
-shot 1-start
+tap "Überspringen"; sleep 3; shot 1-start
 tap "Verkehr und Nachrichten"; shot 2-auswahl
 tap "Verkehr in deiner"; sleep 6; shot 3-vorlesen; sleep 8; shot 4-vorlesen-spaeter
 adb logcat -d -s TextToSpeech:* > tts.log 2>&1; tail -5 tts.log
