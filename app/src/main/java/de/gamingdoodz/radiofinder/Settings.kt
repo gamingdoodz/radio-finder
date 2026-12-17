@@ -58,6 +58,16 @@ object Settings {
     fun region(context: Context) = prefs(context).getString("region", "dach") ?: "dach"
     fun setRegion(context: Context, r: String) = prefs(context).edit().putString("region", r).apply()
 
+    /** Mix-Regeln (Standard = bisheriges Verhalten): Sprach-Empfindlichkeit 0–4, Schonfrist am Senderanfang in s, Sperrdauer in Min. */
+    val talkNames = listOf("Sehr gelassen", "Gelassen", "Normal", "Streng", "Sehr streng")
+    fun ruleTalk(context: Context) = prefs(context).getInt("r_talk", 2).coerceIn(0, 4)
+    fun ruleGrace(context: Context) = prefs(context).getInt("r_grace", 8).coerceIn(0, 20)
+    fun ruleBan(context: Context) = prefs(context).getInt("r_ban", 5).coerceIn(1, 10)
+    fun setRule(context: Context, key: String, v: Int) = prefs(context).edit().putInt(key, v).apply()
+    /** Wie lange Sprache am Stück gehört werden muss, bevor sie zählt (Faktor je Stufe). */
+    fun talkMs(context: Context, ms: Long): Long = (ms * listOf(1.6, 1.25, 1.0, 0.8, 0.65)[ruleTalk(context)]).toLong()
+    fun rulesText(context: Context) = "Regler: Sprache ${talkNames[ruleTalk(context)]}, Schonfrist ${ruleGrace(context)} s, Sperre ${ruleBan(context)} Min"
+
     fun quality(context: Context) = prefs(context).getInt("quality", 3)
 
     /** Gerade hohe Qualität? Bei "Automatisch" je nach WLAN oder mobilen Daten. */
