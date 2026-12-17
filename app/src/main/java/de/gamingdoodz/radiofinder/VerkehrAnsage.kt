@@ -81,6 +81,7 @@ object VerkehrAnsage {
     }
 
     private fun meldung(o: JSONObject, loc: android.location.Location?): Meldung? {
+        if (o.optBoolean("future", false) || o.optString("future") == "true") return null   // noch nicht gültig
         var km = 0.0
         if (loc != null) {
             val co = o.optJSONObject("coordinate") ?: return null
@@ -92,13 +93,24 @@ object VerkehrAnsage {
             if (km > NEAR_KM) return null
         }
         val d = o.optJSONArray("description")
-        val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }.take(2)
-        val text = sprechtext(listOf(o.optString("title"), o.optString("subtitle")) + lines)
+        val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }
+        val text = sprechtext(listOf(o.optString("title"), o.optString("subtitle")) + lines, maxZeilen = 4)
         return Meldung(text, km, o.optString("isBlocked") == "true")
     }
 
+    private val zeitStart = Regex("(?i)^(beginn|ende|stand|dauer|gültig|aktualisiert|zeitraum|quelle|von|bis|ab)\\b[^a-zäöü]*\\d")
+    private val datum = Regex("\\d{1,2}\\.\\d{1,2}\\.(\\d{2,4})?")
+    private val uhr = Regex("\\d{1,2}[:.]\\d{2}(\\s*Uhr)?|\\b\\d{1,2}\\s*Uhr\\b")
+
+    /** Zeile besteht nur aus Zeitangaben (Beginn/Ende/Datum/Uhrzeit): nicht vorlesen. */
+    fun zeitZeile(x: String): Boolean = zeitStart.containsMatchIn(x.trim()) || (x.trim().length < 40 && (datum.containsMatchIn(x) || uhr.containsMatchIn(x)) && !x.contains(Regex("(?i)stau|unfall|sperr|gefahr|baustelle|verkehr")))
+
+    /** Datum und Uhrzeit aus einer Zeile entfernen (samt "am", "um", "ab", "bis"). */
+    fun ohneZeit(x: String) = x.replace(Regex("(?i)\\b(am|um|ab|bis|seit|von)?\\s*(${datum.pattern})\\s*(${uhr.pattern})?"), " ")
+        .replace(Regex("(?i)\\b(um|ab|bis|seit|von)\\s*(${uhr.pattern})"), " ").replace(Regex("\\s+"), " ").trim()
+
     /** Macht aus Meldungstext natürliche Sätze für die Sprachausgabe (keine Zeichen vorlesen, Abkürzungen ausschreiben). */
-    fun sprechtext(parts: List<String>): String {
+    fun sprechtext(parts: List<String>, maxZeilen: Int = 99): String {
         fun clean(x: String) = x
             .replace(Regex("\\s*(<->|<=>|->|=>|→|–>|-->|>>|>)\\s*"), " in Richtung ")
             .replace(Regex("\\s*(<-|<=|←|<<|<)\\s*"), " ")
@@ -109,7 +121,8 @@ object VerkehrAnsage {
             .replace(Regex("\\b([A-Z])\\s?(\\d{1,3})\\b")) { "${it.groupValues[1]} ${it.groupValues[2]}" }   // A7 -> "A 7" = "A sieben"
             .replace(Regex("\\s+[-–—|/]+\\s+"), ", ").replace(Regex("(?<=\\p{L})[-–—/](?=\\p{L})"), " ")
             .replace(Regex("[\\[\\]()*_#~^=|\\\\\"„“”]"), " ").replace(Regex("\\s+"), " ").trim(' ', ',', '.', ';', ':')
-        return parts.map(::clean).filter { it.isNotBlank() }.joinToString(". ").take(260).trim(' ', ',', '.') + "."
+        return parts.filter { !zeitZeile(it) }.map { clean(ohneZeit(it)) }.filter { it.isNotBlank() }.take(maxZeilen)
+            .joinToString(". ").take(300).trim(' ', ',', '.') + "."
     }
 
     @Volatile private var startedAt = 0L
