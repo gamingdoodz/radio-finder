@@ -296,7 +296,7 @@ class MixLogicTest {
     @Test fun senderRang() {
         fun r(name: String, query: String) = MixLogic.stationRank(n(name), q(query))
         assertEquals(100, r("Radio 7", "radio7"))
-        assertTrue(r("Radio 7 DAB", "radio 7") > r("Radio Chilango", "radio"))
+        assertTrue(r("Radio 7 DAB", "radio 7") > r("Radio Chilango XHINFO", "radio 7"))
         assertTrue(r("Radio 7", "radio 7") > r("Radio 7 DAB", "radio 7"))
         assertEquals(0, r("Radio 357", "radio 7"))
         assertEquals(0, r("FUNKY RADIO - Only Funk Music (10s 0 70s)", "radio 7"))
