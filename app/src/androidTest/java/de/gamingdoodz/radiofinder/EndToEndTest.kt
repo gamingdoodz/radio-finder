@@ -437,9 +437,21 @@ class EndToEndTest {
             return false
         }
         var okN = 0; var badN = 0
-        for (name in listOf("Sender aus welchen Ländern", "Audioqualität", "Klang", "Verkehr im Auto", "Meine Musik-Apps", "Design", "Schriftgröße", "Startseite anpassen", "Diagnose (Wechsel-Protokoll)")) {
-            tapText("Mehr"); Thread.sleep(1500)
-            if (!find(name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Eintrag fehlt: $name"); badN++; continue }
+        // Eintrag liegt evtl. in einer einklappbaren Gruppe: Gruppe antippen (öffnet oder schließt), notfalls ein zweites Mal
+        fun reach(group: String?, item: String): Boolean {
+            tapText("Mehr"); Thread.sleep(1200)
+            if (group == null) return find(item)
+            if (!find(group)) return false
+            if (find(item)) return true
+            tapText(group); Thread.sleep(800)
+            return find(item)
+        }
+        val sheets = listOf(
+            null to "Mix-Regeln", "Wiedergabe" to "Sender aus welchen Ländern", "Wiedergabe" to "Audioqualität", "Wiedergabe" to "Klang",
+            "Wiedergabe" to "Meine Musik-Apps", "Hit-Mix und Werbung" to "Verkehr im Auto", "Darstellung" to "Design",
+            "Darstellung" to "Schriftgröße", "Darstellung" to "Startseite anpassen", "Hilfe" to "Neuerungen", "Hilfe" to "Diagnose (Wechsel-Protokoll)")
+        for ((group, name) in sheets) {
+            if (!reach(group, name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Eintrag fehlt: $name"); badN++; continue }
             tapText(name); Thread.sleep(2000)
             val ok = alive()
             Log.i(tag, "CHECK ${if (ok) "OK" else "CHECKFEHLER"} Mehr: $name geöffnet, App läuft $ok")
@@ -449,11 +461,10 @@ class EndToEndTest {
             if (!alive()) { badN++; break }
         }
         // Schalter: zweimal umlegen
-        for (name in listOf("Werbung stumm schalten", "Lautstärke angleichen", "Kompakte Ansicht")) {
-            tapText("Mehr"); Thread.sleep(1200)
-            if (!find(name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Schalter fehlt: $name"); badN++; continue }
-            tapText(name); Thread.sleep(1200); tapText("Mehr"); Thread.sleep(800)
-            if (find(name)) { tapText(name); Thread.sleep(1200) }
+        for ((group, name) in listOf("Hit-Mix und Werbung" to "Werbung stumm schalten", "Wiedergabe" to "Lautstärke angleichen", "Darstellung" to "Kompakte Ansicht")) {
+            if (!reach(group, name)) { Log.i(tag, "CHECK CHECKFEHLER Mehr: Schalter fehlt: $name"); badN++; continue }
+            tapText(name); Thread.sleep(1200)
+            if (reach(group, name)) { tapText(name); Thread.sleep(1200) }
             val ok = alive()
             Log.i(tag, "CHECK ${if (ok) "OK" else "CHECKFEHLER"} Mehr: Schalter $name umgelegt, App läuft $ok")
             if (ok) okN++ else badN++
