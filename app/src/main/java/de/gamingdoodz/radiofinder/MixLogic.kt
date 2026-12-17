@@ -460,4 +460,21 @@ object MixLogic {
 
     /** Klassik-Sender ("Radio Swiss Classic"): kein Hit-Mix-Lied. "Classic Rock" bleibt erlaubt. */
     private val classicalStation = Regex("(?i)classical|klassik|swiss classic|radio classic|barock|baroque|\\bopera\\b|\\boper\\b|\\bwdr ?3\\b|\\bswr ?2\\b|\\bhr ?2\\b|\\bsrf ?2\\b|\\bö1\\b|\\bbr ?klassik")
+
+    /** Wie lange (ms) muss reine Sprache am Stück laufen, bevor stumm/gesperrt wird? Sender ohne Titel bekommen in den ersten 20 s mehr Zeit (Titel kommt oft später). */
+    fun talkNeededMs(noTitle: Boolean, sinceTuneMs: Long): Long = if (noTitle && sinceTuneMs < 20_000L) 6_000L else 3_000L
+
+    private val kidsStationRx = Regex("(?i)kinder|märchen|maerchen|hörspiel|hoerspiel|geschichten|kids|children|schwany")
+
+    /** Kindersender im Heimatland: Sprache (Geschichten) ist im Kinder-Mix gewollt. Land leer = unbekannt, wird erlaubt. */
+    fun kidsStoryStation(tags: String, name: String, country: String, home: Set<String>): Boolean =
+        (country.isEmpty() || country.uppercase() in home) && kidsStationRx.containsMatchIn("$tags $name")
+
+    /** Läuft dieses Lied gerade im Player (Titel vom Sender)? Dann ist es auch in Listen LIVE. */
+    fun playingMatches(playerText: String, title: String, artistLine: String): Boolean {
+        val cur = Scanner.normalize(playerText)
+        val t = Scanner.normalize(title)
+        val a = Scanner.normalize(artistLine.substringBefore(" · "))
+        return t.length >= 3 && cur.contains(t) && (a.isEmpty() || cur.contains(a.split(' ').first()))
+    }
 }
