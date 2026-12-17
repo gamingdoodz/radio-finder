@@ -286,6 +286,22 @@ class MixLogicTest {
         assertFalse(MixLogic.stationNameMatches(n("Radio Hamburg"), q("bayern"), fuzzy = true))
     }
 
+    @Test fun senderSucheLeerzeichenEgal() {
+        assertTrue(MixLogic.stationNameMatches(n("Radio 7 DAB"), q("radio7")))
+        assertTrue(MixLogic.stationNameMatches(n("Radio 7 DAB"), q("radio 7")))
+        assertFalse(MixLogic.stationNameMatches(n("Radio 357"), q("radio 7")))
+        assertFalse(MixLogic.stationNameMatches(n("LOVE RADIO Only Love Songs 70s80s90s - www.love.radio"), q("radio 7")))
+    }
+
+    @Test fun senderRang() {
+        fun r(name: String, query: String) = MixLogic.stationRank(n(name), q(query))
+        assertEquals(100, r("Radio 7", "radio7"))
+        assertTrue(r("Radio 7 DAB", "radio 7") > r("Radio Chilango", "radio"))
+        assertTrue(r("Radio 7", "radio 7") > r("Radio 7 DAB", "radio 7"))
+        assertEquals(0, r("Radio 357", "radio 7"))
+        assertEquals(0, r("FUNKY RADIO - Only Funk Music (10s 0 70s)", "radio 7"))
+    }
+
     @Test fun median() {
         assertEquals(0L, MixLogic.median(emptyList()))
         assertEquals(5L, MixLogic.median(listOf(9L, 1L, 5L)))
