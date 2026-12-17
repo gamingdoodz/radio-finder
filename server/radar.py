@@ -678,11 +678,14 @@ async def h_stations(req):
     if hit and time.time() - hit[0] < 30:
         return gz(web.json_response(hit[1]))
     if _station_names["n"] != len(stations):
-        _station_names.update(n=len(stations), list=[(normalize(st["name"]), st) for st in stations])
+        _station_names.update(n=len(stations), list=[(normalize(st["name"]), st) for st in stations],
+                              compact=[normalize(st["name"]).replace(" ", "") for st in stations])
     out = []
     # Liste ist nach Beliebtheit sortiert: die ersten Treffer sind die bekanntesten Sender
-    for name, st in _station_names["list"]:
-        if all(w in name for w in words):
+    cq = "".join(words)
+    for (name, st), cname in zip(_station_names["list"], _station_names["compact"]):
+        # Leerzeichen egal: "radio7" findet "Radio 7"
+        if all(w in name for w in words) or (len(cq) >= 4 and cq in cname):
             n = now.get(st["id"])
             out.append({"id": st["id"], "name": st["name"], "url": st["url"], "favicon": st["favicon"],
                         "title": n["title"] if n and time.time() - n["time"] < FRESH_SECONDS else ""})
