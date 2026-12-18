@@ -28,7 +28,7 @@ object Region {
     }
 
     /** Heimat-Länder des Nutzers: in DE/AT/CH die DACH-Länder, sonst das eigene Land (aus Einstellung/Handy-Region, kein Standort). */
-    fun home(): Set<String> = country().let { if (it in dach) dach else setOf(it) }
+    fun home(): Set<String> = country().let { if (it in dach) setOf("DE", "AT", "CH", "LI") else setOf(it) }
 
     fun label(c: Context) = when (Settings.region(c)) { "dach" -> "DE, AT, CH"; "eu" -> "Europa"; "dach_en" -> "DE, AT, CH + Englisch"; "all" -> "Weltweit"; else -> "DE, AT, CH" }
 
