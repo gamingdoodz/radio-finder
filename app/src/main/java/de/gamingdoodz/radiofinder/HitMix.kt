@@ -601,6 +601,7 @@ class HitMix(
     }
 
     private var lastSwitchCall = 0L
+    private var lastWaitSearch = 0L
     private suspend fun switchNow(force: Boolean = false, why: String = "") {
         if (switching) return
         // Doppelter Aufruf in derselben Sekunde (zwei Titel-Meldungen hintereinander): nur einmal wechseln
@@ -802,8 +803,9 @@ class HitMix(
             val songMid = songLeft > 30_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true
             val talkHeard = SoundSense.active && (if (songMid) SoundSense.mostlyTalk(12_000) else (SoundSense.talkFor(2_000) || SoundSense.mostlyTalk(6_000)))
             val holdSong = !muted() && !talkHeard && (musicGoesOn() || (songLeft > 12_000L && NowSong.title?.let { LiveIndex.isMusic(it) } == true)) &&
-                !SoundSense.quietWithin(2_500) && System.currentTimeMillis() - switchedAt < 8 * 60_000L
-            if (waitingForNext && tick % 3 == 0 && !holdSong) { switchNow(why = "wartet auf nächsten Hit"); continue }
+                !SoundSense.quietWithin(2_500) && (System.currentTimeMillis() - switchedAt < 8 * 60_000L || songLeft > 25_000L)
+            // Höchstens alle 45 s neu suchen (sonst Dauer-Vorhören: Daten und Akku, und viele Sender wegen Vorhören-Sprache gesperrt)
+            if (waitingForNext && tick % 3 == 0 && !holdSong && System.currentTimeMillis() - lastWaitSearch > 45_000L) { lastWaitSearch = System.currentTimeMillis(); switchNow(why = "wartet auf nächsten Hit"); continue }
             if (tick % 7 != 0) continue   // ca. alle 20 Sekunden: Server-Stand + nächsten Kandidaten vorbereiten
             poll(force = false)
             if (gen != myGen) return
