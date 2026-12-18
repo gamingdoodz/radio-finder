@@ -70,4 +70,10 @@ class VerkehrAnsageTest {
         val t = VerkehrAnsage.sprechtext("Sperrung auf A93 in Richtung Holledau", listOf("A93: Weiden -> Holledau, zwischen AS Siegenburg und Abensberg"))
         assertEquals("Sperrung auf A 93 in Richtung Holledau. zwischen Anschlussstelle Siegenburg und Abensberg.", t)
     }
+
+    @Test fun stauArt() {
+        assertEquals("Stau", VerkehrAnsage.staubArt("STATIONARY_TRAFFIC"))
+        assertEquals("Zähfließender Verkehr", VerkehrAnsage.staubArt("slow_traffic"))
+        assertEquals("", VerkehrAnsage.staubArt(""))
+    }
 }
