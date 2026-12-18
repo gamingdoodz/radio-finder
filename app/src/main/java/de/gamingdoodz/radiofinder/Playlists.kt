@@ -191,7 +191,7 @@ object Changes {
             "Diagnose (Mehr): ein Wechsel pro Karte, „Alles kopieren“ und „Diagnose senden“",
             "Kinder-Mix: Geschichten von Kindersendern in deinem Land laufen, keine fremden Lieder",
             "Mix nimmt zuerst Sender aus deinem Land; Gesang wird nicht mehr als Sprache gehört",
-            "Verkehr jetzt: Autobahn-Meldungen in der Nähe, Richtung zuerst, ohne Datum und Nummern, Stopp per Pause oder Tipp",
+            "Verkehr jetzt: Autobahn-Meldungen und Sperrungen in der Nähe, Richtung zuerst, ohne Datum und Nummern, Stopp per Pause oder Tipp",
             "Sendersuche: Leerzeichen egal (Radio7 = Radio 7), Treffer aus „Läuft gerade“ auch bei Sendern",
             "Kurzes Vibrieren bei wichtigen Knöpfen",
         ),

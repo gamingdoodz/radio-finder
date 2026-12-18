@@ -64,4 +64,10 @@ class VerkehrAnsageTest {
             "Ereignisnummer: NLSB_2026_004186"))
         assertEquals("A 93 in Richtung Holledau. zwischen 0,4 Kilometer hinter Harberhof Ost und 0,3 Kilometer vor Anschlussstelle Siegenburg.", t)
     }
+
+    @Test fun sperrungMitArt() {
+        assertEquals("Sperrung auf A93 in Richtung Holledau", VerkehrAnsage.kopf("A93", "Weiden -> Holledau", "Sperrung"))
+        val t = VerkehrAnsage.sprechtext("Sperrung auf A93 in Richtung Holledau", listOf("A93: Weiden -> Holledau, zwischen AS Siegenburg und Abensberg"))
+        assertEquals("Sperrung auf A 93 in Richtung Holledau. zwischen Anschlussstelle Siegenburg und Abensberg.", t)
+    }
 }
