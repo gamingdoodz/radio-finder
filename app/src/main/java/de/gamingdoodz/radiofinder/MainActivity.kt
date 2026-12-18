@@ -3290,7 +3290,8 @@ class MainActivity : ComponentActivity() {
         val t0 = System.currentTimeMillis()
         val indexTitle = if (isStation) LiveIndex.get(item.mediaId.removePrefix("st:"))
             ?.takeIf { t0 - it.time < 120_000 && t0 - it.since < 6 * 60_000 }?.title else null
-        val raw = live ?: indexTitle
+        // Im Hit-Mix sind Titel ohne "Künstler - Titel" (Slogans wie "Wir sind der Westen", Ansagen) kein Lied: nicht als Lied zeigen
+        val raw = (live ?: indexTitle)?.takeIf { HitMix.activeName(this) == null || !isStation || isMusic(it) || MixLogic.isServiceTitle(it) }
         // Schöne Schreibweise vom Cover-Treffer statt "ED SHEERAN - SHAPE OF YOU"
         val pretty = if (isStation && raw != null && isMusic(raw)) Covers.get(raw)?.let { "${it.artist} - ${it.title}" } else null
         // Im Hit-Mix ohne Titel vom Sender: das gewählte Lied zeigen, nie den Sendernamen ("my105 - Party" sah wie ein Lied aus)
