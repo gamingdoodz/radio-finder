@@ -104,12 +104,23 @@ object VerkehrAnsage {
         val d = o.optJSONArray("description")
         val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }
         val road = o.optString("title").substringBefore("|").trim()
-        val text = sprechtext(kopf(road, o.optString("subtitle"), art), lines, maxZeilen = 4)
+        val artWort = art.ifEmpty { staubArt(o.optString("abnormalTrafficType")) }
+        val text = sprechtext(kopf(road, o.optString("subtitle"), artWort), lines, maxZeilen = 4)
         // Rohfelder für die Diagnose (ohne Koordinaten)
         val raw = "title=" + o.optString("title") + " | sub=" + o.optString("subtitle") + " | icon=" + o.optString("icon") +
-            " | art=" + art + " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
+            " | art=" + art + " | stau=" + o.optString("abnormalTrafficType") + " | verz=" + o.optString("delayTimeValue") + " | km/h=" + o.optString("averageSpeed") + " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
             " | zukunft=" + o.optString("future") + " | footer=" + o.optString("footer") + " | empfehlung=" + o.optString("routeRecommendation")
         return Meldung(text, km, o.optString("isBlocked") == "true", raw + "\nZEILEN " + lines.joinToString(" / "))
+    }
+
+    /** Feld abnormalTrafficType der Autobahn-Schnittstelle -> Wort für die Ansage ("" = unbekannt). */
+    fun staubArt(t: String): String = when (t.uppercase()) {
+        "SLOW_TRAFFIC" -> "Zähfließender Verkehr"
+        "QUEUING_TRAFFIC" -> "Stockender Verkehr"
+        "STATIONARY_TRAFFIC" -> "Stau"
+        "TRAFFIC_BUILDING_UP" -> "Stau bildet sich"
+        "TRAFFIC_CONGESTION" -> "Stau"
+        else -> ""
     }
 
     /** "A93" + "Weiden -> Holledau" = "A93 in Richtung Holledau". */
