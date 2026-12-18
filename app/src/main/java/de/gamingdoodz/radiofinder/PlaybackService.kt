@@ -69,7 +69,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var session: MediaLibrarySession? = null
-    private val liveSubs = java.util.concurrent.ConcurrentHashMap<Pair<MediaSession.ControllerInfo, String>, LibraryParams?>()
+    private val liveSubs = java.util.concurrent.ConcurrentHashMap.newKeySet<Pair<MediaSession.ControllerInfo, String>>()
     private var liveJob: kotlinx.coroutines.Job? = null
 
     /** Minütlich (ohne Mehr-Abfragen: Radar.sync hat ein eigenes Intervall) die offenen Live-Listen im Auto auffrischen. */
@@ -80,7 +80,7 @@ class PlaybackService : MediaLibraryService() {
                 kotlinx.coroutines.delay(60_000L)
                 try { Radar.sync() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
                 val s = session ?: break
-                liveSubs.entries.toList().forEach { (k, v) -> try { s.notifyChildrenChanged(k.first, k.second, Int.MAX_VALUE, v) } catch (_: Exception) { } }
+                liveSubs.toList().forEach { k -> try { s.notifyChildrenChanged(k.first, k.second, Int.MAX_VALUE, null) } catch (_: Exception) { } }
             }
         }
     }
@@ -1688,7 +1688,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<Void>> {
             // Live-Listen (Für dich, Buchstaben) werden minütlich neu gemeldet, solange das Auto sie offen hat
             if (parentId == FORYOU_ID || parentId.startsWith("az:")) {
-                liveSubs[browser to parentId] = params
+                try { liveSubs.add(browser to parentId) } catch (_: Exception) { }
                 startLiveRefresh()
             }
             return Futures.immediateFuture(LibraryResult.ofVoid())
@@ -1704,7 +1704,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
-            liveSubs.keys.removeAll { it.first == controller }
+            liveSubs.removeAll { it.first == controller }
         }
 
         override fun onGetItem(
