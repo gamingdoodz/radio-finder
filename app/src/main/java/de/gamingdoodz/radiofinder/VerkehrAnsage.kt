@@ -74,17 +74,19 @@ object VerkehrAnsage {
     }
 
     private suspend fun holen(list: List<String>, loc: android.location.Location?): List<Meldung>? = coroutineScope {
-        val res = list.map { r -> async { Net.get("$BASE$r/services/warning", connectMs = 6000, readMs = 8000, maxBytes = 500_000) } }.awaitAll()
-        if (res.all { it == null }) return@coroutineScope null
-        res.filterNotNull().flatMap { body ->
-            runCatching {
-                val arr = JSONObject(body).optJSONArray("warning") ?: return@runCatching emptyList()
-                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> meldung(o, loc) } }
+        // Verkehrsmeldungen und Sperrungen je Autobahn (Baustellen nicht: meist Dauerbaustellen)
+        val arten = listOf("warning" to "", "closure" to "Sperrung")
+        val res = list.flatMap { r -> arten.map { (typ, art) -> async { Triple(typ, art, Net.get("$BASE$r/services/$typ", connectMs = 6000, readMs = 8000, maxBytes = 500_000)) } } }.awaitAll()
+        if (res.all { it.third == null }) return@coroutineScope null
+        res.flatMap { (typ, art, body) ->
+            if (body == null) emptyList() else runCatching {
+                val arr = JSONObject(body).optJSONArray(typ) ?: return@runCatching emptyList()
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> meldung(o, loc, art) } }
             }.getOrDefault(emptyList())
         }.sortedWith(compareBy({ !it.blocked }, { it.km })).take(5)
     }
 
-    private fun meldung(o: JSONObject, loc: android.location.Location?): Meldung? {
+    private fun meldung(o: JSONObject, loc: android.location.Location?, art: String = ""): Meldung? {
         if (o.optBoolean("future", false) || o.optString("future") == "true") return null   // noch nicht gültig
         // Alte Meldungen (Beginn vor über 24 Stunden, nicht gesperrt) sind meist Dauerbaustellen: nicht vorlesen
         val since = runCatching { java.time.OffsetDateTime.parse(o.optString("startTimestamp")).toInstant().toEpochMilli() }.getOrNull()
@@ -102,23 +104,24 @@ object VerkehrAnsage {
         val d = o.optJSONArray("description")
         val lines = (0 until (d?.length() ?: 0)).map { d!!.optString(it).trim() }.filter { it.isNotEmpty() }
         val road = o.optString("title").substringBefore("|").trim()
-        val text = sprechtext(kopf(road, o.optString("subtitle")), lines, maxZeilen = 4)
+        val text = sprechtext(kopf(road, o.optString("subtitle"), art), lines, maxZeilen = 4)
         // Rohfelder für die Diagnose (ohne Koordinaten)
         val raw = "title=" + o.optString("title") + " | sub=" + o.optString("subtitle") + " | icon=" + o.optString("icon") +
-            " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
+            " | art=" + art + " | typ=" + o.optString("display_type") + " | gesperrt=" + o.optString("isBlocked") + " | seit=" + o.optString("startTimestamp") +
             " | zukunft=" + o.optString("future") + " | footer=" + o.optString("footer") + " | empfehlung=" + o.optString("routeRecommendation")
         return Meldung(text, km, o.optString("isBlocked") == "true", raw + "\nZEILEN " + lines.joinToString(" / "))
     }
 
     /** "A93" + "Weiden -> Holledau" = "A93 in Richtung Holledau". */
-    fun kopf(road: String, sub: String): String {
+    fun kopf(road: String, sub: String, art: String = ""): String {
         val dest = sub.substringAfter("->", "").trim()
-        return if (dest.isEmpty()) road else "$road in Richtung $dest"
+        val k = if (dest.isEmpty()) road else "$road in Richtung $dest"
+        return if (art.isEmpty()) k else "$art auf $k"
     }
 
     /** Titel/Untertitel + Textzeilen zu natürlichen Sätzen: ohne Ereignisnummer, Technikzeilen, Wiederholungen der Straße. */
     fun sprechtext(kopf: String, lines: List<String>, maxZeilen: Int = 4): String {
-        val road = kopf.substringBefore(" ").trim()
+        val road = Regex("A\\d+").find(kopf)?.value ?: kopf.substringBefore(" ").trim()
         val rest = lines.filterNot { it.startsWith("Ereignisnummer", true) || it.startsWith("Zusammengesetzte", true) }
             .map { it.replace(Regex("^" + Regex.escape(road) + "\\s*:\\s*"), "").replace(Regex("^.*?(in Richtung|->|→)\\s*[^,]+,\\s*(?=zwischen)"), "") }
         return sprechtext(listOf(kopf) + rest, maxZeilen)
