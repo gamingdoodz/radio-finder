@@ -1,0 +1,35 @@
+name: Play-Status ansehen
+
+# Nur von Hand: liest (nur lesen) welche Version im geschlossenen Test (alpha) steht. Gibt keine Geheimnisse aus.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Track lesen
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          pip install -q google-auth requests > /dev/null 2>&1
+          python3 - <<'P'
+          import os, json, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          c = service_account.Credentials.from_service_account_info(json.loads(os.environ["SA"]), scopes=["https://www.googleapis.com/auth/androidpublisher"])
+          c.refresh(Request())
+          h = {"Authorization": "Bearer " + c.token}
+          pkg = "de.gamingdoodz.hitradar"
+          b = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{pkg}"
+          e = requests.post(b + "/edits", headers=h, json={}).json()
+          eid = e.get("id")
+          print("edit", bool(eid), e.get("error", {}).get("message", ""))
+          for t in ["alpha", "internal", "beta", "production"]:
+              r = requests.get(f"{b}/edits/{eid}/tracks/{t}", headers=h)
+              print(t, r.status_code, json.dumps(r.json())[:600])
+          requests.delete(f"{b}/edits/{eid}", headers=h)
+          P
