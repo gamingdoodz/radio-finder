@@ -184,6 +184,13 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "19. Dezember – Version 1.0.505" to listOf(
+            "Neue Aufteilung: Musik, Suche, Hörwelt, Bibliothek, Mehr",
+            "Musik: freie Musik (über 600.000 Lieder, Genres, endlos) direkt auf der Seite; die Mix-Kacheln oben sind weg",
+            "Hörwelt: Hörspiele, Hörbücher und Podcasts (auch Wissen, Sport, Nachrichten) mit Verkehr jetzt und Nachrichten",
+            "Mehr: Einstellungen als Kacheln; Player-Menü: Link zur Jamendo-Seite des Lieds",
+            "Android Auto: Musik, Hörwelt, Bibliothek, Verkehr",
+        ),
         "17. Dezember – Version 1.0.484" to listOf(
             "Rundes Symbol oben auf Start: Verkehr in deiner Nähe und Nachrichten (Tagesschau in 100 Sekunden), Vorlese-Leiste mit Fortschritt und Stopp",
             "Mix-Regeln: Schieberegler unter Mehr (z. B. Sprache überspringen), „Automatisch“ ist die Vorgabe",
