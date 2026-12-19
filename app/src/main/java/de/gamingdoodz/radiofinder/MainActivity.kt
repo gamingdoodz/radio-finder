@@ -1371,17 +1371,6 @@ class MainActivity : ComponentActivity() {
             rows.add(button(R.drawable.ic_play, "Weiterhören: Hit-Mix ${lastLabel.removePrefix("– ")}") { startHitMix(lastKey, lastLabel) })
         }
 
-        // Schnellstart
-        if (Settings.homeOn(this, "quick")) {
-            val season = Moments.now().firstOrNull { it.action == Moments.Action.HITMIX && it.genreKey != null && it.genreKey != "charts" }
-            rows.add(Row.Quick(listOfNotNull(
-                Triple(R.drawable.ic_bolt, "Hit-Mix", { startHitMix(null, "– Charts") }),
-                season?.let { m -> Triple(R.drawable.ic_star, seasonLabel(m), { startHitMix(m.genreKey, "– ${m.title}") }) },
-                Triple(R.drawable.ic_heart, "Mein Mix", { startHitMix("mine", "– Mein Mix") }),
-                Triple(R.drawable.ic_kids, "Kinder-Mix", { startHitMix("kids", "– Kinder") }),
-            )))
-        }
-
         // Weiterhören: die zuletzt gehörten Lieder (mit Cover), dazu angefangene freie Musik und Hörspiele
         if (Settings.homeOn(this, "again")) {
             val heard = Heard.all(this).take(12)
@@ -1407,12 +1396,17 @@ class MainActivity : ComponentActivity() {
                 else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.map { Covers.dress(it) }, live = true))
         }
 
+        addFreeMusic()
+
         // Playlists für dich: angesagt, zur Jahreszeit/Uhrzeit, neu diese Woche
         if (Settings.homeOn(this, "playlists")) {
             loadPlaylistCovers()
             val list = (Playlists.trending.take(1) + Playlists.forNow() + Playlists.trending.drop(1) + Playlists.weekly().take(2))
                 .distinctBy { it.query }
-            rows.add(Row.Header("Playlists für dich", "Passend zu jetzt – immer wieder neu", "ALLE") { selectTab(Tab.FIND) })
+            rows.add(hitMixRow(null, "Charts", "Nur aktuelle Hits aus dem Radio – springt automatisch weiter"))
+            rows.add(hitMixRow("mine", "Mein Mix", ""))
+            rows.add(hitMixRow("kids", "Kinder", ""))
+            rows.add(Row.Header("Playlists für dich", "Passend zu jetzt – immer wieder neu")
             rows.add(Row.Carousel(list.map { plEntry(it) }))
         }
 
@@ -1445,6 +1439,7 @@ class MainActivity : ComponentActivity() {
             rows.add(Row.Header("Deutsche Charts", null, "ALLE") { openPage(Page.ChartsPage) })
             if (topDe.isEmpty()) rows.add(Row.Empty(if (topDeFailed) "Gerade nichts geladen – zum Neuladen nach unten ziehen" else "Lade Charts…")) else addSongs(topDe.take(5), ranked = true)
         }
+        addClassicsAndGenres()
     }
 
     private val playlistCovers = HashMap<String, String>()
@@ -1605,33 +1600,8 @@ class MainActivity : ComponentActivity() {
         Settings.prefs(this).edit().putString("recentSearches", l.take(8).joinToString("\n")).apply()
     }
 
-    private fun renderFind() {
-        if (!kids()) rows.add(audienceChips(musicAudience) { musicAudience = it; if (it == 1) loadKids(); render() })
-        if (musicAudience == 1) { renderKidsMusic(); return }
-        val recent = recentSearches()
-        if (recent.isNotEmpty()) {
-            rows.add(Row.Header("Zuletzt gesucht", null, "LÖSCHEN") { Settings.prefs(this).edit().remove("recentSearches").apply(); render() })
-            rows.add(Row.Chips(recent, -1) { i -> recent.getOrNull(i)?.let { startSearch(it) } })
-        }
-        rows.add(hitMixRow(null, "Charts", "Nur aktuelle Hits aus dem Radio – springt automatisch weiter"))
-        // Playlists mit bekannten Liedern (als Radio-Mix)
-        loadPlaylistCovers()
-        // Jede Playlist nur einmal (nicht "Bald ist Weihnachten" und "Weihnachtshits" mit denselben Liedern)
-        val seen = HashSet<String>()
-        fun fresh(l: List<Playlists.Def>) = l.filter { seen.add(it.query) }
-        rows.add(Row.Header("Gerade angesagt", "Live aus dem Radio berechnet"))
-        rows.add(Row.Carousel(fresh(Playlists.trending).map { plEntry(it) }))
-        rows.add(Row.Header("Passend zu jetzt", "Jahreszeit, Wochentag, Uhrzeit"))
-        rows.add(Row.Carousel(fresh(Playlists.forNow()).map { plEntry(it) }))
-        rows.add(Row.Header("Neu diese Woche", "Jeden Montag andere Playlists"))
-        rows.add(Row.Carousel(fresh(Playlists.weekly()).map { plEntry(it) }))
-        rows.add(Row.Header("Klassiker", "Die Dauerbrenner"))
-        // Kinderlieder stehen im Kinder-Bereich, nicht zwischen den Klassikern
-        rows.add(Row.Carousel(fresh(Playlists.classics.filter { !it.query.startsWith("Kinderlieder") }).map { plEntry(it) }))
-        val genres = Genres.all.filter { it.key != "kids" }
-        rows.add(Row.Header("Genres & Stimmungen", "Jedes mit eigenem Hit-Mix", "ALLE ${genres.size}") { openPage(Page.GenresPage) })
-        genres.take(6).chunked(2).forEach { rows.add(Row.Tiles(it[0], it.getOrNull(1))) }
-        rows.add(Row.More("Alle ${genres.size} Genres anzeigen") { openPage(Page.GenresPage) })
+    /** Freie Musik (Jamendo, über 600.000 Lieder): direkt auf der Musik-Startseite. */
+    private fun addFreeMusic() {
         rows.add(Row.Header("Freie Musik", "Über 600.000 Lieder – komplett hören, beliebig weiterspringen"))
         rows.add(Row.Chips(freeTags.map { it.first }, freeTag) { freeTag = it; loadFreeTag(); render() })
         val tag = freeTags[freeTag].second
@@ -1645,6 +1615,29 @@ class MainActivity : ComponentActivity() {
                 if (controller == null) { pendingAction = { start() }; showHint("Player startet…") } else start()
             })
             rows.add(Row.Carousel(list.take(25)))
+        }
+    }
+
+    /** Klassiker und Genres: unten auf der Musik-Startseite. */
+    private fun addClassicsAndGenres() {
+        val seen = HashSet<String>()
+        fun fresh(l: List<Playlists.Def>) = l.filter { seen.add(it.query) }
+        rows.add(Row.Header("Klassiker", "Die Dauerbrenner"))
+        // Kinderlieder stehen im Kinder-Bereich, nicht zwischen den Klassikern
+        rows.add(Row.Carousel(fresh(Playlists.classics.filter { !it.query.startsWith("Kinderlieder") }).map { plEntry(it) }))
+        val genres = Genres.all.filter { it.key != "kids" }
+        rows.add(Row.Header("Genres & Stimmungen", "Jedes mit eigenem Hit-Mix", "ALLE ${genres.size}") { openPage(Page.GenresPage) })
+        genres.take(6).chunked(2).forEach { rows.add(Row.Tiles(it[0], it.getOrNull(1))) }
+        rows.add(Row.More("Alle ${genres.size} Genres anzeigen") { openPage(Page.GenresPage) })
+    }
+
+    private fun renderFind() {
+        if (!kids()) rows.add(audienceChips(musicAudience) { musicAudience = it; if (it == 1) loadKids(); render() })
+        if (musicAudience == 1) { renderKidsMusic(); return }
+        val recent = recentSearches()
+        if (recent.isNotEmpty()) {
+            rows.add(Row.Header("Zuletzt gesucht", null, "LÖSCHEN") { Settings.prefs(this).edit().remove("recentSearches").apply(); render() })
+            rows.add(Row.Chips(recent, -1) { i -> recent.getOrNull(i)?.let { startSearch(it) } })
         }
         rows.add(Row.Header("Beliebte Sender"))
         if (popular.isEmpty()) rows.add(Row.Empty("Lade Sender…")) else rows.add(Row.Carousel(popular.take(30).map { it.toEntry() }))
