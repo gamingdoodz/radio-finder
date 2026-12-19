@@ -734,6 +734,7 @@ class PlaybackService : MediaLibraryService() {
 
     // ---------------- Liedposition, Lied-Ende, Werbung stumm ----------------
     private var adMuted = false
+    private var mutedAt = 0L   // Stumm hält mindestens 3 s: kein Leise-Laut-Flackern
     /** Stumm, weil die Klang-Erkennung am Senderanfang nur Sprache hört (Werbe-Stream, noch kein Lied). */
     private var soundMuted = false
     /** Seit wann meldet der Sender mitten im Programm ausdrücklich Werbung im Titel (0 = nicht). */
@@ -912,8 +913,8 @@ class PlaybackService : MediaLibraryService() {
             if (adTitle && id != null) Radar.reportTalk(id, 20_000L)
             if ((on || mixOn) && id != null && SoundSense.talkFor(20_000)) Radar.reportTalk(id, 20_000L)   // andere Hörer: dort läuft gerade Sprache/Werbung
             if (!on) {
-                if (talkMute && !adMuted) { adMuted = true; p.volume = 0f }
-                else if (!talkMute && adMuted) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
+                if (talkMute && !adMuted) { adMuted = true; mutedAt = System.currentTimeMillis(); p.volume = 0f }
+                else if (!talkMute && adMuted && System.currentTimeMillis() - mutedAt > 3_000L) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
                 return
             }
             val known = Ads.duration(this@PlaybackService, id)
@@ -932,8 +933,8 @@ class PlaybackService : MediaLibraryService() {
             // Bekannte Werbung: ihre Dauer lang stumm (auch wenn der Sender schon den Liedtitel schickt),
             // ohne Titel bis zu 10 s länger, falls der Spot länger dauert
             val shouldMute = talkMute || !music && (adTitle || soundMuted || known > 0 && !SoundSense.musicHeardSinceReset && (since < known || (NowSong.title == null && since < known + 10_000)))
-            if (shouldMute && !adMuted) { adMuted = true; p.volume = 0f }
-            else if (!shouldMute && adMuted) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
+            if (shouldMute && !adMuted) { adMuted = true; mutedAt = System.currentTimeMillis(); p.volume = 0f }
+            else if (!shouldMute && adMuted && System.currentTimeMillis() - mutedAt > 3_000L) { adMuted = false; p.volume = if (TestLog.silent) 0f else baseVolume }
         }
     }
 
