@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         data class PlaylistPage(val name: String, val query: String?, val own: Boolean) : Page()
         object ChartsPage : Page()
         object GenresPage : Page()
+        object ClassicsPage : Page()
         data class ShowPage(val show: Entry) : Page()
     }
 
@@ -699,7 +700,7 @@ class MainActivity : ComponentActivity() {
     private fun updateBack() {
         back.visibility = if (page != null) View.VISIBLE else View.GONE
         findViewById<View>(R.id.brand).visibility = if (page == null && tab == Tab.HOME) View.VISIBLE else View.GONE
-        searchBox.visibility = if ((tab == Tab.FIND || tab == Tab.HOME) && page == null && !kids()) View.VISIBLE else View.GONE
+        searchBox.visibility = if (tab == Tab.FIND && page == null && !kids()) View.VISIBLE else View.GONE
         val chip = findViewById<TextView>(R.id.liveChip)
         val n = LiveIndex.fresh().size
         findViewById<View>(R.id.trafficBtn).visibility = if (page == null && tab == Tab.HOME && !kids()) View.VISIBLE else View.GONE
@@ -713,11 +714,12 @@ class MainActivity : ComponentActivity() {
             Page.RadioChartsPage -> "Meistgespielt im Radio"
             is Page.PlaylistPage -> p.name
             Page.GenresPage -> "Alle Genres"
+            Page.ClassicsPage -> "Klassiker"
             is Page.ShowPage -> p.show.name
             null -> when (tab) {
                 Tab.HOME -> "Hitradar"
                 Tab.FIND -> if (kids()) "Kinder-Musik" else "Musik"
-                Tab.STORIES -> if (kids()) "Kinder-Geschichten" else "Hörspiele"
+                Tab.STORIES -> if (kids()) "Kinder-Geschichten" else "Hörwelt"
                 Tab.LIB -> "Bibliothek"
                 Tab.SETTINGS -> "Mehr"
             }
@@ -869,6 +871,7 @@ class MainActivity : ComponentActivity() {
             Page.ChartsPage -> renderCharts()
             Page.RadioChartsPage -> renderRadioCharts()
             is Page.PlaylistPage -> renderPlaylist(p)
+            Page.ClassicsPage -> Playlists.classics.filter { !it.query.startsWith("Kinderlieder") }.forEach { rows.add(Row.Item(plEntry(it), emptyList())) }
             Page.GenresPage -> Genres.all.filter { it.key != "kids" }.chunked(2).forEach { rows.add(Row.Tiles(it[0], it.getOrNull(1))) }
             is Page.ShowPage -> renderShow(p.show)
             null -> when (tab) {
@@ -1398,48 +1401,38 @@ class MainActivity : ComponentActivity() {
 
         addFreeMusic()
 
-        // Playlists für dich: angesagt, zur Jahreszeit/Uhrzeit, neu diese Woche
+        // Für dich: Mixe und Playlists in einer Reihe
         if (Settings.homeOn(this, "playlists")) {
             loadPlaylistCovers()
             val list = (Playlists.trending.take(1) + Playlists.forNow() + Playlists.trending.drop(1) + Playlists.weekly().take(2))
                 .distinctBy { it.query }
-            rows.add(hitMixRow(null, "Charts", "Nur aktuelle Hits aus dem Radio – springt automatisch weiter"))
-            rows.add(hitMixRow("mine", "Mein Mix", ""))
-            rows.add(hitMixRow("kids", "Kinder", ""))
-            rows.add(Row.Header("Playlists für dich", "Passend zu jetzt – immer wieder neu"))
-            rows.add(Row.Carousel(list.map { plEntry(it) }))
+            val mixes = listOf(
+                Entry("mix:charts", Kind.SHOW, "Hit-Mix Charts", "Nur Hits aus dem Radio", "", "", "Hit-Mix"),
+                Entry("mix:mine", Kind.SHOW, "Mein Mix", "Was dir gefällt", "", "", "Mein Mix"),
+                Entry("mix:kids", Kind.SHOW, "Kinder-Mix", "Kinderlieder", "", "", "Kinder-Mix"),
+            )
+            rows.add(Row.Header("Für dich", "Mixe und Playlists, passend zu jetzt"))
+            rows.add(Row.Carousel(mixes + list.map { plEntry(it) }))
         }
 
-        // Meistgespielt im Radio (vom Server, über alle Sender aus DE/AT/CH)
-        if (Settings.homeOn(this, "radiocharts")) {
-            loadRadioCharts()
-            if (radioCharts.isNotEmpty()) {
-                val list = radioCharts.take(10).map { songEntry(it.first) }
-                loadCoverTitles(radioCharts.take(10).map { it.first })
-                rows.add(Row.Header("Meistgespielt im Radio", "Heute auf allen Sendern", "ALLE") { openPage(Page.RadioChartsPage) })
-                rows.add(Row.Carousel(list))
-            }
-        }
+        addFreeMusic()
 
-        // Beliebt bei Hitradar-Hörern (gelernt aus allen Apps)
-        if (Settings.homeOn(this, "community")) {
-            val list = playlistSongs["community"].orEmpty()
-            if (list.isEmpty()) loadCommunityOnce()
-            // Mit nur 1–3 Liedern sieht der Bereich leer aus: erst zeigen, wenn genug zusammengekommen ist
-            else if (list.size >= 5) {
-                rows.add(Row.Header("Beliebt bei Hitradar-Hörern", "Was andere gerade gern hören", "ALLE") {
-                    openPage(Page.PlaylistPage("Beliebt bei Hitradar-Hörern", "community", false))
-                })
-                rows.add(Row.Carousel(list.take(15)))
-            }
-        }
+        rows.add(Row.Header("Entdecken"))
+        val disc = listOf<Pair<Pair<String, Int>, () -> Unit>>(
+            ("Deutsche Charts" to R.drawable.ic_star) to { openPage(Page.ChartsPage) },
+            ("Genres & Stimmungen" to R.drawable.ic_album) to { openPage(Page.GenresPage) },
+            ("Klassiker" to R.drawable.ic_note) to { openPage(Page.ClassicsPage) },
+            ("Meistgespielt im Radio" to R.drawable.ic_radio) to { openPage(Page.RadioChartsPage) },
+            ("Beliebt bei Hörern" to R.drawable.ic_heart) to { openPage(Page.PlaylistPage("Beliebt bei Hitradar-Hörern", "community", false)) },
+            ("Kinder" to R.drawable.ic_kids) to { startHitMix("kids", "– Kinder") },
+        )
+        addTiles(disc)
+    }
 
-        // Deutsche Charts kurz, Rest auf eigener Seite
-        if (Settings.homeOn(this, "charts")) {
-            rows.add(Row.Header("Deutsche Charts", null, "ALLE") { openPage(Page.ChartsPage) })
-            if (topDe.isEmpty()) rows.add(Row.Empty(if (topDeFailed) "Gerade nichts geladen – zum Neuladen nach unten ziehen" else "Lade Charts…")) else addSongs(topDe.take(5), ranked = true)
-        }
-        addClassicsAndGenres()
+    /** Kacheln im Hitradar-Stil (zwei pro Zeile) mit eigener Aktion. */
+    private fun addTiles(items: List<Pair<Pair<String, Int>, () -> Unit>>) {
+        fun gen(p: Pair<Pair<String, Int>, () -> Unit>) = Genre(p.first.first, p.first.first, "#FF2EE6A8", "#FF1B8F6A", p.first.second, "", null, null)
+        items.chunked(2).forEach { p -> rows.add(Row.Tiles(gen(p[0]), p.getOrNull(1)?.let { gen(it) }, p[0].second, p.getOrNull(1)?.second)) }
     }
 
     private val playlistCovers = HashMap<String, String>()
@@ -1603,7 +1596,10 @@ class MainActivity : ComponentActivity() {
     /** Freie Musik (Jamendo, über 600.000 Lieder): direkt auf der Musik-Startseite. */
     private fun addFreeMusic() {
         rows.add(Row.Header("Freie Musik", "Über 600.000 Lieder – komplett hören, beliebig weiterspringen"))
-        rows.add(Row.Chips(freeTags.map { it.first }, freeTag) { freeTag = it; loadFreeTag(); render() })
+        rows.add(Row.More("Genre: ${freeTags[freeTag].first} ▾  (ändern)") {
+            android.app.AlertDialog.Builder(this).setTitle("Genre für freie Musik")
+                .setItems(freeTags.map { it.first }.toTypedArray()) { _, i -> freeTag = i; loadFreeTag(); render() }.show()
+        })
         val tag = freeTags[freeTag].second
         val list = freeByTag[tag]
         if (list == null) { loadFreeTag(); rows.add(Row.Empty(if (tag in freeFailed) "Gerade nichts geladen – zum Neuladen nach unten ziehen" else "Lade Musik…")) } else if (list.isNotEmpty()) {
@@ -1616,19 +1612,6 @@ class MainActivity : ComponentActivity() {
             })
             rows.add(Row.Carousel(list.take(25)))
         }
-    }
-
-    /** Klassiker und Genres: unten auf der Musik-Startseite. */
-    private fun addClassicsAndGenres() {
-        val seen = HashSet<String>()
-        fun fresh(l: List<Playlists.Def>) = l.filter { seen.add(it.query) }
-        rows.add(Row.Header("Klassiker", "Die Dauerbrenner"))
-        // Kinderlieder stehen im Kinder-Bereich, nicht zwischen den Klassikern
-        rows.add(Row.Carousel(fresh(Playlists.classics.filter { !it.query.startsWith("Kinderlieder") }).map { plEntry(it) }))
-        val genres = Genres.all.filter { it.key != "kids" }
-        rows.add(Row.Header("Genres & Stimmungen", "Jedes mit eigenem Hit-Mix", "ALLE ${genres.size}") { openPage(Page.GenresPage) })
-        genres.take(6).chunked(2).forEach { rows.add(Row.Tiles(it[0], it.getOrNull(1))) }
-        rows.add(Row.More("Alle ${genres.size} Genres anzeigen") { openPage(Page.GenresPage) })
     }
 
     private fun renderFind() {
@@ -1833,26 +1816,41 @@ class MainActivity : ComponentActivity() {
     private var storySection = 0
     private var storyAudience = 0 // 0 = Erwachsene, 1 = Kinder
 
+    private var storyGroup: String? = null
+    private val storyGroups = listOf(
+        "Hörspiele" to listOf("best", "krimi", "grusel"),
+        "Hörbücher" to listOf("klassiker", "hoerbuch"),
+        "Podcasts" to listOf("truecrime", "comedy", "news", "wissen", "sport"),
+    )
+
     private fun renderStories() {
-        if (!kids()) rows.add(audienceChips(storyAudience) { storyAudience = it; storySection = 0; render() })
-        val cats = if (storyAudience == 1) Podcasts.kidsCategories else Podcasts.adultCategories
-        if (storyAudience == 1) rows.add(button(R.drawable.ic_sun, "Einschlafen mit Geschichten") { bedtimeSheet() })
-        // Angefangene Folgen mit Restzeit
-        if (!kids()) {
+        if (kids()) { storyAudience = 1; storyGroup = "Kinder" }
+        val group = storyGroup
+        if (group == null) {
             val started = Recent.all(this)
                 .filter { (it.id.startsWith("pc:") || it.id.startsWith("ia:")) && !Positions.isDone(this, it.id) && Positions.get(this, it.id) > 0 }
-                .take(5)
+                .take(3)
             if (started.isNotEmpty()) {
                 rows.add(Row.Header("Weiterhören"))
                 started.forEach { rows.add(Row.Item(it, emptyList(), Positions.leftText(this, it.id))) }
             }
+            fun open(g: String, kids: Boolean = false) { storyGroup = g; storyAudience = if (kids) 1 else 0; storySection = 0; render() }
+            addTiles(listOf(
+                ("Hörspiele" to R.drawable.ic_book) to { open("Hörspiele") },
+                ("Hörbücher" to R.drawable.ic_book) to { open("Hörbücher") },
+                ("Podcasts" to R.drawable.ic_mic) to { open("Podcasts") },
+                ("Kinder" to R.drawable.ic_kids) to { open("Kinder", true) },
+                ("Nachrichten ▶" to R.drawable.ic_mic) to {
+                    controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
+                },
+                ("Verkehr jetzt ▶" to R.drawable.ic_radar) to { speakTraffic() },
+            ))
+            return
         }
-        if (!kids()) {
-            rows.add(button(R.drawable.ic_radar, "Verkehr jetzt: Autobahn-Meldungen vorlesen") { speakTraffic() })
-            rows.add(button(R.drawable.ic_mic, "Nachrichten: Tagesschau in 100 Sekunden") {
-                controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
-            })
-        }
+        if (!kids()) rows.add(Row.More("‹ Zurück zur Hörwelt") { storyGroup = null; storyAudience = 0; storySection = 0; render() })
+        val cats = if (group == "Kinder") Podcasts.kidsCategories
+            else Podcasts.adultCategories.filter { c -> storyGroups.firstOrNull { it.first == group }?.second?.contains(c.key) == true }
+        if (group == "Kinder") rows.add(button(R.drawable.ic_sun, "Einschlafen mit Geschichten") { bedtimeSheet() })
         rows.add(Row.Chips(cats.map { it.name }, storySection) { storySection = it; render() })
         val cat = cats[storySection.coerceIn(0, cats.size - 1)]
         val list = storyShows[cat.key]
@@ -2506,6 +2504,7 @@ class MainActivity : ComponentActivity() {
     // ================= Abspielen =================
 
     private fun onEntryTap(e: Entry, section: List<Entry>) {
+        if (e.id.startsWith("mix:")) { when (val k = e.id.removePrefix("mix:")) { "charts" -> startHitMix(null, "– Charts"); "mine" -> startHitMix("mine", "– Mein Mix"); else -> startHitMix(k, "– Kinder") }; return }
         if (e.id.startsWith("pl:")) { openPage(Page.PlaylistPage(e.title, e.id.removePrefix("pl:"), false)); return }
         if (e.id.startsWith("mp:")) { openPage(Page.PlaylistPage(e.title, null, true)); return }
         if (e.kind == Kind.SHOW) { if ((page as? Page.ShowPage)?.show?.id != e.id) openPage(Page.ShowPage(e)); return }
