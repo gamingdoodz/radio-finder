@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
         data class Top(val entry: Entry, val label: String, val sub: String, val onClick: () -> Unit) : Row()
         data class Chips(val labels: List<String>, val selected: Int, val onSelect: (Int) -> Unit) : Row()
         data class Empty(val text: String) : Row()
-        data class Tiles(val g1: Genre, val g2: Genre?) : Row()
+        data class Tiles(val g1: Genre, val g2: Genre?, val a1: (() -> Unit)? = null, val a2: (() -> Unit)? = null) : Row()
         data class Hero(val genre: Genre, val sub: String) : Row()
         data class More(val text: String, val onClick: () -> Unit) : Row()
         data class Label(val text: String) : Row()
@@ -1847,6 +1847,12 @@ class MainActivity : ComponentActivity() {
                 started.forEach { rows.add(Row.Item(it, emptyList(), Positions.leftText(this, it.id))) }
             }
         }
+        if (!kids()) {
+            rows.add(button(R.drawable.ic_radar, "Verkehr jetzt: Autobahn-Meldungen vorlesen") { speakTraffic() })
+            rows.add(button(R.drawable.ic_mic, "Nachrichten: Tagesschau in 100 Sekunden") {
+                controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
+            })
+        }
         rows.add(Row.Chips(cats.map { it.name }, storySection) { storySection = it; render() })
         val cat = cats[storySection.coerceIn(0, cats.size - 1)]
         val list = storyShows[cat.key]
@@ -2013,12 +2019,31 @@ class MainActivity : ComponentActivity() {
     private val openGroups = mutableSetOf<String>()
 
     /** Einklappbare Gruppe: eine Kopfzeile, Antippen klappt die Einträge auf oder zu. */
+    private val tileGroups = ArrayList<Triple<String, Pair<Int, String>, List<Row.Setting>>>()
+    private var openGroup: String? = null
+
+    /** Gruppe als Kachel; nach dem Antippen stehen ihre Einstellungen auf der Seite (siehe flushGroups). */
     private fun foldGroup(label: String, icon: Int, sub: String, items: List<Row.Setting>) {
-        val open = label in openGroups
-        rows.add(Row.Label(""))
-        rows.add(Row.Setting(icon, label, if (open) "Antippen zum Einklappen" else sub, value = if (open) "▲" else "▼", chevron = false,
-            pos = if (open) 1 else 0) { if (open) openGroups.remove(label) else openGroups.add(label); render() })
-        if (open) items.forEachIndexed { i, it -> rows.add(it.copy(pos = if (i == items.lastIndex) 3 else 2)) }
+        tileGroups.add(Triple(label, icon to sub, items))
+    }
+
+    private fun flushGroups() {
+        val g = tileGroups.toList(); tileGroups.clear()
+        val open = g.firstOrNull { it.first == openGroup }
+        if (open == null) {
+            openGroup = null
+            rows.add(Row.Label("Mehr"))
+            g.chunked(2).forEach { p ->
+                fun gen(t: Triple<String, Pair<Int, String>, List<Row.Setting>>) =
+                    Genre(t.first, t.first, "#FF2EE6A8", "#FF1B8F6A", t.second.first, "", null, null)
+                rows.add(Row.Tiles(gen(p[0]), p.getOrNull(1)?.let { gen(it) },
+                    { openGroup = p[0].first; render() }, { openGroup = p.getOrNull(1)?.first; render() }))
+            }
+            return
+        }
+        rows.add(Row.More("‹ Zurück zu Mehr") { openGroup = null; render() })
+        rows.add(Row.Label(open.first))
+        open.third.forEachIndexed { i, it -> rows.add(it.copy(pos = when { open.third.size == 1 -> 0; i == 0 -> 1; i == open.third.lastIndex -> 3; else -> 2 })) }
     }
 
     private fun settingsGroup(label: String, items: List<Row.Setting>) {
@@ -2200,15 +2225,6 @@ class MainActivity : ComponentActivity() {
                 }) { servicesSheet() },
         ))
 
-        settingsGroup("Verkehr und Nachrichten", listOf(
-            Row.Setting(R.drawable.ic_radar, "Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen, Musik läuft danach weiter") {
-                speakTraffic()
-            },
-            Row.Setting(R.drawable.ic_mic, "Nachrichten", "Tagesschau in 100 Sekunden") {
-                controller?.run { setMediaItem(newsItem("ts100", "Tagesschau", "In 100 Sekunden", "")); prepare(); play() }
-            },
-        ))
-
         foldGroup("Hit-Mix und Werbung", R.drawable.ic_bolt, "Werbung stumm, Verkehr, Wunschlied", listOf(
             Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
                 toggle = Settings.muteAds(this), chevron = false) {
@@ -2291,6 +2307,7 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
+        flushGroups()
         rows.add(Row.Empty(
             "Daten und Musik von radio-browser.info, Deezer, Jamendo, Audius, Internet Archive / LibriVox und Apple Podcasts. " +
                 "Alle Rechte an Sendern, Liedern und Hörspielen liegen bei ihren Eigentümern."
@@ -2872,6 +2889,10 @@ class MainActivity : ComponentActivity() {
         val song = currentSongTitle()
         val mixOn = HitMix.activeName(this) != null
         val opts = mutableListOf<Option>()
+        val jm = controller?.currentMediaItem?.mediaId?.takeIf { it.startsWith("jm:") }?.removePrefix("jm:")
+        if (jm != null) opts.add(Option(R.drawable.ic_note, "Jamendo-Seite öffnen", "Künstler und Lizenz dieses Lieds") {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.jamendo.com/track/$jm"))) } catch (_: Exception) {}
+        })
         if (song != null) {
             opts.add(Option(R.drawable.ic_sparkle, "Mehr davon", "Hit-Mix mit ähnlichen Liedern") { moreLike(song) })
             val liked = Likes.isLiked(this, song)
@@ -3765,9 +3786,9 @@ class MainActivity : ComponentActivity() {
                     box.setOnClickListener { row.onClick() }
                 }
                 is Row.Tiles -> {
-                    bindTile(v.findViewById(R.id.tile1), row.g1)
+                    bindTile(v.findViewById(R.id.tile1), row.g1, row.a1)
                     val t2 = v.findViewById<View>(R.id.tile2)
-                    if (row.g2 != null) { t2.visibility = View.VISIBLE; bindTile(t2, row.g2) } else t2.visibility = View.INVISIBLE
+                    if (row.g2 != null) { t2.visibility = View.VISIBLE; bindTile(t2, row.g2, row.a2) } else t2.visibility = View.INVISIBLE
                 }
                 is Row.Hero -> {
                     v.clipToOutline = true
@@ -3869,7 +3890,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        private fun bindTile(t: View, g: Genre) {
+        private fun bindTile(t: View, g: Genre, act: (() -> Unit)? = null) {
             t.clipToOutline = true
             t.findViewById<View>(R.id.tileGlow).background = glow(g.color1)
             t.findViewById<View>(R.id.tileLine).background = GradientDrawable(
@@ -3878,7 +3899,7 @@ class MainActivity : ComponentActivity() {
             icon.setImageResource(g.icon)
             icon.imageTintList = ColorStateList.valueOf(Color.parseColor(g.color1))
             t.findViewById<TextView>(R.id.tileName).text = g.name
-            t.setOnClickListener { openPage(Page.GenrePage(g)) }
+            t.setOnClickListener { act?.invoke() ?: openPage(Page.GenrePage(g)) }
         }
 
         private fun bindRow(v: View, row: Row.Item) {
