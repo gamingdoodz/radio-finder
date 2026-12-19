@@ -184,7 +184,9 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
-        "19. Dezember – Version 1.0.505" to listOf(
+        "19. Dezember – Version 1.0.508" to listOf(
+            "Aufgeräumt: Musik zeigt nur noch Jetzt im Radio, Für dich (Mixe und Playlists), Freie Musik und Entdecken-Kacheln",
+            "Suchfeld nur noch im Tab Suche; Hörwelt mit Kacheln für Hörspiele, Hörbücher, Podcasts, Kinder, Nachrichten und Verkehr",
             "Neue Aufteilung: Musik, Suche, Hörwelt, Bibliothek, Mehr",
             "Musik: freie Musik (über 600.000 Lieder, Genres, endlos) direkt auf der Seite; die Mix-Kacheln oben sind weg",
             "Hörwelt: Hörspiele, Hörbücher und Podcasts (auch Wissen, Sport, Nachrichten) mit Verkehr jetzt und Nachrichten",
