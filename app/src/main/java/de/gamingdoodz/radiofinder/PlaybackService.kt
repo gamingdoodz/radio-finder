@@ -1551,12 +1551,12 @@ class PlaybackService : MediaLibraryService() {
                 // Kindermodus: auch im Auto nur Kindersachen
                 ROOT_ID -> if (Settings.kidsMode(applicationContext)) listOf(
                     folderItem(KIDS_ID, "Kinderlieder"),
-                    folderItem(STORIES_ID, "Hörspiele"),
+                    folderItem(STORIES_ID, "Hörwelt"),
                 ) else listOf(
-                    folderItem(FORYOU_ID, "Für dich"),
-                    folderItem(RADIO_ID, "Radio"),
-                    folderItem(MUSIC_ID, "Musik"),
-                    folderItem(STORIES_ID, "Hörspiele"),
+                    folderItem(FORYOU_ID, "Musik"),
+                    folderItem(STORIES_ID, "Hörwelt"),
+                    folderItem(LIB_ID, "Bibliothek"),
+                    folderItem(RADIO_ID, "Verkehr"),
                 )
                 FORYOU_ID -> buildList {
                     val g1 = "Hit-Mix"
@@ -1573,25 +1573,29 @@ class PlaybackService : MediaLibraryService() {
                     val g2 = "Playlists für dich"
                     (Playlists.trending.take(1) + Playlists.forNow() + Playlists.weekly().take(1)).distinctBy { it.query }
                         .forEach { add(hitMixItem("pl:${it.query}", it.name, "Playlist", g2)) }
+                    val g4 = "Radio"
+                    add(folderItem("az:", "🔤 Live nach Buchstaben").inGroup(g4))
+                    add(folderItem(LIVE_ID, "🔴 Jetzt im Radio").inGroup(g4))
+                    add(folderItem(CHARTS_LIVE_ID, "🔥 Charts gerade im Radio").inGroup(g4))
+                    add(folderItem(RADIOCHARTS_ID, "📊 Meistgespielt im Radio").inGroup(g4))
+                    add(folderItem(POPULAR_ID, "📻 Beliebte Sender").inGroup(g4))
+                    add(folderItem(MUSIC_ID, "🎶 Genres, Playlists & freie Musik").inGroup(g4))
+                }
+                LIB_ID -> buildList {
                     val g3 = "Deine Sachen"
                     Playlists.saved(applicationContext).forEach { add(hitMixItem("pl:${it.query}", it.name, "Gespeichert", g3)) }
                     add(folderItem(FAV_ID, "⭐ Favoriten").inGroup(g3))
                     add(folderItem(RECENT_ID, "🕘 Zuletzt gehört").inGroup(g3))
+                    add(folderItem("playlists", "🎶 Alle Playlists").inGroup(g3))
+                    add(folderItem(HITS_ID, "🔎 Letzte Suche").inGroup(g3))
                 }
                 RADIO_ID -> {
                     val g1 = "Nachrichten & Verkehr"
-                    val g2 = "Radio"
                     listOf(
                         newsItem("ts100", "Tagesschau", "In 100 Sekunden · immer aktuell", g1),
                         newsItem("dlf", "Deutschlandfunk", "Nachrichten · stündlich neu", g1),
                         newsItem("traffic-now", "🚗 Verkehr jetzt", "Autobahn-Meldungen in deiner Nähe vorlesen", g1),
                         folderItem(TRAFFIC_ID, "🚗 Verkehr in deiner Region").inGroup(g1),
-                        folderItem("az:", "🔤 Live nach Buchstaben").inGroup(g2),
-                        folderItem(LIVE_ID, "🔴 Jetzt im Radio").inGroup(g2),
-                        folderItem(CHARTS_LIVE_ID, "🔥 Charts gerade im Radio").inGroup(g2),
-                        folderItem(RADIOCHARTS_ID, "📊 Meistgespielt im Radio").inGroup(g2),
-                        folderItem(POPULAR_ID, "📻 Beliebte Sender").inGroup(g2),
-                        folderItem(HITS_ID, "🔎 Letzte Suche").inGroup(g2),
                     )
                 }
                 MUSIC_ID -> buildList {
