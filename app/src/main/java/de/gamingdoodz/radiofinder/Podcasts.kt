@@ -34,6 +34,9 @@ object Podcasts {
         Category("grusel", "Gruselgeschichten", "Gruselgeschichten", false),
         Category("truecrime", "True Crime", "True Crime deutsch", false),
         Category("comedy", "Comedy", "Comedy Podcast deutsch", false),
+        Category("news", "Nachrichten-Podcasts", "Nachrichten Podcast Tagesschau|Deutschlandfunk Nachrichten Podcast", false),
+        Category("wissen", "Wissen", "Wissen Podcast deutsch", false),
+        Category("sport", "Sport", "Sport Podcast Sportschau|Bundesliga Podcast", false),
     )
 
     val all get() = kidsCategories + adultCategories
