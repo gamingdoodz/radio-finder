@@ -299,11 +299,11 @@ object MixLogic {
     // ---------------- Fast vorbei, obwohl der Anfang unbekannt ist ----------------
 
     /**
-     * Lied mit unbekanntem Anfang: wir wissen nur, seit wann wir es sehen (seenForMs). Läuft es schon länger,
+     * als es dauert (minus 2 Min.), oder ohne Länge schon über 2 Min., ist es wohl fast vorbei (echtes Alter ist höher).
      * als es dauert (minus 1 Min.), oder ohne Länge schon über 3 Min., ist es wohl fast vorbei.
      */
     fun unknownStartAlmostOver(seenForMs: Long, durMs: Long): Boolean =
-        if (durMs > 0) seenForMs > durMs - 60_000L else seenForMs > 180_000L
+        if (durMs > 0) seenForMs > durMs - 120_000L else seenForMs > 120_000L
 
     /**
      * Lied mit (ungefähr) bekanntem Anfang fast vorbei? Unsicherheit des Anfangs (accMs, vom Server) wird abgezogen:

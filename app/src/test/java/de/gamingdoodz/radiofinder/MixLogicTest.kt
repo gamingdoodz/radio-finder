@@ -229,6 +229,7 @@ class MixLogicTest {
         assertFalse(MixLogic.unknownStartAlmostOver(seenForMs = 20_000, durMs = 230_000))
         assertTrue(MixLogic.unknownStartAlmostOver(seenForMs = 200_000, durMs = 0))
         assertFalse(MixLogic.unknownStartAlmostOver(seenForMs = 60_000, durMs = 0))
+        assertTrue(MixLogic.unknownStartAlmostOver(seenForMs = 153_000, durMs = 241_000))
     }
 
     @Test fun lautstaerkeAngleichen() {
