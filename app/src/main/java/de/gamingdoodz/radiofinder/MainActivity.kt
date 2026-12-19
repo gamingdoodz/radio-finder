@@ -2541,9 +2541,11 @@ class MainActivity : ComponentActivity() {
         }
         // Titel steht still, obwohl das Lied laut Länge längst vorbei ist, oder die Klang-Erkennung hört seit 8 s nur Sprache
         // (nicht mitten in einem Lied mit genau bekanntem Anfang: Chor/Rap): Moderation oder Werbung -> Mix
-        val talk = SoundSense.active && SoundSense.talkFor(8_000) &&
+        // Länge und Anfang genau bekannt: gleich am Liedende zum Mix (wie im Hit-Mix), nicht erst wenn der Sprecher schon redet
+        val atEnd = NowSong.known() && NowSong.startAccMs <= 5_000L && NowSong.elapsed() >= NowSong.durMs - 1_500L
+        val talk = SoundSense.active && SoundSense.talkFor(4_000) &&
             !(NowSong.known() && NowSong.startAccMs <= 5_000L && NowSong.elapsed() < NowSong.durMs - 15_000L)
-        if ((NowSong.known() && NowSong.elapsed() > NowSong.durMs + 10_000L) || talk) {
+        if (atEnd || (NowSong.known() && NowSong.elapsed() > NowSong.durMs + 10_000L) || talk) {
             followMix = null
             startHitMix(f.key, "– Mehr wie dieses")
         }
