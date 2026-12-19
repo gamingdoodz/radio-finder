@@ -1406,7 +1406,7 @@ class MainActivity : ComponentActivity() {
             rows.add(hitMixRow(null, "Charts", "Nur aktuelle Hits aus dem Radio – springt automatisch weiter"))
             rows.add(hitMixRow("mine", "Mein Mix", ""))
             rows.add(hitMixRow("kids", "Kinder", ""))
-            rows.add(Row.Header("Playlists für dich", "Passend zu jetzt – immer wieder neu")
+            rows.add(Row.Header("Playlists für dich", "Passend zu jetzt – immer wieder neu"))
             rows.add(Row.Carousel(list.map { plEntry(it) }))
         }
 
