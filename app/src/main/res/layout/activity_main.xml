@@ -412,17 +412,17 @@
 
             <LinearLayout android:id="@+id/navHome" style="@style/NavItem">
                 <ImageView android:id="@+id/navHomeIcon" style="@style/NavIcon" android:src="@drawable/ic_home" />
-                <TextView android:id="@+id/navHomeLabel" style="@style/NavLabel" android:text="Start" />
+                <TextView android:id="@+id/navHomeLabel" style="@style/NavLabel" android:text="Musik" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/navFind" style="@style/NavItem">
                 <ImageView android:id="@+id/navFindIcon" style="@style/NavIcon" android:src="@drawable/ic_search" />
-                <TextView android:id="@+id/navFindLabel" style="@style/NavLabel" android:text="Musik" />
+                <TextView android:id="@+id/navFindLabel" style="@style/NavLabel" android:text="Suche" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/navStories" style="@style/NavItem">
                 <ImageView android:id="@+id/navStoriesIcon" style="@style/NavIcon" android:src="@drawable/ic_book" />
-                <TextView android:id="@+id/navStoriesLabel" style="@style/NavLabel" android:text="Hörspiele" />
+                <TextView android:id="@+id/navStoriesLabel" style="@style/NavLabel" android:text="Hörwelt" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/navLib" style="@style/NavItem">
