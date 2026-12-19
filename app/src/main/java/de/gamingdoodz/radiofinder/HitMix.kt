@@ -106,7 +106,6 @@ class HitMix(
     private var themeWords: Regex? = null
     private var themeOnly = false
     private var kidsMix = false
-    /** Weihnachts-Mix hängt seit über 12 s auf einem gesperrten Sender (Werbung/Sprache) und findet kein Thema-Lied: dann lieber ein anderer Hit als Werbung. */
     /** Gleiche Idee für alle anderen Mixe: hängt der Mix seit 15 s auf einem gesperrten Sender (Sprache/Werbung) ohne passenden Hit, lieber irgendein bekannter Hit als minutenlang Sprache. */
     private val rescue: Boolean get() {
         if (!waitingForNext) return false
@@ -114,12 +113,8 @@ class HitMix(
         val b = talkBan[id] ?: return false
         return System.currentTimeMillis() - b in 15_000L..10 * 60_000L
     }
-    private val relaxTheme: Boolean get() {
-        if (!themeOnly || kidsMix || !waitingForNext) return false
-        val id = currentStationId ?: return false
-        val b = talkBan[id] ?: return false
-        return System.currentTimeMillis() - b in 12_000L..5 * 60_000L
-    }
+    /** Themen-Mixe (Weihnachten/Kinder) bleiben immer beim Thema, nie ein fremdes Lied als Ersatz. */
+    private val relaxTheme = false
     /** Titel, der beim Umschalten lief – ändert er sich, ist das Lied vorbei. */
     private var switchedTitle: String? = null
     /** Mix mit fester Richtung (Rock, Schlager, Künstler, Playlist …): nie "irgendeine Musik" als Ersatz. */
@@ -1256,7 +1251,7 @@ class HitMix(
         val fromArtist = if (strict) emptyList() else pool.filter { n -> byArtist(n) }
             .map { it to it.normalized }.filter { (_, k) -> ok(k) }
         // Irgendeine Musik nur bei offenen Mixen (Charts, Mein Mix): sonst liefe im Rock-Mix plötzlich Schlager
-        val fromAny = if ((anyMusic && !focused) || (rescue && !kidsMix)) pool.map { it to it.normalized }.filter { (_, k) -> ok(k) } else emptyList()
+        val fromAny = if ((anyMusic && !focused) || (rescue && !themeOnly)) pool.map { it to it.normalized }.filter { (_, k) -> ok(k) } else emptyList()
 
         // Bekanntheit: läuft auf vielen Sendern, steht weit oben in der Liste oder ist von einem bekannten Künstler
         val pop = LiveIndex.popularity()
