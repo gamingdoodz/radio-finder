@@ -293,7 +293,7 @@ object LiveIndex {
         val candidates = words.map { idx[it].orEmpty() }.minByOrNull { it.size } ?: return emptyList()
         val t = System.currentTimeMillis()
         // "LIVE" muss stimmen: Stand höchstens 3 Min. alt und das Lied laut Länge nicht schon (fast) vorbei
-        return candidates.filter { !MixLogic.isTalkStation(it.station.tags, it.station.name) && song.matches(it.normalized) && (t - it.since < 5 * 60_000L || (!sinceKnown(it, t) && t - (it.since + UNKNOWN_AGE) < (Covers.byKey(it.normalized)?.durMs?.takeIf { d -> d > 0 }?.let { d -> d - 60_000L } ?: (3 * 60_000L)))) && t - it.time < 120_000L && !endingSoon(it, t) }
+        return candidates.filter { !MixLogic.isTalkStation(it.station.tags, it.station.name) && song.matches(it.normalized) && (t - it.since < 5 * 60_000L || (!sinceKnown(it, t) && t - (it.since + UNKNOWN_AGE) < (Covers.byKey(it.normalized)?.durMs?.takeIf { d -> d > 0 }?.let { d -> d - 60_000L } ?: (3 * 60_000L)))) && t - it.time < (if (sinceKnown(it, t)) 120_000L else 45_000L) && !endingSoon(it, t) }
             .sortedByDescending { it.since }
     }
 
