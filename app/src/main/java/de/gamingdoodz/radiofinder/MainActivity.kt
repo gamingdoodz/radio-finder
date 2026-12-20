@@ -794,6 +794,14 @@ class MainActivity : ComponentActivity() {
                     val tNow = System.currentTimeMillis()
                     // Veraltete Treffer (Lied wohl schon vorbei, Angabe zu alt) nicht als "läuft gerade" zeigen
                     local.filter { tNow - it.time < 120_000L && !LiveIndex.endingSoon(it, tNow) }.forEach { n -> if (radioHits.none { it.id == "st:" + n.station.id }) radioHits.add(n.station.toEntry(n.title)) }
+                    // Läuft das Lied gerade im Player als Live-Radio: dann ist es auch hier ein Treffer (sonst widersprechen sich "Lieder" und "Läuft gerade")
+                    controller?.takeIf { it.isPlaying }?.let { c ->
+                        val id = c.currentMediaItem?.mediaId.orEmpty()
+                        val cur = c.mediaMetadata.title?.toString().orEmpty()
+                        val qw = Scanner.words(q).filter { it.length >= 2 }
+                        if (id.startsWith("st:") && cur.isNotBlank() && qw.isNotEmpty() && Scanner.normalize(cur).let { nc -> qw.all { nc.contains(it) } } && radioHits.none { it.id == id })
+                            LiveIndex.get(id.removePrefix("st:"))?.station?.let { radioHits.add(0, it.toEntry(cur)) }
+                    }
                     render()
                 }
             }
