@@ -146,6 +146,8 @@ class HitMix(
         val favMix = genreKey == "favs"
         val chartsMix = genreKey == "radiocharts"
         val similarTo = genreKey?.takeIf { it.startsWith("similar:") }?.removePrefix("similar:")
+        // "Mehr wie" ein Weihnachtslied: Thema geht vor Ähnlichkeit, es bleibt bei Weihnachtsliedern
+        val xmasSeed = similarTo != null && Regex("(?i)christmas|xmas|weihnacht|santa claus|jingle bell|noel|navidad|rudolph|sleigh|mistletoe|let it snow|snowman|winter wonderland|silent night|stille nacht|tannenbaum|advent|nikolaus|leise rieselt|frosty|last christmas|wonderful christmastime").containsMatchIn(similarTo)
         val playlist = genreKey?.takeIf { it.startsWith("pl:") }?.removePrefix("pl:")
         val myList = genreKey?.takeIf { it.startsWith("my:") }?.removePrefix("my:")
         val name = when {
@@ -260,11 +262,11 @@ class HitMix(
             .filter { it.length >= 3 }.distinct()
         artistWords = artistNames.map { Scanner.words(it) }.filter { it.isNotEmpty() }
         genreIds = genreStations.map { it.id }.toSet()
-        strict = genre?.key == "xmas" || genre?.key == "kids"
+        strict = genre?.key == "xmas" || xmasSeed || genre?.key == "kids"
         focused = strict || MixLogic.focused(genreKey)
         eraMix = genre?.key in setOf("80s", "90s", "2000s", "oldies", "rockclassics", "classic", "jazz") ||
             (newIsPlaylist && Regex("(?i)\\b(19)?[5-9]0(er|s)\\b|oldie|klassiker|classic|retro|kult").containsMatchIn(name))
-        themeOnly = genre?.key == "xmas" || genre?.key == "kids"
+        themeOnly = genre?.key == "xmas" || xmasSeed || genre?.key == "kids"
         kidsMix = genre?.key == "kids"
         themeWords = if (genre?.key == "kids")
             Regex("(?i)kinderlied|kinder lied|zuckowski|sommerland|deine freunde|volker rosin|jöcker|lichterkinder|bibi blocksberg|bibi und tina|benjamin blümchen|schlümpfe|biene maja|pippi|kikaninchen|sternschnuppe|frederik vahle|paw patrol|sandmännchen|die maus|kinderdisco|" +
@@ -277,7 +279,7 @@ class HitMix(
                 "der mond ist aufgegangen|guten abend gut' nacht|weißt du wieviel|schlaf kindlein|bruder jakob|hoch auf dem gelben|" +
                 "die vogelhochzeit|ich bin ein musikante|meine oma fährt|das lied über mich|tschu tschu wa|der gorilla mit der|" +
                 "hey hey wickie|aramsamsam|laurentia|jetzt fahrn wir|in der weihnachtsbäckerei|lasst uns froh|kindergarten")
-        else if (genre?.key == "xmas")
+        else if (genre?.key == "xmas" || xmasSeed)
             Regex("(?i)christmas|xmas|weihnacht|santa claus|jingle bell|noel|navidad|rudolph|sleigh|mistletoe|let it snow|snowman|winter wonderland|silent night|stille nacht|tannenbaum|advent|nikolaus|lebkuchen|schneeflöckchen|leise rieselt|kling glöckchen|feliz navidad|little drummer|frosty")
         else null
         favOnly = favMix
