@@ -474,6 +474,36 @@ class EndToEndTest {
         Log.i(tag, "SUMMARY mehr: OK $okN, Fehler $badN")
     }
 
+    /**
+     * Balken nach Liedende: Live-Sender (mit Liedanfang vom Server) einzeln hören, pro Sekunde messen, ob bei Sprache der
+     * Mini-Player-Balken noch zu sehen ist. Nur Zahlen, kein Ton gespeichert.
+     */
+    @Test fun balken() { try { balkenBody() } catch (e: Throwable) { Log.i(tag, "CHECK TESTFEHLER balken: $e") } }
+    private fun balkenBody() {
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
+        val d = device()
+        val stations = LiveIndex.topMusic().filter { LiveIndex.sinceKnown(it) && NowSongOk(it) }.take(5)
+        Log.i(tag, "CHECK BALKEN Sender: ${stations.map { it.station.name }}")
+        var secs = 0; var barSecs = 0; var talkSecs = 0; var talkBar = 0; var sensing = 0; var sensingTalk = 0
+        for (n in stations) {
+            inst.runOnMainSync { c.setMediaItem(n.station.toEntry(n.title).toMediaItem()); c.prepare(); c.play() }
+            for (i in 0 until 240) {
+                Thread.sleep(1000); secs++
+                val bar = d.hasObject(androidx.test.uiautomator.By.res(inst.targetContext.packageName, "miniProgress"))
+                val known = NowSong.known() && !NowSong.overrun()
+                val talk = SoundSense.mostlyTalk(8_000L) && !SoundSense.musicFor(3_000L)
+                if (SoundSense.active) sensing++
+                if (bar) barSecs++
+                if (talk) { talkSecs++; if (SoundSense.active) sensingTalk++ }
+                if (bar && talk) { talkBar++; if (talkBar % 10 == 1) Log.i(tag, "CHECK BALKEN sichtbar trotz Sprache: ${NowSong.title} ${NowSong.elapsed() / 1000}s von ${NowSong.durMs / 1000}s known=$known aktiv=${SoundSense.active}") }
+            }
+        }
+        Log.i(tag, "CHECK SUMMARY balken: $secs s gehört, Balken sichtbar $barSecs s, Klang-Erkennung aktiv $sensing s, Sprache erkannt $talkSecs s (davon bei aktiver Erkennung $sensingTalk s), Balken sichtbar bei Sprache $talkBar s")
+        Log.i(tag, "SUMMARY balken: $secs s, Balken $barSecs s, Erkennung aktiv $sensing s, Sprache $talkSecs s, Balken bei Sprache $talkBar s")
+    }
+    private fun NowSongOk(n: LiveIndex.Now) = System.currentTimeMillis() - n.since < 90_000L
+
     private fun summary() {
         fun block(name: String, list: List<Tick>) {
             val playing = list.filter { it.playing }
