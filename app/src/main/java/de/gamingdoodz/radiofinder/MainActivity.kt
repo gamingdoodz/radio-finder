@@ -1602,8 +1602,8 @@ class MainActivity : ComponentActivity() {
     /** Freie Musik (Jamendo, über 600.000 Lieder): direkt auf der Musik-Startseite. */
     private fun addFreeMusic() {
         rows.add(Row.Header("Freie Musik", "Über 600.000 Lieder – komplett hören, beliebig weiterspringen", "${freeTags[freeTag].first.uppercase()} ▾") {
-            android.app.AlertDialog.Builder(this).setTitle("Genre für freie Musik")
-                .setItems(freeTags.map { it.first }.toTypedArray()) { _, i -> freeTag = i; loadFreeTag(); render() }.show()
+            sheet("Genre für freie Musik", "Antippen zum Wechseln", null, "", false, null,
+                freeTags.mapIndexed { i, t -> Option(if (i == freeTag) R.drawable.ic_heart else R.drawable.ic_note, t.first, null) { freeTag = i; loadFreeTag(); render() } })
         })
         val tag = freeTags[freeTag].second
         val list = freeByTag[tag]
