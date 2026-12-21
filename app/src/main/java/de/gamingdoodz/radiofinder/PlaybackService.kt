@@ -665,8 +665,15 @@ class PlaybackService : MediaLibraryService() {
         val shown = object : ForwardingPlayer(player) {
             /** Letzter Titel aus dem Stream je Sender: nach einem Bild-Tausch ist er im Player kurz weg (Titel sprang hin und her). */
             private var lastTitle: Pair<String, CharSequence>? = null
+            private val fwdListeners = java.util.concurrent.CopyOnWriteArrayList<Player.Listener>()
+            override fun addListener(l: Player.Listener) { fwdListeners.add(l); super.addListener(l) }
+            override fun removeListener(l: Player.Listener) { fwdListeners.remove(l); super.removeListener(l) }
+            /** Anzeige (Auto, Bluetooth, Benachrichtigung) neu holen, wenn sich die Statuszeile ändert. */
+            fun pushStatus() { val m = mediaMetadata; fwdListeners.forEach { it.onMediaMetadataChanged(m) } }
             override fun getMediaMetadata(): MediaMetadata {
                 var m = super.getMediaMetadata()
+                if (status != null && currentMediaItem?.mediaId?.startsWith("st:") == true)
+                    m = m.buildUpon().setArtist(status + (m.artist?.let { " · $it" } ?: "")).build()
                 val id = currentMediaItem?.mediaId
                 if (id?.startsWith("st:") == true) {
                     val t0 = m.title
@@ -705,6 +712,7 @@ class PlaybackService : MediaLibraryService() {
             override fun seekToPreviousMediaItem() { if (hitMix.isActive && hitMix.previous()) updateFavButton() else super.seekToPreviousMediaItem() }
         }
         localPlayer = shown
+        pushStatusFn = { sleepHandler.post { shown.pushStatus() } }
         session = MediaLibrarySession.Builder(this, shown, LibraryCallback())
             .setSessionActivity(openApp)
             .build()
@@ -739,6 +747,19 @@ class PlaybackService : MediaLibraryService() {
     private var soundMuted = false
     /** Seit wann meldet der Sender mitten im Programm ausdrücklich Werbung im Titel (0 = nicht). */
     private var adTitleSince = 0L
+    /** Statuszeile für Auto-/Bluetooth-Anzeige: warum es still ist oder was die App gerade tut. */
+    @Volatile private var status: String? = null
+    private var pushStatusFn: (() -> Unit)? = null
+    private fun updateStatus(p: ExoPlayer, mix: Boolean) {
+        val s = when {
+            !p.isPlaying -> null
+            adMuted && adTitleSince > 0L -> "🔇 Werbung übersprungen"
+            adMuted -> "🔇 Sprache/Werbung übersprungen"
+            mix && hitMix.waitingForNext -> "🔎 Suche nächsten Hit"
+            else -> null
+        }
+        if (s != status) { status = s; pushStatusFn?.invoke() }
+    }
     /** Sender -> wann hier zuletzt länger Sprache/Werbung gehört wurde (nur diese Sitzung). */
     private val talkStations = HashMap<String, Long>()
 
@@ -880,6 +901,7 @@ class PlaybackService : MediaLibraryService() {
             // Startet wieder beim nächsten Sender bzw. beim Weiterspielen.
             // Im Hit-Mix immer (wie ein Musikplayer: Ansagen und Werbung zwischen den Liedern stumm)
             val mix = hitMix.isActive
+            updateStatus(p, mix)
             // Gemeldeter Werbeblock höchstens 4 Minuten (falls der Sender danach keinen Liedtitel schickt)
             if (adTitleSince > 0L && System.currentTimeMillis() - adTitleSince > 240_000L) adTitleSince = 0L
             val adTitle = adTitleSince > 0L
