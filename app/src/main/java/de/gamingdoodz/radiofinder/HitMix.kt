@@ -461,6 +461,7 @@ class HitMix(
         if (item == null) {
             waitingForNext = true
             if (TestLog.on(context)) TestLog.add(context, "DIAG kein Kandidat: " + diagCounts())
+            noteOnce("kk-" + System.currentTimeMillis() / 60_000L, "Kein Hit gefunden | " + diagCounts())
             // Weiter soll immer weiterschalten: dann wenigstens ein anderer Sender dieser Richtung (Mix springt weiter, sobald ein Hit anfängt)
             val cur = currentStation
             val others = stations.filter { st -> st.id in genreIds && st.id != currentStationId &&
