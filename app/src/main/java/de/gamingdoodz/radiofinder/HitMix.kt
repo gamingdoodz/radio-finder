@@ -435,7 +435,7 @@ class HitMix(
         prefs(context).edit().remove("name").remove("now").remove("prev").apply()
     }
 
-    private var waitingForNext = false
+    var waitingForNext = false; private set
 
     /** Sofort zum nächsten Hit springen. Gibt false zurück, wenn wirklich nichts Passendes läuft. */
     suspend fun next(): Boolean {
