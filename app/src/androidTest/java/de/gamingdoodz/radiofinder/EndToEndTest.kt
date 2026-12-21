@@ -483,7 +483,13 @@ class EndToEndTest {
         setup()
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
         val d = device()
-        val stations = LiveIndex.topMusic().filter { LiveIndex.sinceKnown(it) && NowSongOk(it) }.take(5)
+        var stations = emptyList<LiveIndex.Now>()
+        for (i in 0 until 40) {
+            stations = LiveIndex.fresh().filter { LiveIndex.isMusic(it.title) && LiveIndex.sinceKnown(it) && it.station.url.startsWith("http") }
+                .sortedBy { System.currentTimeMillis() - it.since }.take(5)
+            if (stations.size >= 3) break
+            Thread.sleep(3000)
+        }
         Log.i(tag, "CHECK BALKEN Sender: ${stations.map { it.station.name }}")
         var secs = 0; var barSecs = 0; var talkSecs = 0; var talkBar = 0; var sensing = 0; var sensingTalk = 0
         for (n in stations) {
@@ -502,8 +508,6 @@ class EndToEndTest {
         Log.i(tag, "CHECK SUMMARY balken: $secs s gehört, Balken sichtbar $barSecs s, Klang-Erkennung aktiv $sensing s, Sprache erkannt $talkSecs s (davon bei aktiver Erkennung $sensingTalk s), Balken sichtbar bei Sprache $talkBar s")
         Log.i(tag, "SUMMARY balken: $secs s, Balken $barSecs s, Erkennung aktiv $sensing s, Sprache $talkSecs s, Balken bei Sprache $talkBar s")
     }
-    private fun NowSongOk(n: LiveIndex.Now) = System.currentTimeMillis() - n.since < 90_000L
-
     private fun summary() {
         fun block(name: String, list: List<Tick>) {
             val playing = list.filter { it.playing }
