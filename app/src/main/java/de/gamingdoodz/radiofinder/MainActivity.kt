@@ -3527,6 +3527,9 @@ class MainActivity : ComponentActivity() {
             miniP.visibility = View.VISIBLE
             miniP.max = NowSong.durMs.toInt()
             miniP.progress = NowSong.elapsed().coerceAtMost(NowSong.durMs).toInt()
+        } else if (isStation && adInfo(c, item.mediaId, c.mediaMetadata.title?.toString()) == null) {
+            // Kein Lied mehr bekannt (Titel weg, Lied vorbei, Sprache): alte Laufleiste nicht stehen lassen
+            miniP.visibility = View.INVISIBLE
         }
 
         val sleepEnd = Settings.sleepEnd(this)
