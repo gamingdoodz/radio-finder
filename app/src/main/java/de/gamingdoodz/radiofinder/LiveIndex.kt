@@ -214,6 +214,9 @@ object LiveIndex {
     fun markDead(n: Now) { dead[n.station.id + "|" + n.normalized] = System.currentTimeMillis(); gen++ }
     private fun isDead(n: Now, t: Long): Boolean = dead.isNotEmpty() && (dead[n.station.id + "|" + n.normalized]?.let { t - it < 15 * 60_000L } == true)
 
+    /** Mindest-Restzeit, damit ein Lied als antippbar live gilt (Regler "Live-Karten"). */
+    @Volatile var cardMarginMs = 90_000L
+
     fun endingSoon(n: Now, t: Long = System.currentTimeMillis(), marginMs: Long = 60_000L): Boolean {
         if (isDead(n, t)) return true
         if (!sinceKnown(n, t)) return false     // Anfang unbekannt: nicht als "fast vorbei" werten
@@ -293,7 +296,7 @@ object LiveIndex {
         val candidates = words.map { idx[it].orEmpty() }.minByOrNull { it.size } ?: return emptyList()
         val t = System.currentTimeMillis()
         // "LIVE" muss stimmen: Stand höchstens 3 Min. alt und das Lied laut Länge nicht schon (fast) vorbei
-        return candidates.filter { !MixLogic.isTalkStation(it.station.tags, it.station.name) && song.matches(it.normalized) && (t - it.since < 5 * 60_000L || (!sinceKnown(it, t) && t - (it.since + UNKNOWN_AGE) < (Covers.byKey(it.normalized)?.durMs?.takeIf { d -> d > 0 }?.let { d -> d - 60_000L } ?: (3 * 60_000L)))) && t - it.time < (if (sinceKnown(it, t)) 120_000L else 45_000L) && !endingSoon(it, t, 90_000L) }
+        return candidates.filter { !MixLogic.isTalkStation(it.station.tags, it.station.name) && song.matches(it.normalized) && (t - it.since < 5 * 60_000L || (!sinceKnown(it, t) && t - (it.since + UNKNOWN_AGE) < (Covers.byKey(it.normalized)?.durMs?.takeIf { d -> d > 0 }?.let { d -> d - 60_000L } ?: (3 * 60_000L)))) && t - it.time < (if (sinceKnown(it, t)) 120_000L else 45_000L) && !endingSoon(it, t, cardMarginMs) }
             .sortedByDescending { it.since }
     }
 

@@ -503,4 +503,8 @@ object MixLogic {
         val a = Scanner.normalize(artistLine.substringBefore(" · "))
         return t.length >= 3 && cur.contains(t) && (a.isEmpty() || cur.contains(a.split(' ').first()))
     }
+
+    /** Titel eines Weihnachtsliedes (für "Mehr wie …": Thema geht vor Ähnlichkeit). */
+    fun isXmasSong(title: String): Boolean = XMAS.containsMatchIn(title)
+    private val XMAS = Regex("(?i)christmas|xmas|weihnacht|santa claus|jingle bell|navidad|rudolph|sleigh|mistletoe|let it snow|snowman|winter wonderland|silent night|stille nacht|tannenbaum|\\badvent\\b|nikolaus|leise rieselt|frosty|wonderful christmastime")
 }
