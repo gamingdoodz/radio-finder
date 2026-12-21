@@ -358,4 +358,20 @@ class MixLogicTest {
         assertEquals(SoundSense.State.TALK, MixLogic.soundVerdict(0.6f, 0.4f, 0.05f, true))
         assertEquals(SoundSense.State.MUSIC, MixLogic.soundVerdict(0.1f, 0.8f, 0.5f, false))
     }
+
+    // Fälle vom 21.12.: "Mehr wie ein Weihnachtslied" bleibt beim Thema, nicht nur beim Künstler
+    @Test fun weihnachtsSeed() {
+        assertTrue(MixLogic.isXmasSong("Chris Rea - Driving Home For Christmas"))
+        assertTrue(MixLogic.isXmasSong("Band Aid - Do They Know It's Christmas?"))
+        assertFalse(MixLogic.isXmasSong("Chris Rea - The Road To Hell Part 2"))
+        assertFalse(MixLogic.isXmasSong("Noel Gallagher - Dead In The Water"))
+        assertFalse(MixLogic.isXmasSong("Aura Dione - Friends"))
+    }
+
+    // Lied mit unbekanntem Anfang, schon 153 s gesehen (Mariah/Kelly Clarkson): gilt als fast vorbei
+    @Test fun unbekannterAnfangFrueherVorbei() {
+        assertTrue(MixLogic.unknownStartAlmostOver(seenForMs = 153_000, durMs = 241_000))
+        assertTrue(MixLogic.unknownStartAlmostOver(seenForMs = 130_000, durMs = 0))
+        assertFalse(MixLogic.unknownStartAlmostOver(seenForMs = 60_000, durMs = 241_000))
+    }
 }

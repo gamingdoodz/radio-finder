@@ -147,7 +147,7 @@ class HitMix(
         val chartsMix = genreKey == "radiocharts"
         val similarTo = genreKey?.takeIf { it.startsWith("similar:") }?.removePrefix("similar:")
         // "Mehr wie" ein Weihnachtslied: Thema geht vor Ähnlichkeit, es bleibt bei Weihnachtsliedern
-        val xmasSeed = similarTo != null && Regex("(?i)christmas|xmas|weihnacht|santa claus|jingle bell|noel|navidad|rudolph|sleigh|mistletoe|let it snow|snowman|winter wonderland|silent night|stille nacht|tannenbaum|advent|nikolaus|leise rieselt|frosty|last christmas|wonderful christmastime").containsMatchIn(similarTo)
+        val xmasSeed = similarTo != null && MixLogic.isXmasSong(similarTo)
         val playlist = genreKey?.takeIf { it.startsWith("pl:") }?.removePrefix("pl:")
         val myList = genreKey?.takeIf { it.startsWith("my:") }?.removePrefix("my:")
         val name = when {
