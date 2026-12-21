@@ -1238,7 +1238,9 @@ class HitMix(
                 (it.title.contains(" - ") || it.title.contains(" – ")) &&
                 // Sender außerhalb des eigenen Landes (DE/AT/CH bzw. Handy-Region) nur mit bekanntem Lied (läuft auf mehreren Sendern oder in den Charts)
                 (it.station.country.isEmpty() || it.station.country.uppercase() in dach || (popF[it.normalized] ?: 1) > 1 || (Radar.chartPlays[it.normalized] ?: 0) > 0) && !MixLogic.isTalkStation(it.station.tags, it.station.name) &&
-                !MixLogic.isProgramTitle(it.title, LiveIndex.brands) && !almostOver(it, t) &&
+                !MixLogic.isProgramTitle(it.title, LiveIndex.brands) &&
+                // Letzte Notstufe (relaxed): Lied mit unbekanntem Anfang noch bis 3 Min. Sichtzeit nehmen, besser als minutenlang Stille
+                (if (relaxed && !LiveIndex.sinceKnown(it, t)) t - (it.since + LiveIndex.UNKNOWN_AGE) < 180_000L else !almostOver(it, t)) &&
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
         }
