@@ -1603,22 +1603,15 @@ class MainActivity : ComponentActivity() {
 
     /** Freie Musik (Jamendo, über 600.000 Lieder): direkt auf der Musik-Startseite. */
     private fun addFreeMusic() {
-        rows.add(Row.Header("Freie Musik", "Über 600.000 Lieder – komplett hören, beliebig weiterspringen"))
-        rows.add(Row.More("Genre: ${freeTags[freeTag].first} ▾  (ändern)") {
+        rows.add(Row.Header("Freie Musik", "Über 600.000 Lieder – komplett hören, beliebig weiterspringen", "${freeTags[freeTag].first.uppercase()} ▾") {
             android.app.AlertDialog.Builder(this).setTitle("Genre für freie Musik")
                 .setItems(freeTags.map { it.first }.toTypedArray()) { _, i -> freeTag = i; loadFreeTag(); render() }.show()
         })
         val tag = freeTags[freeTag].second
         val list = freeByTag[tag]
         if (list == null) { loadFreeTag(); rows.add(Row.Empty(if (tag in freeFailed) "Gerade nichts geladen – zum Neuladen nach unten ziehen" else "Lade Musik…")) } else if (list.isNotEmpty()) {
-            rows.add(button(R.drawable.ic_play, "${freeTags[freeTag].first} endlos abspielen") {
-                val start = {
-                    play(list.first(), list)
-                    controller?.sendCustomCommand(SessionCommand(PlaybackService.CMD_ENDLESS, Bundle.EMPTY), Bundle().apply { putString("tag", tag) })
-                }
-                if (controller == null) { pendingAction = { start() }; showHint("Player startet…") } else start()
-            })
-            rows.add(Row.Carousel(list.take(25)))
+            val endless = Entry("mix:free", Kind.SHOW, "${freeTags[freeTag].first} endlos", "Immer weiter", "", "", "${freeTags[freeTag].first} endlos")
+            rows.add(Row.Carousel(listOf(endless) + list.take(25)))
         }
     }
 
@@ -2517,6 +2510,16 @@ class MainActivity : ComponentActivity() {
     // ================= Abspielen =================
 
     private fun onEntryTap(e: Entry, section: List<Entry>) {
+        if (e.id == "mix:free") {
+            val tag = freeTags[freeTag].second
+            val list = freeByTag[tag].orEmpty().takeIf { it.isNotEmpty() } ?: return
+            val start = {
+                play(list.first(), list)
+                controller?.sendCustomCommand(SessionCommand(PlaybackService.CMD_ENDLESS, Bundle.EMPTY), Bundle().apply { putString("tag", tag) })
+            }
+            if (controller == null) { pendingAction = { start() }; showHint("Player startet…") } else start()
+            return
+        }
         if (e.id.startsWith("mix:")) { when (val k = e.id.removePrefix("mix:")) { "charts" -> startHitMix(null, "– Charts"); "mine" -> startHitMix("mine", "– Mein Mix"); else -> startHitMix(k, "– Kinder") }; return }
         if (e.id.startsWith("pl:")) { openPage(Page.PlaylistPage(e.title, e.id.removePrefix("pl:"), false)); return }
         if (e.id.startsWith("mp:")) { openPage(Page.PlaylistPage(e.title, null, true)); return }
