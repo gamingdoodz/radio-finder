@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        LiveIndex.cardMarginMs = Settings.ruleLive(this) * 1000L
         super.onCreate(savedInstanceState)
         lastNight = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         Radar.init(this)
@@ -2384,6 +2385,13 @@ class MainActivity : ComponentActivity() {
                 x < 8 -> "Schneller beim Lied, aber Sender mit kurzem Jingle fliegen raus."
                 x == 8 -> "So arbeitet die App bisher."
                 else -> "Weniger Wechsel, dafür hörst du am Anfang länger Sprache oder bleibst länger stumm."
+            }
+        }
+        slider(R.drawable.ic_bolt, "Live-Karten: Mindest-Restzeit", "r_live", 30, 180, Settings.ruleLive(this), 90, { "$it s" }) { x ->
+            "Ein Lied zeigt sich nur dann als live antippbar, wenn es laut Rechnung noch mindestens $x s läuft. " + when {
+                x < 90 -> "Mehr Karten, aber öfter ist das Lied schon vorbei, wenn du antippst."
+                x == 90 -> "Empfohlen: der Server liegt oft ca. 20 s nach."
+                else -> "Weniger Karten, dafür läuft das Lied sicher noch."
             }
         }
         slider(R.drawable.ic_radio, "Sender sperren für", "r_ban", 1, 10, Settings.ruleBan(this), 5, { "$it Min" }) { x ->
