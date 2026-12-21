@@ -1646,7 +1646,7 @@ class MainActivity : ComponentActivity() {
     private fun stationsRanked(): List<Entry> {
         val w = Scanner.words(query)
         // auch Sender, die schon als "läuft gerade" gefunden sind, damit der Sender nie nur oben steht
-        return (stationHits + radioHits.filter { it.kind == Kind.STATION }).distinctBy { it.id }.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
+        return (stationHits + radioHits.filter { it.kind == Kind.STATION }.map { it.copy(title = it.name, subtitle = "Internetradio") }).distinctBy { it.id }.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
             .sortedByDescending { it.second }.map { it.first }
     }
 
@@ -1660,6 +1660,11 @@ class MainActivity : ComponentActivity() {
     private fun topRow(): Row? {
         val live = liveRanked()
         val stations = stationsRanked()
+        // Sendername gesucht ("Radio 7", "Bayern 3"): der Sender selbst ganz oben, spielt als Radio
+        val w = Scanner.words(query)
+        stations.firstOrNull { MixLogic.stationRank(Scanner.normalize(it.name), w) >= 90 }?.let { e ->
+            return Row.Top(e, "SENDER", "Jetzt einschalten") { play(e, stations) }
+        }
         live.firstOrNull()?.let { e ->
             return Row.Top(e, "LÄUFT GERADE LIVE", "${e.subtitle} · tippen und live mithören") { play(e, live) }
         }
