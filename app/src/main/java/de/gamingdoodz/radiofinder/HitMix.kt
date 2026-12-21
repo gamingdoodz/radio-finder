@@ -924,6 +924,7 @@ class HitMix(
     /** Abweichung (ms) des echten Liedendes von der Server-Rechnung: je Sender gemittelt, höchstens ±20 s. */
     private fun learnEnd(stationId: String, errMs: Long) {
         val old = endPrefs.getLong(stationId, 0L)
+        logNote("Liedende gelernt: ${LiveIndex.get(stationId)?.station?.name ?: stationId}: echtes Ende ${errMs / 1000} s gegen Server-Rechnung (vorher gemerkt ${old / 1000} s)")
         endPrefs.edit().putLong(stationId, ((old * 2 + errMs) / 3).coerceIn(-20_000L, 20_000L)).apply()
     }
 
