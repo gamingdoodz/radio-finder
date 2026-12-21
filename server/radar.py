@@ -889,6 +889,7 @@ GENRES = {
     "classic": "Klassik, Orchester", "chill": "ruhig, entspannt, Einschlafen, Lounge, Romantik", "kids": "Kinderlieder",
 }
 LLM_URL = "http://127.0.0.1:8090/completion"
+LLM_AN = False   # KI aus (Betreiber 21.12.): nur Stichwort-Regeln. llm.service bleibt auf dem Server, gehört nicht nur Hitradar
 _wish_cache: dict = {}
 _llm_lock = asyncio.Semaphore(1)
 WISH_RULES = [
@@ -971,7 +972,7 @@ async def h_wish(req):
         return web.json_response(hit)
     # Eindeutige Stichwörter ("ruhig", "Party", "90er" …) sofort beantworten, die KI nur für den Rest
     res = wish_rules(q)
-    if res is None and not SPAR["low"] and (key in _wish_tasks or len(_wish_tasks) < 3):
+    if LLM_AN and res is None and not SPAR["low"] and (key in _wish_tasks or len(_wish_tasks) < 3):
         task = _wish_tasks.get(key)
         if task is None or task.done():
             task = _wish_tasks[key] = asyncio.create_task(_wish_ai(q, key))
