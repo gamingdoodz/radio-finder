@@ -1407,8 +1407,6 @@ class MainActivity : ComponentActivity() {
                 else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.map { Covers.dress(it) }, live = true))
         }
 
-        addFreeMusic()
-
         // Für dich: Mixe und Playlists in einer Reihe
         if (Settings.homeOn(this, "playlists")) {
             loadPlaylistCovers()
