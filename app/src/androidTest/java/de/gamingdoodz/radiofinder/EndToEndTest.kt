@@ -28,6 +28,7 @@ class EndToEndTest {
     private var lastTitle: String? = null
     private var lastStation: String? = null
     private var balkenFehler = 0
+    private var scenario: ActivityScenario<MainActivity>? = null
 
     private fun sh(cmd: String) {
         val pfd = inst.uiAutomation.executeShellCommand(cmd)
@@ -68,7 +69,7 @@ class EndToEndTest {
 
     private fun setup() {
         sh("pm grant ${inst.targetContext.packageName} android.permission.POST_NOTIFICATIONS")
-        ActivityScenario.launch(MainActivity::class.java)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
         Thread.sleep(3000)
         val token = SessionToken(inst.targetContext, ComponentName(inst.targetContext, PlaybackService::class.java))
         var fut: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
@@ -482,7 +483,6 @@ class EndToEndTest {
     private fun balkenBody() {
         setup()
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 90_000)
-        val d = device()
         var stations = emptyList<LiveIndex.Now>()
         for (i in 0 until 40) {
             stations = LiveIndex.fresh().filter { LiveIndex.isMusic(it.title) && LiveIndex.sinceKnown(it) && it.station.url.startsWith("http") }
@@ -496,7 +496,8 @@ class EndToEndTest {
             inst.runOnMainSync { c.setMediaItem(n.station.toEntry(n.title).toMediaItem()); c.prepare(); c.play() }
             for (i in 0 until 240) {
                 Thread.sleep(1000); secs++
-                val bar = d.hasObject(androidx.test.uiautomator.By.res(inst.targetContext.packageName, "miniProgress"))
+                var bar = false
+                scenario?.onActivity { a -> bar = a.findViewById<android.view.View>(R.id.miniProgress).visibility == android.view.View.VISIBLE }
                 val known = NowSong.known() && !NowSong.overrun()
                 val talk = SoundSense.mostlyTalk(8_000L) && !SoundSense.musicFor(3_000L)
                 if (SoundSense.active) sensing++
