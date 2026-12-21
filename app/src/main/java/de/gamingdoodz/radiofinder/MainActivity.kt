@@ -2519,7 +2519,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (e.id.startsWith("mix:")) { when (val k = e.id.removePrefix("mix:")) { "charts" -> startHitMix(null, "– Charts"); "mine" -> startHitMix("mine", "– Mein Mix"); else -> startHitMix(k, "– Kinder") }; return }
-        if (e.id.startsWith("pl:")) { openPage(Page.PlaylistPage(e.title, e.id.removePrefix("pl:"), false)); return }
+        if (e.id.startsWith("pl:")) { startHitMix(e.id, "– ${e.title}"); return }
         if (e.id.startsWith("mp:")) { openPage(Page.PlaylistPage(e.title, null, true)); return }
         if (e.kind == Kind.SHOW) { if ((page as? Page.ShowPage)?.show?.id != e.id) openPage(Page.ShowPage(e)); return }
         // Sender mit laufendem Lied: das Lied am besten Ort hören (ohne Werbung, frisch angefangen)
@@ -2975,7 +2975,8 @@ class MainActivity : ComponentActivity() {
             if (liveSong) e.title else e.title, if (liveSong) e.name else e.subtitle, e.artwork.ifBlank { null }, e.name,
             e.kind == Kind.STATION, null,
             listOfNotNull(
-                Option(R.drawable.ic_play, if (e.kind == Kind.SHOW) "Öffnen" else "Abspielen", null) { onEntryTap(e, section) },
+                Option(R.drawable.ic_play, if (e.id.startsWith("pl:")) "Als Mix spielen" else if (e.kind == Kind.SHOW) "Öffnen" else "Abspielen", null) { onEntryTap(e, section) },
+                if (e.id.startsWith("pl:")) Option(R.drawable.ic_note, "Lieder ansehen, speichern", null) { openPage(Page.PlaylistPage(e.title, e.id.removePrefix("pl:"), false)) } else null,
                 if (!e.preview && !e.id.startsWith("hd:")) Option(if (isFav) R.drawable.ic_heart else R.drawable.ic_heart_outline,
                     if (isFav) "Aus Favoriten entfernen" else "Zu Favoriten", null) {
                     Favorites.toggle(this, e); render()
