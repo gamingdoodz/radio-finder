@@ -880,7 +880,10 @@ class HitMix(
         // Auch mit Anfang vom Server (auf wenige Sekunden genau): kurz vor Schluss vorbereiten, dann umschalten,
         // sobald die Musik aufhört (die Klang-Erkennung wartet, solange noch Musik läuft)
         if (NowSong.stationId != currentStationId || !NowSong.known()) return
-        val left = NowSong.durMs - NowSong.elapsed()
+        // Gelernter Versatz dieses Senders (Server liegt oft um Sekunden daneben): Ende früher/später erwarten
+        val sid = currentStationId
+        val off = if (NowSong.startLocal || sid == null) 0L else endOffset(sid)
+        val left = NowSong.durMs + off - NowSong.elapsed()
         if (left !in 0L..9_000L) return
         val title = NowSong.title
         endTimer = scope.launch {
@@ -904,10 +907,24 @@ class HitMix(
             val fits = stationFits()
             // Ausblenden am Liedende ist auch leise: nur dann als Pause werten, wenn das Lied laut Länge (fast) vorbei ist
             fun quietNow(ms: Long) = SoundSense.quietWithin(ms) && NowSong.elapsed() >= NowSong.durMs - 1_000L
-            while (musicGoesOn() && (fits || !quietNow(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) { delay(500); waited += 500 }
+            var learned = false
+            while (musicGoesOn() && (fits || !quietNow(1_500)) && waited < 25_000L && gen == myGen && NowSong.title == title) {
+                delay(500); waited += 500
+                // Pause am Pegel kurz vor/nach dem erwarteten Ende = echtes Liedende: Abweichung für diesen Sender merken
+                if (!learned && !NowSong.startLocal && sid != null && SoundSense.quietWithin(1_000) && NowSong.elapsed() in NowSong.durMs - 25_000L..NowSong.durMs + 40_000L)
+                    { learned = true; learnEnd(sid, NowSong.elapsed() - NowSong.durMs) }
+            }
             if (musicGoesOn() && (fits || !quietNow(2_000))) return@launch
             if (gen == myGen && NowSong.title == title && NowSong.stationId == currentStationId && player()?.playWhenReady == true) switchNow(why = "Liedende (geplant)")
         }
+    }
+
+    private val endPrefs by lazy { context.applicationContext.getSharedPreferences("hitmix_endoff", Context.MODE_PRIVATE) }
+    private fun endOffset(stationId: String): Long = endPrefs.getLong(stationId, 0L)
+    /** Abweichung (ms) des echten Liedendes von der Server-Rechnung: je Sender gemittelt, höchstens ±20 s. */
+    private fun learnEnd(stationId: String, errMs: Long) {
+        val old = endPrefs.getLong(stationId, 0L)
+        endPrefs.edit().putLong(stationId, ((old * 2 + errMs) / 3).coerceIn(-20_000L, 20_000L)).apply()
     }
 
     /** Verbindung zum nächsten Sender schon mal aufbauen und gleich wieder schließen (höchstens 8 KB). */
