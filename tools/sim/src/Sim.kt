@@ -80,6 +80,7 @@ fun sync(): Got {
 }
 
 fun main() {
+    if (System.getenv("MODE") == "pruefung") { pruefung(); return }
     say("# Hitradar – Prüfung mit echten Daten (${java.time.LocalDateTime.now()})")
     say()
     say("## Server: Antwortzeiten und Datenmengen (gepackt, wie die App sie lädt)")
