@@ -3511,7 +3511,9 @@ class MainActivity : ComponentActivity() {
         // Läuft laut Anzeige kein Lied (Senderkennung, Nachrichten, Werbetext): keine Laufleiste und kein Lied-Timer
         val shownTitle = c.mediaMetadata.title?.toString().orEmpty()
         val shownIsSong = !isStation || (MixLogic.isMusicTitle(shownTitle) && !MixLogic.isStationTag(shownTitle))
-        val songKnown = isStation && shownIsSong && NowSong.known() && !NowSong.overrun() && NowSong.stationId == item.mediaId.removePrefix("st:")
+        // Klang hört seit 8 s überwiegend Sprache, obwohl laut Balken noch mitten im Lied (Sender schickt keinen neuen Titel): Lied ist vorbei
+        val talkOver = SoundSense.active && SoundSense.mostlyTalk(8_000L) && !SoundSense.musicFor(3_000) && NowSong.elapsed() > 20_000L
+        val songKnown = isStation && shownIsSong && NowSong.known() && !NowSong.overrun() && !talkOver && NowSong.stationId == item.mediaId.removePrefix("st:")
         if (songKnown && adInfo(c, item.mediaId, c.mediaMetadata.title?.toString()) == null) {
             miniP.visibility = View.VISIBLE
             miniP.max = NowSong.durMs.toInt()
