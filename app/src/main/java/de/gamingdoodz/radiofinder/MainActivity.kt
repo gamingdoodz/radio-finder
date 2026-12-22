@@ -3054,7 +3054,8 @@ class MainActivity : ComponentActivity() {
 
     /** Diagnose: pro Wechsel EINE Karte (von → nach, Kette der Gründe, Details einmal). */
     private fun diagSheet() {
-        val lines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.map { it.split(" | ") }
+        val allLines = HitMix.prefs(this).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }.map { it.split(" | ") }
+        val lines = allLines.take(300)   // Anzeige: die neuesten; gespeichert sind bis zu 1500 Zeilen (mehrere Tage)
         // Neueste zuerst; "Gewählt" beendet einen Wechsel, davor (älter) liegen seine Gründe
         val groups = mutableListOf<MutableList<List<String>>>()
         for (p in lines) {
@@ -3102,7 +3103,7 @@ class MainActivity : ComponentActivity() {
         }.ifEmpty { listOf(Option(R.drawable.ic_radar, "Noch nichts aufgezeichnet", "Starte einen Hit-Mix, dann erscheinen hier die Entscheidungen der App.") {}) }
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "?" }
         fun diagText(): String {
-            val body = lines.reversed().joinToString("\n") { p ->
+            val body = allLines.take(900).reversed().joinToString("\n") { p ->
                 if (p.size == 3) "${p[0]}  ${p[2]}" else if (p.size < 6) p.joinToString(" | ") else "${p[0]}  ${HitMix.plainWhy(p[1])} | ${p[2]} | ${p[3]} | ${p[4]} | ${p[5]}" + (if (p.size >= 9) " | ${p[6]} | ${p[7]} | ${p[8]}" else "")
             }
             return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + Settings.rulesText(this) + "\n" + body
