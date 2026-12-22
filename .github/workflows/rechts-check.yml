@@ -1,0 +1,50 @@
+name: Rechts-Check
+# Monatlich: Bedingungsseiten abrufen, Text-Hash mit docs/rechts-hashes.txt vergleichen,
+# bei Änderung GitHub-Issue öffnen (Mail an Betreiber). Läuft ohne KI, kostenlos.
+on:
+  schedule:
+    - cron: '20 7 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seiten prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch docs/rechts-hashes.txt
+          changed=""
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            txt=$(curl -fsSL --max-time 60 -A "Mozilla/5.0" "$url" 2>/dev/null \
+              | sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' | tr -s '[:space:]' ' ') || txt=""
+            if [ ${#txt} -lt 200 ]; then echo "::warning::$name nicht abrufbar"; continue; fi
+            new=$(printf '%s' "$txt" | sha256sum | cut -d' ' -f1)
+            old=$(grep "^$name " docs/rechts-hashes.txt | cut -d' ' -f2)
+            if [ -z "$old" ]; then
+              echo "$name $new" >> docs/rechts-hashes.txt
+            elif [ "$old" != "$new" ]; then
+              sed -i "s/^$name .*/$name $new/" docs/rechts-hashes.txt
+              changed="$changed\n- $name: $url"
+            fi
+          done <<'LIST'
+          RadioBrowser https://docs.radio-browser.info/
+          Jamendo https://devportal.jamendo.com/terms
+          Autobahn-API https://autobahn.api.bund.de/
+          Deezer https://developers.deezer.com/termsofuse
+          Audius https://audius.co/legal/terms-of-use
+          GooglePlay-Richtlinien https://play.google.com/about/developer-content-policy/
+          LIST
+          if [ -n "$changed" ]; then
+            printf 'Diese Seiten haben sich seit dem letzten Check geändert:\n%b\n\nBitte lesen und mit docs/ARCHITEKTUR-CHECK.md Abschnitt 11 vergleichen. (Auch Kleinigkeiten wie Datum/Layout lösen aus.)' "$changed" > body.txt
+            gh issue create --title "Rechts-Check: Bedingungen geändert" --body-file body.txt
+          fi
+          git config user.name gamingdoodz
+          git config user.email gamingdoodz@users.noreply.github.com
+          git add docs/rechts-hashes.txt
+          git diff --cached --quiet || { git commit -m "Rechts-Check: Hashes aktualisiert"; git push; }
