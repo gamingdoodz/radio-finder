@@ -638,12 +638,23 @@ class HitMix(
 
     private val oddTitleAt = HashMap<String, Long>()
 
+    /** Diagnose-Protokoll: bleibt mehrere Tage (bis 1500 Zeilen, Tageszeile bei Datumswechsel), nicht nur die letzten 150. */
+    private fun addLog(line: String) {
+        val p = prefs(context)
+        val day = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.GERMANY).format(java.util.Date())
+        val head = if (p.getString("switchday", "") != day) {
+            p.edit().putString("switchday", day).apply()
+            listOf(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | Tag $day")
+        } else emptyList()
+        val old = p.getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
+        p.edit().putString("switchlog", (listOf(line) + head + old).take(1500).joinToString("\n")).apply()
+    }
+
     /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
     private fun logNote(text: String) {
         try {
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
-            val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
-            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(150).joinToString("\n")).apply()
+            addLog(line)
             TestLog.add(context, "WECHSEL $line")
         } catch (_: Exception) {}
     }
@@ -656,8 +667,7 @@ class HitMix(
             val el = NowSong.elapsed() / 1000
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
                 " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (Net.isUnmetered(context)) "WLAN" else "mobil"} | Titel ${if (NowSong.localAt > 0) "vom Sender" else "geschätzt"} | ${if (switchedAt > 0) (System.currentTimeMillis() - switchedAt) / 1000 else 0} s auf dem Sender"
-            val old = prefs(context).getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
-            prefs(context).edit().putString("switchlog", (listOf(line) + old).take(150).joinToString("\n")).apply()
+            addLog(line)
             TestLog.add(context, "WECHSEL $line")
             if (TestLog.on(context)) TestLog.reason(why)
         } catch (_: Exception) {}
