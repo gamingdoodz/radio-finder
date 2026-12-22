@@ -949,7 +949,8 @@ class HitMix(
     private fun learnEnd(stationId: String, errMs: Long) {
         val old = endPrefs.getLong(stationId, 0L)
         logNote("Liedende gelernt: ${LiveIndex.get(stationId)?.station?.name ?: stationId}: echtes Ende ${errMs / 1000} s gegen Server-Rechnung (vorher gemerkt ${old / 1000} s)")
-        endPrefs.edit().putLong(stationId, ((old * 2 + errMs) / 3).coerceIn(-20_000L, 20_000L)).apply()
+        val n = endPrefs.getInt("n_$stationId", 0)
+        endPrefs.edit().putLong(stationId, MixLogic.nextEndOffset(old, n, errMs)).putInt("n_$stationId", (n + 1).coerceAtMost(50)).apply()
     }
 
     /** Verbindung zum nächsten Sender schon mal aufbauen und gleich wieder schließen (höchstens 8 KB). */

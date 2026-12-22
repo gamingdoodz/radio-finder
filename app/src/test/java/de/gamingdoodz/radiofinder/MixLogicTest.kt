@@ -317,6 +317,13 @@ class MixLogicTest {
         assertEquals(4L, MixLogic.median(listOf(2L, 6L, 3L, 5L)))
     }
 
+    @Test fun endOffsetLernen() {
+        assertEquals(12_000L, MixLogic.nextEndOffset(0L, 0, 12_000L))
+        assertEquals(8_000L, MixLogic.nextEndOffset(6_000L, 3, 12_000L))
+        assertEquals(3_333L, MixLogic.nextEndOffset(0L, 3, 30_000L))
+        assertEquals(20_000L, MixLogic.nextEndOffset(0L, 0, 90_000L))
+    }
+
     @Test fun almostOverRestzeit() {
         // 3:30 lang, seit 1:30 dran: 2 Min. Rest -> ok; seit 1:40 mit 30 s Unsicherheit nur noch 80 s -> zu spät
         assertFalse(MixLogic.almostOver(90_000L, 210_000L))
