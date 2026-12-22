@@ -433,13 +433,13 @@ class EndToEndTest {
         val ed = device().findObject(androidx.test.uiautomator.By.clazz("android.widget.EditText"))
         ed?.click(); Thread.sleep(500)
         device().executeShellCommand("input text Weihnachten"); device().pressEnter(); Thread.sleep(12000)
-        device().pressBack(); Thread.sleep(1500); full("2-suche")
-        tapText("Musik"); Thread.sleep(2500)
+        device().swipe(720, 1800, 720, 1300, 25); Thread.sleep(1500); full("2-suche")
+        device().findObjects(androidx.test.uiautomator.By.text("Musik")).lastOrNull()?.click(); Thread.sleep(2500)
         device().swipe(720, 1900, 720, 800, 25); Thread.sleep(1500); full("3-mixe")
         device().swipe(720, 800, 720, 2200, 25); Thread.sleep(1000)
         device().findObject(androidx.test.uiautomator.By.textContains("LIVE"))?.click(); Thread.sleep(20000); full("4-spielt")
         tapDesc("Weiter"); Thread.sleep(10000); full("5-weiter")
-        tapText("Mehr"); Thread.sleep(3000); full("6-mehr")
+        device().findObjects(androidx.test.uiautomator.By.text("Mehr")).lastOrNull()?.click(); Thread.sleep(3000); full("6-mehr")
     }
 
     /** Mehr-Seite: jeden Eintrag öffnen, Schalter umlegen und zurück; App darf nie abstürzen, Fenster muss aufgehen. */
