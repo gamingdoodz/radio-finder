@@ -14,6 +14,8 @@ Wer etwas Wichtiges ändert, trägt es hier ein (Abschnitt „Verlauf“).
 - Repo holen: `add_repo` (owner gamingdoodz, repo radio-finder, access push), klonen, diese Datei lesen.
 - Wichtiges unten unter „Verlauf“ eintragen und „Offen“ aktuell halten.
 
+Betrieb ohne Claude: `docs/BETRIEB.md`.
+
 ## Regeln (immer)
 
 - **Rechtssicher (Kevin, 27.11.):** Radio nur direkt vom Sender abspielen, nie speichern, zusammenschneiden oder über den Server weiterleiten. Musik auf Abruf nur mit freier Lizenz/offizieller API. Keine Liedtexte ohne Lizenz. Details: `docs/ARCHITEKTUR-CHECK.md` Abschnitt 11.
