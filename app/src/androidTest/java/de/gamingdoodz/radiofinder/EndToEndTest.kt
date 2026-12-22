@@ -428,18 +428,12 @@ class EndToEndTest {
         if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
         device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
         Thread.sleep(8000)
-        device().swipe(720, 1900, 720, 1250, 25); Thread.sleep(1500); full("1-start")
-        tapText("Suche"); Thread.sleep(2500)
-        val ed = device().findObject(androidx.test.uiautomator.By.clazz("android.widget.EditText"))
-        ed?.click(); Thread.sleep(500)
-        device().executeShellCommand("input text Weihnachten"); device().pressEnter(); Thread.sleep(12000)
-        device().swipe(720, 1800, 720, 1300, 25); Thread.sleep(1500); full("2-suche")
-        device().findObjects(androidx.test.uiautomator.By.text("Musik")).lastOrNull()?.click(); Thread.sleep(2500)
-        device().swipe(720, 1900, 720, 800, 25); Thread.sleep(1500); full("3-mixe")
-        device().swipe(720, 800, 720, 2200, 25); Thread.sleep(1000)
-        device().findObject(androidx.test.uiautomator.By.textContains("LIVE"))?.click(); Thread.sleep(20000); full("4-spielt")
-        tapDesc("Weiter"); Thread.sleep(10000); full("5-weiter")
-        device().findObjects(androidx.test.uiautomator.By.text("Mehr")).lastOrNull()?.click(); Thread.sleep(3000); full("6-mehr")
+        device().swipe(720, 1900, 720, 700, 25); Thread.sleep(1500); full("1-start")
+        fun tab(n: String) { device().findObjects(androidx.test.uiautomator.By.text(n)).lastOrNull()?.click(); Thread.sleep(4000) }
+        tab("Suche"); full("2-suche")
+        tab("Hörwelt"); full("3-hoerwelt")
+        tab("Bibliothek"); full("4-bibliothek")
+        tab("Mehr"); full("5-mehr")
     }
 
     /** Mehr-Seite: jeden Eintrag öffnen, Schalter umlegen und zurück; App darf nie abstürzen, Fenster muss aufgehen. */

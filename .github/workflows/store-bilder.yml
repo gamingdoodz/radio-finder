@@ -37,6 +37,6 @@ jobs:
       - name: Bilder auf den Zweig legen
         if: always()
         run: |
-          mkdir -p store/bilder && cp store-out/*.png store/bilder/ || exit 0
+          mkdir -p store/bilder && rm -f store/bilder/*.png && cp store-out/*.png store/bilder/ || exit 0
           git config user.name gamingdoodz; git config user.email gamingdoodz@users.noreply.github.com
           git add store/bilder && git commit -qm "Store-Bilder aufgenommen" && git push -q origin HEAD:store-bilder

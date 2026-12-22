@@ -1,5 +1,6 @@
 #!/bin/bash
 # Im Emulator: Store-Bilder aufnehmen und nach store-out/ holen
+export GITHUB_RUN_NUMBER=550   # wie die neueste Version, damit kein Update-Hinweis erscheint
 mkdir -p store-out
 adb logcat -c
 gradle connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=de.gamingdoodz.radiofinder.EndToEndTest#store --no-daemon > gradle.log 2>&1
