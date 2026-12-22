@@ -8,6 +8,13 @@ import org.junit.Test
 
 class MixLogicTest {
 
+    @Test fun alsNaechstesZeile() {
+        assertNull(MixLogic.nextUpLine(null))
+        assertNull(MixLogic.nextUpLine("  "))
+        assertEquals("Als Nächstes: Sia - Snowman", MixLogic.nextUpLine(" Sia - Snowman "))
+        assertTrue(MixLogic.nextUpLine("x".repeat(100))!!.length <= 74)
+    }
+
     // ---------- Suche: Musikrichtung erkennen ----------
 
     @Test fun rockSucheIstRichtung() {
