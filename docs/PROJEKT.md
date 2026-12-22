@@ -100,6 +100,7 @@ Die App holt sie von `raw.githubusercontent.com` (Rückfall jsDelivr), höchsten
 
 - `"aus": true` = App ganz aus: Hinweis mit `meldung`, Radio stoppt, keine Server-Funktionen.
 - `"drossel": 1` = Server-Abfragen 3x seltener. `"drossel": 2` = Server-Funktionen aus, Radio läuft weiter.
+- `"quellen": {"jamendo": false}` = nur diese Quelle aus (Rest läuft). Namen: jamendo, archive, verkehr, lautfm, deezer, audius, itunes, radiobrowser. Fehlt eine: an. Greift ab Build nach 22.12.
 - Wirkt nur in Versionen mit Fernschalter (ab dem Build nach 12.12.). Ältere Versionen ignorieren ihn.
 
 **Am Handy umstellen (GitHub-App oder Browser):**

@@ -8,6 +8,8 @@ import org.json.JSONObject
  *  aus=true   -> App ist ganz aus (Hinweis, kein Radio, keine Server-Funktionen).
  *  drossel=1  -> Server seltener fragen (3x längere Abstände).
  *  drossel=2  -> Server-Funktionen aus, Radio läuft weiter.
+ *  quellen={"jamendo":false,...} -> nur diese Quelle aus (Net.get fragt sie nicht mehr). Fehlt eine: an.
+ *  Namen: jamendo, archive, verkehr, lautfm, deezer, audius, itunes, radiobrowser.
  * Ausfallsicher: Datei fehlt, GitHub down oder kaputt -> letzter bekannter Stand, sonst normal (nie aus).
  * Wird höchstens alle 15 Minuten geholt (und nur einmal je Prozess gleichzeitig).
  */
@@ -23,6 +25,19 @@ object Schalter {
     /** Empfohlene Mix-Regeln (optional "regeln": {"talk":0-4,"grace":0-20,"ban":1-10} in schalter.json); fehlt es: Standardwerte. */
     @Volatile private var regeln: JSONObject? = null
     fun regel(key: String, def: Int, lo: Int, hi: Int): Int = (regeln?.optInt(key, def) ?: def).coerceIn(lo, hi)
+    @Volatile private var quellen: JSONObject? = null
+    private val hosts = mapOf("jamendo.com" to "jamendo", "archive.org" to "archive", "autobahn.de" to "verkehr",
+        "laut.fm" to "lautfm", "deezer.com" to "deezer", "audius.co" to "audius", "apple.com" to "itunes",
+        "radio-browser.info" to "radiobrowser")
+    /** Quelle zu einem Host (oder null = ohne Schalter). */
+    fun quelleVon(host: String): String? = hosts.entries.firstOrNull { host == it.key || host.endsWith("." + it.key) }?.value
+    fun quelleAn(name: String): Boolean = quellen?.optBoolean(name, true) ?: true
+    /** false = diese URL gehört zu einer abgeschalteten Quelle. */
+    fun urlErlaubt(url: String): Boolean {
+        val q = quellen ?: return true
+        val n = quelleVon(runCatching { java.net.URL(url).host }.getOrDefault("")) ?: return true
+        return q.optBoolean(n, true)
+    }
     @Volatile private var geholt = 0L
     @Volatile private var geladen = false
 
@@ -33,6 +48,7 @@ object Schalter {
         drossel = o.optInt("drossel", 0).coerceIn(0, 2)
         meldung = o.optString("meldung", "").take(300)
         regeln = o.optJSONObject("regeln")
+        quellen = o.optJSONObject("quellen")
         return true
     }
 
