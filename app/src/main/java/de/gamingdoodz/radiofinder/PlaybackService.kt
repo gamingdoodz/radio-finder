@@ -923,6 +923,7 @@ class PlaybackService : MediaLibraryService() {
                 e in 40_000L..(NowSong.durMs * 7 / 10)   // Radio-Fassungen sind oft kürzer: ab 70 % wieder zuhören
             // Klang-Erkennung nur in diesem kurzen Fenster bzw. während des Hit-Mix (spart Akku)
             SoundSense.active = sense && (on || mixOn) && !midSong
+            SoundSense.relaxed = !(getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
             if (SoundSense.active && Settings.normalize(this@PlaybackService)) updateGainFromSound()
             if ((!on && !mixOn) || id == null) {
                 // Stummschaltung nicht hängen lassen (Mix beendet, Einstellung ausgeschaltet …)
