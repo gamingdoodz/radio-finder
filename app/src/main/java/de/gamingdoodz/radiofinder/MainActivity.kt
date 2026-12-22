@@ -3346,7 +3346,7 @@ class MainActivity : ComponentActivity() {
             ad != null -> adText(ad)
             c.playerError != null -> "Nicht erreichbar – tippe auf Play"
             isStation && HitMix.activeName(this) != null -> mixStatus()?.let { "⚡ ${HitMix.activeName(this)} · $it" }
-                ?: "⚡ ${HitMix.activeName(this)} · ${entry?.name ?: ""}"
+                ?: ("⚡ ${HitMix.activeName(this)} · ${entry?.name ?: ""}" + (MixLogic.nextUpLine(HitMix.prefs(this).getString("nextup", null))?.let { " · $it" } ?: ""))
             isStation && live == null && indexTitle != null -> entry?.name ?: ""
             isStation -> entry?.name ?: (m.artist?.toString() ?: "")
             entry?.preview == true -> "${m.artist ?: ""} · Vorschau"

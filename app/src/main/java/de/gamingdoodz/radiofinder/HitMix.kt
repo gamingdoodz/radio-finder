@@ -421,6 +421,7 @@ class HitMix(
             player()?.let { p -> if (p.mediaItemCount > p.currentMediaItemIndex + 1) p.removeMediaItems(p.currentMediaItemIndex + 1, p.mediaItemCount) }
         } catch (_: Exception) {}
         queued = emptyMap()
+        prefs(context).edit().remove("nextup").apply()
         candidate = null
         currentStationId = null
         currentSongKey = null
@@ -1373,6 +1374,7 @@ class HitMix(
             }
         }
         queued = next.associateBy { "st:" + it.now.station.id }
+        prefs(context).edit().putString("nextup", next.firstOrNull { it.now.station.id != currentStationId }?.now?.title?.let { Text.clean(it) }).apply()
         // Gleiche Vorschau wie schon in der Liste (gleiche Sender, Lieder, Bilder): nichts anfassen.
         // Sonst bauen Android Auto, Benachrichtigung und Widget alle 20 s alles neu auf.
         fun sig(m: MediaItem) = listOf(m.mediaId, m.mediaMetadata.extras?.getString("hm_title"), m.mediaMetadata.artworkUri?.toString(), m.mediaMetadata.title?.toString())
