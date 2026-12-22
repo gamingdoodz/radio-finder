@@ -424,6 +424,14 @@ object MixLogic {
                 (q.length >= 4 && normalizedName.contains(q)) || searchMatches(normalizedName, listOf(q), fuzzy)
             })
 
+    /** "Radio in München", "Sender aus Köln" -> "münchen"/"köln": Füllwörter weg, der Ort sucht in den Sendernamen. */
+    fun stationQuery(query: String): String {
+        val w = normalize(query).split(" ").filter { it.isNotEmpty() }
+        if (w.size >= 3 && w[0] in setOf("radio", "radios", "sender", "radiosender", "radiosendern") && w[1] in setOf("in", "aus", "von", "bei"))
+            return w.drop(2).joinToString(" ")
+        return query
+    }
+
     /** Wie gut passt ein Sendername zur Suche? 0 = gar nicht (Teiltreffer mitten in Zahlen/Wörtern), 100 = genau. */
     fun stationRank(normalizedName: String, queryWords: List<String>): Int {
         if (queryWords.isEmpty()) return 0

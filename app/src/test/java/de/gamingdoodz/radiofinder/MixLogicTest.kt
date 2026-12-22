@@ -295,6 +295,13 @@ class MixLogicTest {
         assertFalse(MixLogic.stationNameMatches(n("LOVE RADIO Only Love Songs 70s80s90s - www.love.radio"), q("radio 7")))
     }
 
+    @Test fun senderNachStadt() {
+        assertEquals("münchen".let { MixLogic.normalize(it) }, MixLogic.normalize(MixLogic.stationQuery("Radio in München")))
+        assertEquals("koln", MixLogic.normalize(MixLogic.stationQuery("Sender aus Köln")))
+        assertEquals("radio 7", MixLogic.stationQuery("radio 7"))
+        assertEquals("radio in", MixLogic.stationQuery("radio in"))
+    }
+
     @Test fun senderRang() {
         fun r(name: String, query: String) = MixLogic.stationRank(n(name), q(query))
         assertEquals(100, r("Radio 7", "radio7"))

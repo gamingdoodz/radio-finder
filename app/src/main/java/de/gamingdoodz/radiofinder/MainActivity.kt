@@ -826,17 +826,17 @@ class MainActivity : ComponentActivity() {
             if (myId != searchId) return@launch
             knownNames = all.map { it.name }.distinct().take(8000)
             if (!deep) {
-                val words = Scanner.words(q)
+                val words = Scanner.words(MixLogic.stationQuery(q))
                 stationHits = withContext(Dispatchers.Default) { Scanner.stationsByName(all, words, 8).map { it.toEntry() } }
                 if (myId != searchId) return@launch
                 render()
-                remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } }
+                remembered("st:$q", 2 * 60_000L) { Radar.stations(MixLogic.stationQuery(q)) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } }
                 return@launch
             }
-            val words = Scanner.words(q)
+            val words = Scanner.words(MixLogic.stationQuery(q))
             stationHits = withContext(Dispatchers.Default) { Scanner.stationsByName(all, words, 8).map { it.toEntry() } }
             if (myId != searchId) return@launch
-            launch { remembered("st:$q", 2 * 60_000L) { Radar.stations(q) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } } }
+            launch { remembered("st:$q", 2 * 60_000L) { Radar.stations(MixLogic.stationQuery(q)) }?.let { if (myId == searchId && it.isNotEmpty()) { stationHits = (stationHits + it).distinctBy { e -> e.id }; render() } } }
             val toScan = all.filter { !LiveIndex.isFresh(it) }
             scanTotal = toScan.size
             render()
@@ -1636,7 +1636,7 @@ class MainActivity : ComponentActivity() {
 
     /** Sender passend zur Suche: genaue Namen zuerst, Teiltreffer ("Radio 357" bei "radio 7") raus. */
     private fun stationsRanked(): List<Entry> {
-        val w = Scanner.words(query)
+        val w = Scanner.words(MixLogic.stationQuery(query))
         // auch Sender, die schon als "läuft gerade" gefunden sind, damit der Sender nie nur oben steht
         return (stationHits + radioHits.filter { it.kind == Kind.STATION }.map { it.copy(title = it.name, subtitle = "Internetradio") }).distinctBy { it.id }.map { it to MixLogic.stationRank(Scanner.normalize(it.name), w) }.filter { it.second > 0 }
             .sortedByDescending { it.second }.map { it.first }
@@ -1644,7 +1644,7 @@ class MainActivity : ComponentActivity() {
 
     /** Laufende Treffer: Sender, dessen Name genau passt, zuerst. */
     private fun liveRanked(): List<Entry> {
-        val w = Scanner.words(query)
+        val w = Scanner.words(MixLogic.stationQuery(query))
         return radioHits.sortedByDescending { MixLogic.stationRank(Scanner.normalize(it.name), w) }
     }
 
@@ -1653,7 +1653,7 @@ class MainActivity : ComponentActivity() {
         val live = liveRanked()
         val stations = stationsRanked()
         // Sendername gesucht ("Radio 7", "Bayern 3"): der Sender selbst ganz oben, spielt als Radio
-        val w = Scanner.words(query)
+        val w = Scanner.words(MixLogic.stationQuery(query))
         stations.firstOrNull { MixLogic.stationRank(Scanner.normalize(it.name), w) >= 90 }?.let { e ->
             return Row.Top(e, "SENDER", "Jetzt einschalten") { play(e, stations) }
         }
