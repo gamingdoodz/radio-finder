@@ -18,12 +18,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           touch docs/rechts-hashes.txt
-          changed=""
+          changed=""; failed=""
           while read -r name url; do
             [ -z "$name" ] && continue
             txt=$(curl -fsSL --max-time 60 -A "Mozilla/5.0" "$url" 2>/dev/null \
               | sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' | tr -s '[:space:]' ' ') || txt=""
-            if [ ${#txt} -lt 200 ]; then echo "::warning::$name nicht abrufbar"; continue; fi
+            if [ ${#txt} -lt 200 ]; then echo "::warning::$name nicht abrufbar"; failed="$failed\n- $name: $url"; continue; fi
             new=$(printf '%s' "$txt" | sha256sum | cut -d' ' -f1)
             old=$(grep "^$name " docs/rechts-hashes.txt | cut -d' ' -f2)
             if [ -z "$old" ]; then
@@ -33,16 +33,29 @@ jobs:
               changed="$changed\n- $name: $url"
             fi
           done <<'LIST'
-          RadioBrowser https://docs.radio-browser.info/
-          Jamendo https://devportal.jamendo.com/terms
-          Autobahn-API https://autobahn.api.bund.de/
+RadioBrowser https://docs.radio-browser.info/
+          Jamendo-AGB https://www.jamendo.com/legal/terms
+          Jamendo-API https://developer.jamendo.com/v3.0/license
           Deezer https://developers.deezer.com/termsofuse
           Audius https://audius.co/legal/terms-of-use
+          Autobahn-API https://github.com/bundesAPI/autobahn-api
+          laut.fm https://laut.fm/agb
+          iTunes-Search https://www.apple.com/legal/internet-services/itunes/
+          InternetArchive https://archive.org/about/terms.php
+          GoogleCast https://developers.google.com/cast/docs/terms
           GooglePlay-Richtlinien https://play.google.com/about/developer-content-policy/
+          GooglePlay-Vertrag https://play.google.com/about/developer-distribution-agreement.html
+          Lizenz-Media3 https://raw.githubusercontent.com/androidx/media/release/LICENSE
+          Lizenz-TensorFlow https://raw.githubusercontent.com/tensorflow/tensorflow/master/LICENSE
+          Sender-ARD https://www.ard.de/nutzungsbedingungen/
+          Sender-Deutschlandradio https://www.deutschlandradio.de/nutzungsbedingungen.html
+          Sender-AntenneBayern https://www.antenne.de/nutzungsbedingungen
+          Sender-RockAntenne https://rockantenne.de/agb
+          Sender-RTL https://www.rtl.de/cms/nutzungsbedingungen.html
           LIST
-          if [ -n "$changed" ]; then
-            printf 'Diese Seiten haben sich seit dem letzten Check geändert:\n%b\n\nBitte lesen und mit docs/ARCHITEKTUR-CHECK.md Abschnitt 11 vergleichen. (Auch Kleinigkeiten wie Datum/Layout lösen aus.)' "$changed" > body.txt
-            gh issue create --title "Rechts-Check: Bedingungen geändert" --body-file body.txt
+          if [ -n "$changed$failed" ]; then
+            printf 'Geändert seit dem letzten Check:%b\n\nNicht abrufbar (Adresse prüfen oder von Hand ansehen):%b\n\nBitte lesen und mit docs/ARCHITEKTUR-CHECK.md Abschnitt 11 vergleichen. (Auch Kleinigkeiten wie Datum/Layout lösen aus.)' "$changed" "$failed" > body.txt
+            gh issue create --title "Rechts-Check: Monatsbericht" --body-file body.txt
           fi
           git config user.name gamingdoodz
           git config user.email gamingdoodz@users.noreply.github.com
