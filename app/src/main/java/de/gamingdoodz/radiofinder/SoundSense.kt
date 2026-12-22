@@ -34,6 +34,9 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
             }
         }
 
+    /** Bildschirm aus und seit 10 s sicher Musik: nur alle 2,5 s hören (spart Akku; Pausen erkennt der billige Pegel-Test weiter sofort). */
+    @Volatile var relaxed = false
+
     @Volatile private var failed = false
     @Volatile private var busy = false
     @Volatile private var lastRun = 0L
@@ -151,7 +154,7 @@ object SoundSense : TeeAudioProcessor.AudioBufferSink {
         if (!active || failed || !pcm16 || srcRate <= 0) return
         scanLevel(buffer)
         if (busy) return
-        if (fill == 0 && System.currentTimeMillis() - lastRun < EVERY_MS) return
+        if (fill == 0 && System.currentTimeMillis() - lastRun < (if (relaxed && musicFor(10_000)) 2_500L else EVERY_MS)) return
         val b = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         val frameBytes = 2 * channels
         var pos = b.position()
