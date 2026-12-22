@@ -33,7 +33,7 @@ jobs:
               changed="$changed\n- $name: $url"
             fi
           done <<'LIST'
-RadioBrowser https://docs.radio-browser.info/
+          RadioBrowser https://docs.radio-browser.info/
           Jamendo-AGB https://www.jamendo.com/legal/terms
           Jamendo-API https://developer.jamendo.com/v3.0/license
           Deezer https://developers.deezer.com/termsofuse
