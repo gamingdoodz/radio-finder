@@ -420,6 +420,24 @@ class EndToEndTest {
         tapDesc("Weiter"); Thread.sleep(5000); shot("8-weiter")
     }
 
+    /** Play-Store-Bilder in voller Größe nach /data/local/tmp (tools/e2e/store.sh holt sie ab). */
+    @Test fun store() {
+        fun full(n: String) { sh("screencap -p /data/local/tmp/store-$n.png"); Log.i(tag, "STORE $n") }
+        setup()
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("Willkommen")), 20_000)
+        if (device().findObject(androidx.test.uiautomator.By.textContains("Willkommen bei Hitradar")) != null) { device().pressBack(); Thread.sleep(1500) }
+        device().wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.textContains("LIVE")), 60_000)
+        Thread.sleep(8000); full("1-start")
+        tapText("Musik"); Thread.sleep(4000); full("2-musik")
+        tapText("Lied, Künstler oder Sender"); Thread.sleep(1000)
+        device().executeShellCommand("input text eminem"); device().pressEnter(); Thread.sleep(12000); full("3-suche")
+        device().pressBack(); Thread.sleep(1000)
+        tapText("Start"); Thread.sleep(2000)
+        tapText("Hit-Mix"); Thread.sleep(25000); full("4-hitmix")
+        tapDesc("Weiter"); Thread.sleep(8000); full("5-weiter")
+        tapText("Mehr"); Thread.sleep(3000); full("6-mehr")
+    }
+
     /** Mehr-Seite: jeden Eintrag öffnen, Schalter umlegen und zurück; App darf nie abstürzen, Fenster muss aufgehen. */
     @Test fun mehr() {
         setup()

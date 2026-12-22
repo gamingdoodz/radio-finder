@@ -1,0 +1,50 @@
+name: Store-Eintrag
+
+# Liest den Play-Store-Eintrag (Texte, Bildanzahl) oder setzt die Texte aus store/de-DE/. Nur von Hand.
+on:
+  push:
+    branches: [store-bilder]
+    paths: [store/de-DE/**]
+  workflow_dispatch:
+    inputs:
+      aktion:
+        description: "lesen oder setzen"
+        default: lesen
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      AKTION: ${{ inputs.aktion || 'setzen' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q google-auth requests
+      - name: Eintrag
+        run: |
+          python3 - <<'PY'
+          import os, json, google.oauth2.service_account as sa, google.auth.transport.requests as tr, requests
+          c = sa.Credentials.from_service_account_info(json.loads(os.environ["PLAY_JSON"]), scopes=["https://www.googleapis.com/auth/androidpublisher"])
+          c.refresh(tr.Request())
+          H = {"Authorization": "Bearer " + c.token}
+          B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/de.gamingdoodz.hitradar/edits"
+          e = requests.post(B, headers=H, json={}).json()["id"]
+          E = f"{B}/{e}"
+          if os.environ["AKTION"] == "setzen":
+              d = {"language": "de-DE", "title": "Hitradar - Lieder im Radio",
+                   "shortDescription": open("store/de-DE/short.txt").read().strip(),
+                   "fullDescription": open("store/de-DE/full.txt").read().strip()}
+              r = requests.put(f"{E}/listings/de-DE", headers=H, json=d)
+              print("setzen:", r.status_code, r.text[:300])
+              r = requests.post(f"{E}:commit", headers=H)
+              print("commit:", r.status_code, r.text[:300])
+          else:
+              r = requests.get(f"{E}/listings", headers=H)
+              print("listings:", r.status_code)
+              for l in r.json().get("listings", []):
+                  print("==", l["language"], "|", l.get("title"), "\nKURZ:", l.get("shortDescription"), "\nLANG:", l.get("fullDescription"))
+                  for t in ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "icon", "featureGraphic"]:
+                      i = requests.get(f"{E}/listings/{l['language']}/{t}", headers=H).json().get("images", [])
+                      print(t, len(i))
+              requests.delete(E, headers=H)
+          PY
