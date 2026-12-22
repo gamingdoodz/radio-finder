@@ -1,0 +1,34 @@
+name: Store-Bilder hochladen
+
+# Ersetzt die Handy-Screenshots im Play-Eintrag durch die Dateien aus store/upload-liste.txt. Nur auf diesem Zweig.
+on:
+  push:
+    branches: [store-bilder]
+    paths: [store/upload-liste.txt]
+
+jobs:
+  hoch:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q google-auth requests
+      - run: |
+          python3 - <<'PY'
+          import os, json, google.oauth2.service_account as sa, google.auth.transport.requests as tr, requests
+          c = sa.Credentials.from_service_account_info(json.loads(os.environ["PLAY_JSON"]), scopes=["https://www.googleapis.com/auth/androidpublisher"])
+          c.refresh(tr.Request())
+          H = {"Authorization": "Bearer " + c.token}
+          P = "applications/de.gamingdoodz.hitradar/edits"
+          e = requests.post(f"https://androidpublisher.googleapis.com/androidpublisher/v3/{P}", headers=H, json={}).json()["id"]
+          L = f"{e}/listings/de-DE/phoneScreenshots"
+          print("alt:", len(requests.get(f"https://androidpublisher.googleapis.com/androidpublisher/v3/{P}/{L}", headers=H).json().get("images", [])))
+          print("loeschen:", requests.delete(f"https://androidpublisher.googleapis.com/androidpublisher/v3/{P}/{L}", headers=H).status_code)
+          for n in open("store/upload-liste.txt").read().split():
+              r = requests.post(f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/{P}/{L}?uploadType=media", headers={**H, "Content-Type": "image/png"}, data=open("store/bilder/" + n, "rb").read())
+              print(n, r.status_code, r.text[:120])
+          print("neu:", len(requests.get(f"https://androidpublisher.googleapis.com/androidpublisher/v3/{P}/{L}", headers=H).json().get("images", [])))
+          r = requests.post(f"https://androidpublisher.googleapis.com/androidpublisher/v3/{P}/{e}:commit", headers=H)
+          print("commit:", r.status_code, r.text[:200])
+          PY
