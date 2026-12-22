@@ -374,6 +374,10 @@ object MixLogic {
 
     private val quality = Regex("^(flac|meta|aac|aacplus|aac\\+|mp3|ogg|opus|hq|lq|hd|hifi|lossless|\\d+k|\\d+kbps|kbps|kbit|kbit/s|stream|mobile)$")
 
+    /** Zeile für den Player: welches Lied als Nächstes kommt (leer = nichts anzeigen). */
+    fun nextUpLine(title: String?): String? =
+        title?.trim()?.takeIf { it.length >= 3 }?.let { "Als Nächstes: " + if (it.length > 60) it.take(59) + "…" else it }
+
     /** "Radio Paradise Mellow Mix FLAC+meta" und "… 128k AAC" sind derselbe Sender: Name ohne Qualitätsangaben. */
     fun stationBaseName(name: String): String =
         normalize(name).split(" ").filter { it.isNotEmpty() && !quality.matches(it) }.joinToString(" ").ifEmpty { normalize(name) }
