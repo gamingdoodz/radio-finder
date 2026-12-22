@@ -6,6 +6,9 @@ on:
     branches: [store-bilder]
     paths: [tools/e2e/store.sh, .github/workflows/store-bilder.yml, "app/src/androidTest/**"]
 
+permissions:
+  contents: write
+
 jobs:
   bilder:
     runs-on: ubuntu-latest
@@ -31,3 +34,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: store-bilder, path: store-out }
+      - name: Bilder auf den Zweig legen
+        if: always()
+        run: |
+          mkdir -p store/bilder && cp store-out/*.png store/bilder/ || exit 0
+          git config user.name gamingdoodz; git config user.email gamingdoodz@users.noreply.github.com
+          git add store/bilder && git commit -qm "Store-Bilder aufgenommen" && git push -q origin HEAD:store-bilder
