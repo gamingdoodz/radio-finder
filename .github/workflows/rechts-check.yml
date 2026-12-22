@@ -22,7 +22,7 @@ jobs:
           while read -r name url; do
             [ -z "$name" ] && continue
             txt=$(curl -fsSL --max-time 60 -A "Mozilla/5.0" "$url" 2>/dev/null \
-              | sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' | tr -s '[:space:]' ' ') || txt=""
+              | sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' | tr -s '[:space:]' '\n' | grep -vE '[0-9]|^.{25,}$' | tr '\n' ' ') || txt=""
             if [ ${#txt} -lt 200 ]; then echo "::warning::$name nicht abrufbar"; failed="$failed\n- $name: $url"; continue; fi
             new=$(printf '%s' "$txt" | sha256sum | cut -d' ' -f1)
             old=$(grep "^$name " docs/rechts-hashes.txt | cut -d' ' -f2)
