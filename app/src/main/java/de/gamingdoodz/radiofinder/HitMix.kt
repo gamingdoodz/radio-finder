@@ -625,7 +625,10 @@ class HitMix(
             // Sitzt der Mix seit 15 s auf einem gesperrten Sender (Sprache/Werbung) und nichts Passendes läuft: lieber auf einen Sender
             // der Richtung (z. B. Weihnachtssender) wechseln als stumm auf der Moderation zu hängen
             val cur = currentStationId
-            if (cur != null && genreIds.isNotEmpty() && (talkBan[cur]?.let { System.currentTimeMillis() - it > 15_000L } == true)) {
+            // Themen-Mix (Weihnachten/Kinder): läuft dort ein Lied ohne Thema, auch nach 20 s auf einen Sender der Richtung, nicht ewig dabeibleiben
+            val offTheme = themeOnly && System.currentTimeMillis() - switchedAt > 20_000L &&
+                LiveIndex.get(cur ?: "")?.title?.let { LiveIndex.isMusic(it) && themeWords?.containsMatchIn(it) != true } == true
+            if (cur != null && genreIds.isNotEmpty() && (offTheme || talkBan[cur]?.let { System.currentTimeMillis() - it > 15_000L } == true)) {
                 val alt = genreFallback(stations.filter { it.id in genreIds && it.id != cur }.shuffled())
                 if (alt != null) { switchedAt = System.currentTimeMillis(); confirmed = false; switchTo(alt); return }
             }
