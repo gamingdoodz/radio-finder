@@ -621,7 +621,16 @@ class HitMix(
             takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()
         }
         // Inzwischen von Hand umgeschaltet: der neue Sender gilt, nicht weiter "warten"
-        if (!done && g == gen && at == switchedAt) waitingForNext = true
+        if (!done && g == gen && at == switchedAt) {
+            // Sitzt der Mix seit 15 s auf einem gesperrten Sender (Sprache/Werbung) und nichts Passendes läuft: lieber auf einen Sender
+            // der Richtung (z. B. Weihnachtssender) wechseln als stumm auf der Moderation zu hängen
+            val cur = currentStationId
+            if (cur != null && genreIds.isNotEmpty() && (talkBan[cur]?.let { System.currentTimeMillis() - it > 15_000L } == true)) {
+                val alt = genreFallback(stations.filter { it.id in genreIds && it.id != cur }.shuffled())
+                if (alt != null) { switchedAt = System.currentTimeMillis(); confirmed = false; switchTo(alt); return }
+            }
+            waitingForNext = true
+        }
     }
 
     private val oddTitleAt = HashMap<String, Long>()
