@@ -54,7 +54,7 @@ jobs:
           Sender-RTL https://www.rtl.de/cms/nutzungsbedingungen.html
           LIST
           if [ -n "$changed$failed" ]; then
-            printf 'Geändert seit dem letzten Check:%b\n\nNicht abrufbar (Adresse prüfen oder von Hand ansehen):%b\n\nBitte lesen und mit docs/ARCHITEKTUR-CHECK.md Abschnitt 11 vergleichen. (Auch Kleinigkeiten wie Datum/Layout lösen aus.)' "$changed" "$failed" > body.txt
+            printf 'Geändert seit dem letzten Check:%b\n\nNicht abrufbar (Adresse prüfen oder von Hand ansehen):%b\n\nBitte lesen und mit docs/ARCHITEKTUR-CHECK.md Abschnitt 11 vergleichen. (Auch Kleinigkeiten wie Datum/Layout lösen aus.)\n\nBei Problem mit einer Quelle: in hitradar-schalter/schalter.json unter \"quellen\" diese auf false setzen (Not-Aus je Quelle, siehe docs/BETRIEB.md).' "$changed" "$failed" > body.txt
             gh issue create --title "Rechts-Check: Monatsbericht" --body-file body.txt
           fi
           git config user.name gamingdoodz

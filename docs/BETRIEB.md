@@ -77,3 +77,6 @@ Workflow **Rechts-Check** läuft monatlich (1., 7:20 UTC) und vergleicht Bedingu
 
 ## 7. Wenn Betreiber nichts mehr zahlt
 Alles oben läuft mit GitHub (kostenlos), Google Play (Entwicklerkonto, einmalig bezahlt) und dem Server. Ohne Claude bleibt: Diagnosen mit anderer KI auswerten (Abschnitt 2), Werte im Schalter setzen (3), bei Bedarf Code-Änderungen von einer KI oder einem Menschen nach dieser Anleitung machen lassen (Regeln oben, Tests müssen grün sein). Die App selbst läuft ohne Eingriffe weiter.
+
+## Not-Aus je Quelle
+In `hitradar-schalter/schalter.json` Feld `"quellen"` anlegen, z. B. `"quellen": {"jamendo": false}`: nur diese Quelle ist aus, Rest läuft. Namen: jamendo, archive, verkehr, lautfm, deezer, audius, itunes, radiobrowser. Zurück: `true` oder Eintrag löschen. Bei Rechts-Check-Issue zuerst betroffene Quelle so abschalten, dann prüfen. Nur Betreiber ändert die Datei.

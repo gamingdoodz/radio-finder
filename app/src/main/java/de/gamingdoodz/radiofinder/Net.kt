@@ -9,6 +9,7 @@ import java.net.URL
 object Net {
     /** Lädt eine Seite als Text (höchstens maxBytes), oder null bei Fehler. */
     fun get(url: String, connectMs: Int = 8000, readMs: Int = 12000, maxBytes: Int = 4_000_000): String? = try {
+        if (!Schalter.urlErlaubt(url)) return null
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = connectMs
         c.readTimeout = readMs
