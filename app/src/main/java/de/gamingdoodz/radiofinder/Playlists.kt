@@ -184,6 +184,13 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "22. Dezember – Version 1.0.550" to listOf(
+            "Mix: bleibt nicht mehr stumm auf einem Sender mit Sprache hängen, Weihnachts- und Kinder-Mix verlassen Lieder ohne Thema",
+            "Liedende wird je Sender gelernt, Gesang am Liedanfang wird nicht mehr als Sprache gewertet",
+            "„Mehr wie“ ein Weihnachtslied bleibt bei Weihnachtsliedern; Live-Karten nur mit genug Restzeit (Regler in Mix-Regeln)",
+            "Player zeigt im Hit-Mix das nächste Lied („Als Nächstes“); Sendersuche findet auch „Radio in München“",
+            "Diagnose bleibt mehrere Tage; Laufleiste verschwindet nach dem Liedende; weniger Akku bei Bildschirm aus",
+        ),
         "19. Dezember – Version 1.0.508" to listOf(
             "Aufgeräumt: Musik zeigt nur noch Jetzt im Radio, Für dich (Mixe und Playlists), Freie Musik und Entdecken-Kacheln",
             "Suchfeld nur noch im Tab Suche; Hörwelt mit Kacheln für Hörspiele, Hörbücher, Podcasts, Kinder, Nachrichten und Verkehr",
