@@ -316,6 +316,20 @@ object MixLogic {
         return if (durMs > 0) durMs - age < 90_000L else age > 120_000L
     }
 
+    /**
+     * Gemerkte Liedende-Abweichung eines Senders nachführen. Erste Messung gilt voll (statt nur zu einem Drittel),
+     * danach 1/3; eine Messung weit neben dem Gewohnten (>15 s) zählt nur 1/6 (Ausreißer: Werbung, Übergang).
+     */
+    fun nextEndOffset(old: Long, samples: Int, err: Long): Long {
+        val e = err.coerceIn(-20_000L, 20_000L)
+        val v = when {
+            samples <= 0 -> e
+            kotlin.math.abs(e - old) > 15_000L -> old + (e - old) / 6
+            else -> old + (e - old) / 3
+        }
+        return v.coerceIn(-20_000L, 20_000L)
+    }
+
     /** Wie viel vom Lied ist noch übrig (ms)? null = Länge unbekannt. */
     fun leftMs(ageMs: Long, durMs: Long): Long? = if (durMs > 0) durMs - ageMs else null
 
