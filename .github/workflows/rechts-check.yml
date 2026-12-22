@@ -35,7 +35,7 @@ jobs:
           done <<'LIST'
           RadioBrowser https://docs.radio-browser.info/
           Jamendo-AGB https://www.jamendo.com/legal/terms
-          Jamendo-API https://developer.jamendo.com/v3.0/license
+          Jamendo-API https://devportal.jamendo.com/api_terms_of_use
           Deezer https://developers.deezer.com/termsofuse
           Autobahn-API https://github.com/bundesAPI/autobahn-api
           laut.fm https://laut.fm/agb
@@ -47,6 +47,7 @@ jobs:
           Lizenz-Media3 https://raw.githubusercontent.com/androidx/media/release/LICENSE
           Lizenz-TensorFlow https://raw.githubusercontent.com/tensorflow/tensorflow/master/LICENSE
           Sender-ARD https://www.ard.de/nutzungsbedingungen/
+          Sender-ZDF https://www.zdf.de/nutzungsbedingungen
           Sender-Deutschlandradio https://www.deutschlandradio.de/nutzungsbedingungen.html
           Sender-AntenneBayern https://www.antenne.de/nutzungsbedingungen
           Sender-RockAntenne https://rockantenne.de/agb
