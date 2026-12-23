@@ -24,7 +24,7 @@ from aiohttp import web
 
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_STATIONS = int(os.environ.get("MAX_STATIONS", "12000"))
-CONCURRENCY = int(os.environ.get("CONCURRENCY", "250"))
+CONCURRENCY = min(160, int(os.environ.get("CONCURRENCY", "250")))   # 23.12.: ~600 offene Verbindungen bremsten andere Dienste (Empfang)
 
 # ---------- Serverabsprache mit Valdrakor (Details: docs/SERVER-ABSPRACHE.md im Valdrakor-Repo) ----------
 # Vorrang auf dem Server: Spiel vor Broker vor Hitradar vor Neuem. Das Spiel entscheidet.
