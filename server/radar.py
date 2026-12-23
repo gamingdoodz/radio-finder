@@ -1231,7 +1231,6 @@ async def icecast_titles(session, key: str):
             if r.status != 200:
                 return None
             raw = await r.content.read(300_000)
-            BW["frei"] -= len(raw)
             data = json.loads(raw)
         src = data.get("icestats", {}).get("source")
         if src is None:
@@ -1281,6 +1280,7 @@ async def shoutcast_titles(session, key: str):
 
 # Empfangs-Grenze für Sender-Abfragen (23.12.: ohne Grenze ~47 Mbit/s, andere Dienste auf dem Server kamen kaum noch durch)
 BW = {"t": time.time(), "frei": 0.0}
+RX = {"bytes": 0, "t": time.time()}
 BW_MAX = float(os.environ.get("BW_MAX", "3000000"))     # Bytes/s
 
 
@@ -1303,7 +1303,6 @@ async def icy_title(session, u: str):
             if r.status != 200 or not (0 < metaint <= 128_000):
                 return None
             for _ in range(2 if metaint <= 8_000 else 1):   # Icecast/Shoutcast schicken den Titel schon im ersten Block
-                BW["frei"] -= metaint + 1
                 await r.content.readexactly(metaint)
                 n = (await r.content.readexactly(1))[0]
                 if n == 0:
@@ -1594,7 +1593,14 @@ async def worker(session, ids):
 
 async def scanner():
     conn = aiohttp.TCPConnector(limit=CONCURRENCY, limit_per_host=20, ttl_dns_cache=600, ssl=False)
-    async with aiohttp.ClientSession(connector=conn, headers={"User-Agent": UA}) as session:
+    # read_bufsize klein: aiohttp liest sonst je Verbindung bis ~128 KB im Voraus (23.12.: ~140 KB je Abfrage statt ~20 KB)
+    tr = aiohttp.TraceConfig()
+
+    async def _rx(_s, _c, p):
+        RX["bytes"] += len(p.chunk)
+        BW["frei"] -= len(p.chunk)
+    tr.on_response_chunk_received.append(_rx)
+    async with aiohttp.ClientSession(connector=conn, headers={"User-Agent": UA}, read_bufsize=8192, trace_configs=[tr]) as session:
         SHARED["session"] = session
         load_charts()
         CORE.setdefault("cap", 15.0)      # sinnvoller Start statt 5 (Kernliste ~840 statt ~280 Sender)
@@ -2167,7 +2173,7 @@ async def h_health(_):
                               "spar": SPAR["low"], "modus": SPAR["modus"], "modus_quelle": SPAR["quelle"], "meldung": MELDUNG["jetzt"],
                               "hinweise": len(HINWEISE["liste"]), "hinweise_wichtig": HINWEISE["wichtig"],
                               "spiel_stufe": SPAR["stufe"], "kern": len(CORE["ids"]), "abfragen_s": CORE["rate"], "leistung_s": CORE.get("cap", 0),
-                              "anfang_bekannt": sum(1 for _, n in fresh() if n.get("exact")), "nur_datenstrom": len(icy_only)})
+                              "rx_mb": round(RX["bytes"] / 1e6), "rx_s": round(time.time() - RX["t"]), "anfang_bekannt": sum(1 for _, n in fresh() if n.get("exact")), "nur_datenstrom": len(icy_only)})
 
 
 _search_cache: dict = {}  # Suchwörter -> (Zeit, Antwort)
