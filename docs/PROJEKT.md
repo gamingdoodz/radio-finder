@@ -275,3 +275,4 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 - 23.12.: Hauptursache der Last: aiohttp las je Abfrage bis ~128 KB im Voraus → read_bufsize=8192, /health zeigt rx_mb (Empfang der Sender-Abfragen seit Start).
 - 23.12.: Valdrakor nur eine Fassung je Lied (Datei aus lieder.json, sonst _de), keine Sprachwahl.
 - 23.12.: Trace zeigte: radar liest selbst nur ~1 MB/min, Server-Empfang aber 43 Mbit/s → Kernel-Puffer (Sender-Burst nach Anfrage). KleinConnector: SO_RCVBUF/TCP_WINDOW_CLAMP 8 KB je Verbindung.
+- 23.12.: icy_title nimmt http statt https, wenn der Sender dort ohne Weiterleitung Metadaten liefert (Cache je Host, 24 h bei Nein): spart TLS-Aufbau (CPU+Daten). 454 von 555 radar-Verbindungen waren TLS.
