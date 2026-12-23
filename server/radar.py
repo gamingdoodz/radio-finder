@@ -2427,8 +2427,35 @@ async def h_gone(_):
     return web.Response(status=410, text="Abgeschaltet")
 
 
+# Schutz vor Spam/Überlastung: je Adresse höchstens N Abfragen pro Minute (aufwendige Wege strenger). Hinter Caddy zählt die letzte X-Forwarded-For-Adresse.
+_rl: dict = {}
+_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw"}
+
+
+@web.middleware
+async def rate_limit(req, handler):
+    if req.path == "/alexa" or req.path == "/health":
+        return await handler(req)
+    ip = req.remote or "?"
+    if ip in ("127.0.0.1", "::1"):
+        ip = (req.headers.get("X-Forwarded-For") or ip).split(",")[-1].strip()
+    heavy = req.path in _RL_HEAVY
+    limit = 40 if heavy else 300
+    t = time.time()
+    key = (ip, heavy)
+    ent = _rl.get(key)
+    if not ent or t - ent[0] >= 60:
+        if len(_rl) > 20000:
+            _rl.clear()
+        ent = _rl[key] = [t, 0]
+    ent[1] += 1
+    if ent[1] > limit:
+        return web.Response(status=429, text="zu viele Anfragen\n", headers={"Retry-After": "60"})
+    return await handler(req)
+
+
 async def main():
-    app = web.Application()
+    app = web.Application(middlewares=[rate_limit], client_max_size=64 * 1024)
     app.add_routes([web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
                     web.get("/sync", h_sync), web.get("/charts", h_charts),
                     web.get("/similar", h_similar), web.get("/wish", h_wish),
