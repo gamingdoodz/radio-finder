@@ -184,6 +184,10 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "23. Dezember – Version 1.0.565" to listOf(
+            "Neu: Hitradar Originals – eigene, KI-erzeugte Musik von gamingdoodz (ACE-Step 1.5) mit Playlists, auf Musik und in Android Auto",
+            "Lieder kommen nach und nach dazu, sobald der Server sie hat",
+        ),
         "22. Dezember – Version 1.0.550" to listOf(
             "Mix: bleibt nicht mehr stumm auf einem Sender mit Sprache hängen, Weihnachts- und Kinder-Mix verlassen Lieder ohne Thema",
             "Liedende wird je Sender gelernt, Gesang am Liedanfang wird nicht mehr als Sprache gewertet",
