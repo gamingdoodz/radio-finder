@@ -260,7 +260,8 @@ object LiveIndex {
         // Sonderfälle (zusammengeschrieben "radio7"/"acdc", Ein-Buchstaben-Wörter): alle Titel durchgehen, vor Tippfehlern
         val hits = viaIndex(false).ifEmpty { fresh().filter { MixLogic.searchMatches(it.normalized, words) } }
             .ifEmpty { viaIndex(true) }
-        return hits.sortedByDescending { it.since }
+        val home = Region.home()
+        return hits.sortedWith(compareByDescending<Now> { it.station.country.uppercase() in home }.thenByDescending { it.since })
     }
 
     /** Läuft dieser Song (Titel + Künstler) gerade irgendwo? */
