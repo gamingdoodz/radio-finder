@@ -2220,7 +2220,7 @@ class MainActivity : ComponentActivity() {
         ))
         foldGroup("Hilfe", R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
-                newsSheet(0)
+                newsSheet(-1)
             },
             Row.Setting(R.drawable.ic_radar, "So funktioniert's", "Kurze Einführung in 4 Schritten") { intro(0) },
             Row.Setting(R.drawable.ic_radar, "Diagnose (Wechsel-Protokoll)", "Wann und warum der Hit-Mix gewechselt oder stumm geschaltet hat") {
@@ -3086,10 +3086,15 @@ class MainActivity : ComponentActivity() {
 
     /** Neuerungen im App-Stil: ein Monat pro Fenster, Symbol je Punkt, unten "Früher". */
     private fun newsSheet(i: Int) {
+        if (i < 0) {
+            sheet("Neuerungen", "Nach Datum, neueste zuerst", null, "", false, null,
+                Changes.list.mapIndexed { k, (t, items) -> Option(R.drawable.ic_sparkle, t.substringBefore(" – "), "${t.substringAfter(" – ")} · ${items.size} Neuerungen") { newsSheet(k) } })
+            return
+        }
         val (title, items) = Changes.list.getOrNull(i) ?: return
         val icons = listOf(R.drawable.ic_sparkle, R.drawable.ic_bolt, R.drawable.ic_radio, R.drawable.ic_star, R.drawable.ic_heart, R.drawable.ic_eq)
         val opts = items.mapIndexed { k, t -> Option(icons[k % icons.size], t, null) {} }.toMutableList()
-        if (i + 1 < Changes.list.size) opts.add(Option(R.drawable.ic_back, "Früher: " + Changes.list[i + 1].first, null) { newsSheet(i + 1) })
+        opts.add(Option(R.drawable.ic_back, "Alle Daten", null) { newsSheet(-1) })
         sheet("Neuerungen", title, null, "", false, null, opts)
     }
 
