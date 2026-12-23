@@ -146,7 +146,7 @@ object LiveIndex {
         val plays = Radar.chartPlays[n.normalized] ?: 0
         val c = n.station.country.uppercase()
         // Heimat vorne (DE/AT/CH/LI/LU), Ausland nach hinten; unbekannte Nischen-Titel (kein Chart, nur ein Sender) nach hinten
-        val home = if (c.isEmpty()) 0L else if (c in Region.home() || c == "LU") 300_000L else if (plays == 0) -1_500_000L else -300_000L
+        val home = if (c.isEmpty()) 0L else if (c in Region.home() || c == "LU") 300_000L + (if (c == Region.country()) 100_000L else 0L) else if (c in Region.related()) -300_000L else if (plays == 0) -1_500_000L else -300_000L
         val niche = if (plays == 0 && (pop[n.normalized] ?: 1) <= 1) -200_000L else 0L
         return ((pop[n.normalized] ?: 1) - 1).coerceAtMost(6) * 60_000L +
             plays.coerceAtMost(200) * 1_500L + home + niche -

@@ -20,22 +20,25 @@ object Region {
     fun regionKey() = current
 
     /** Vom Nutzer gewähltes Heimatland ("" = automatisch). */
-    @Volatile private var homePref = ""
+    @Volatile private var homePref = emptyList<String>()
     val countries = listOf("DE" to "Deutschland", "AT" to "Österreich", "CH" to "Schweiz", "US" to "USA", "GB" to "Großbritannien",
         "IE" to "Irland", "CA" to "Kanada", "AU" to "Australien", "FR" to "Frankreich", "IT" to "Italien", "ES" to "Spanien",
         "NL" to "Niederlande", "PL" to "Polen", "TR" to "Türkei", "BR" to "Brasilien")
 
-    fun load(c: Context) { current = Settings.region(c); homePref = Settings.homeCountry(c) }
-    fun homeLabel() = countries.firstOrNull { it.first == homePref }?.second ?: "Automatisch"
+    fun load(c: Context) { current = Settings.region(c); homePref = Settings.homeCountries(c) }
+    fun homeLabel() = if (homePref.isEmpty()) "Automatisch" else homePref.joinToString(", ") { k -> countries.firstOrNull { it.first == k }?.second ?: k }
+
+    /** Länder mit gleicher Sprache wie die Heimat plus Englisch: nach der Heimat, vor dem Rest. */
+    fun related(): Set<String> = (if (home().any { it in dach }) dach else emptySet()) + english
 
     /** Land für "bekannte Lieder": DE bei Deutsch-Einstellung, sonst Land des Handys (Sprache/Region, kein Standort). */
-    fun country(): String = if (homePref.isNotEmpty()) homePref else when (current) {
+    fun country(): String = if (homePref.isNotEmpty()) homePref.first() else when (current) {
         "dach", "dach_en" -> "DE"
         else -> java.util.Locale.getDefault().country.uppercase().let { if (it.length == 2) it else "DE" }
     }
 
     /** Heimat-Länder des Nutzers: in DE/AT/CH die DACH-Länder, sonst das eigene Land (aus Einstellung/Handy-Region, kein Standort). */
-    fun home(): Set<String> = country().let { if (it in dach) setOf("DE", "AT", "CH", "LI") else setOf(it) }
+    fun home(): Set<String> = if (homePref.isNotEmpty()) homePref.toSet() else country().let { if (it in dach) setOf("DE", "AT", "CH", "LI") else setOf(it) }
 
     fun label(c: Context) = when (Settings.region(c)) { "dach" -> "DE, AT, CH"; "eu" -> "Europa"; "dach_en" -> "DE, AT, CH + Englisch"; "all" -> "Weltweit"; else -> "DE, AT, CH" }
 

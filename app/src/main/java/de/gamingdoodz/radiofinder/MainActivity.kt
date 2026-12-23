@@ -2473,17 +2473,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun homeCountrySheet() {
-        sheet("Mein Land", "Sender und Hits von dort kommen zuerst", null, "", false, null,
-            (listOf("" to "Automatisch (Land des Handys)") + Region.countries).map { (key, n) ->
-                Option(if (key == Settings.homeCountry(this)) R.drawable.ic_play else R.drawable.ic_radio, n, "") {
-                    Settings.setHomeCountry(this, key)
-                    Region.load(this)
-                    LiveIndex.invalidate()
-                    Radar.resetSync()
-                    lifecycleScope.launch { Radar.sync(force = true); render() }
-                    render()
+        val cur = Settings.homeCountries(this)
+        sheet("Mein Land", "Mehrere möglich: die Ersten zuerst, dann gleiche Sprache und Englisch", null, "", false, null,
+            listOf(Option(if (cur.isEmpty()) R.drawable.ic_play else R.drawable.ic_radio, "Automatisch", "Land des Handys, dann gleiche Sprache, dann Englisch") {
+                Settings.setHomeCountries(this, emptyList()); homeCountryApply()
+            }) + Region.countries.map { (key, n) ->
+                Option(if (key in cur) R.drawable.ic_play else R.drawable.ic_radio, n, "") {
+                    Settings.setHomeCountries(this, if (key in cur) cur - key else cur + key); homeCountryApply()
                 }
             })
+    }
+
+    private fun homeCountryApply() {
+        Region.load(this)
+        LiveIndex.invalidate()
+        Radar.resetSync()
+        lifecycleScope.launch { Radar.sync(force = true); render() }
+        render()
+        homeCountrySheet()
     }
 
     private fun klangSheet() {
