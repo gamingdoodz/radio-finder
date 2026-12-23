@@ -25,6 +25,7 @@ object Radar {
      * Die eingebauten Adressen bleiben immer als letzter Rückfall dabei.
      */
     private val configUrls = listOf(
+        "https://raw.githubusercontent.com/gamingdoodz/hitradar-schalter/main/servers.json",
         "https://raw.githubusercontent.com/gamingdoodz/radio-finder/main/config/servers.json",
         "https://cdn.jsdelivr.net/gh/gamingdoodz/radio-finder@main/config/servers.json",
     )
