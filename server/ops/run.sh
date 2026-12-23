@@ -1,5 +1,6 @@
 #!/bin/bash
 # Nur lesen: Verbindungen und Empfang von radar (60 s messen).
+sleep 240   # erst warm laufen lassen
 PID=$(systemctl show -p MainPID --value radar)
 echo "Verbindungen radar: $(ss -tnp 2>/dev/null | grep -c "pid=$PID,")  (davon ESTAB: $(ss -tnp state established 2>/dev/null | grep -c "pid=$PID,"))"
 echo "Verbindungen gesamt: $(ss -tn | wc -l)"

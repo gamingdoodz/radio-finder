@@ -14,6 +14,7 @@ import gzip
 import html
 import json
 import os
+import socket
 import re
 import time
 import unicodedata
@@ -1278,6 +1279,21 @@ async def shoutcast_titles(session, key: str):
         return None
 
 
+class KleinConnector(aiohttp.TCPConnector):
+    """Kleiner Empfangspuffer je Verbindung: Sender schicken nach der Anfrage sofort einen großen Vorrat (Burst),
+    der sonst im Kernel landet, obwohl wir nach ~20 KB schließen (Test: halbiert den Empfang)."""
+    async def _wrap_create_connection(self, *a, **k):
+        tr, pr = await super()._wrap_create_connection(*a, **k)
+        try:
+            so = tr.get_extra_info("socket")
+            if so:
+                so.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8192)
+                so.setsockopt(socket.IPPROTO_TCP, socket.TCP_WINDOW_CLAMP, 8192)
+        except Exception:
+            pass
+        return tr, pr
+
+
 # Empfangs-Grenze für Sender-Abfragen (23.12.: ohne Grenze ~47 Mbit/s, andere Dienste auf dem Server kamen kaum noch durch)
 BW = {"t": time.time(), "frei": 0.0}
 RX = {"bytes": 0, "t": time.time()}
@@ -1592,7 +1608,7 @@ async def worker(session, ids):
 
 
 async def scanner():
-    conn = aiohttp.TCPConnector(limit=CONCURRENCY, limit_per_host=20, ttl_dns_cache=600, ssl=False)
+    conn = KleinConnector(limit=CONCURRENCY, limit_per_host=20, ttl_dns_cache=600, ssl=False)
     # read_bufsize klein: aiohttp liest sonst je Verbindung bis ~128 KB im Voraus (23.12.: ~140 KB je Abfrage statt ~20 KB)
     tr = aiohttp.TraceConfig()
 
