@@ -1642,6 +1642,7 @@ class PlaybackService : MediaLibraryService() {
                     Genres.all.filter { it.key != "kids" }.forEach { add(hitMixItem(it.key, it.name, "Hit-Mix", "Genres")) }
                     val g = "Mehr Musik"
                     add(folderItem("playlists", "🎶 Alle Playlists").inGroup(g))
+                    add(folderItem("valdrakor", "🎮 Valdrakor (gamingdoodz)").inGroup(g))
                     add(folderItem(FREE_ID, "🎵 Freie Musik – Charts").inGroup(g))
                     add(folderItem(FREEGENRES_ID, "♾️ Freie Musik endlos").inGroup(g))
                     add(folderItem(KIDS_ID, "🧸 Kinderlieder").inGroup(g))
@@ -1693,6 +1694,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 HITS_ID -> Scanner.lastHits.map { it.station.toEntry(it.title).toMediaItem() }
                 KIDS_ID -> listOf(hitMixItem("kids", "Kinder-Hit-Mix", "Nur Kinderlieder")) + kidsEntries().map { it.toMediaItem() }
+                "valdrakor" -> Radar.valdrakor().map { it.toMediaItem() }
                 FREE_ID -> FreeMusic.charts().map { it.toMediaItem() }
                 POPULAR_ID -> StationRepository.load(applicationContext).take(50).map { it.toEntry().toMediaItem() }
                 FREEGENRES_ID -> FREE_TAGS.map { (name, tag) -> folderItem("ftag:$tag", name) }

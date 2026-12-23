@@ -21,6 +21,17 @@ if ! grep -q "^$DOM:8080" /etc/caddy/Caddyfile 2>/dev/null \
   systemctl reload caddy || sed -i "/^$DOM:8080/,/^}/d" /etc/caddy/Caddyfile
 fi
 
+# Valdrakor-Lieder (nur lesend vom Spiel) in Hitradars eigenen Ordner kopieren, Caddy liefert sie statisch aus (keine Last auf radar)
+mkdir -p /var/lib/hitradar/valdrakor && chmod 755 /var/lib/hitradar /var/lib/hitradar/valdrakor
+python3 "$REPO/server/valdrakor-sync.py" || true
+if ! grep -q valdrakor.snip /etc/caddy/Caddyfile 2>/dev/null; then
+  printf 'handle /valdrakor/* {\n    root * /var/lib/hitradar\n    header Cache-Control "public, max-age=86400"\n    file_server\n}\n' > /etc/caddy/valdrakor.snip
+  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.vor-valdrakor
+  sed -i 's|^\([[:space:]]*\)reverse_proxy localhost:8081|\1import /etc/caddy/valdrakor.snip\n&|' /etc/caddy/Caddyfile
+  if caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then systemctl reload caddy
+  else cp /etc/caddy/Caddyfile.vor-valdrakor /etc/caddy/Caddyfile; fi
+fi
+
 OLD=${1:-$(git rev-parse HEAD)}
 # main kann neu geschrieben sein: nicht pullen, sondern genau den Stand von GitHub übernehmen
 # Stand kommt per Bau-Lauf (Bündel) oder, solange das Repo öffentlich ist, von GitHub
