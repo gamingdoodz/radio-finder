@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
  * Die Liste liegt im Projekt (server/blocklist.txt) und wird einmal am Tag geholt.
  */
 object Blocklist {
-    private const val URL = "https://raw.githubusercontent.com/gamingdoodz/radio-finder/main/server/blocklist.txt"
+    private const val URL = "https://raw.githubusercontent.com/gamingdoodz/hitradar-schalter/main/blocklist.txt"
     @Volatile private var entries: List<String> = emptyList()
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("blocklist", Context.MODE_PRIVATE)
