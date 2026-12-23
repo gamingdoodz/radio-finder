@@ -1,5 +1,7 @@
 # Hitradar ohne Claude betreiben
 
+> Repo privat stellen: siehe docs/PRIVAT.md (APK-Link dort).
+
 Für Betreiber oder jede andere KI/Person. Nur Namen von Geheimnissen, nie Werte. Stand: 22.12.2026. Mehr Details: `docs/PROJEKT.md`.
 
 ## Regeln (immer)
