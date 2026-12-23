@@ -293,7 +293,7 @@ object Radar {
                 val f = o.optJSONObject("dateien") ?: return@mapNotNull null
                 val file = (if (en) f.optString("en") else "").ifBlank { f.optString("de") }.ifBlank { return@mapNotNull null }
                 val title = (if (en) o.optString("titel_en") else "").ifBlank { o.optString("titel") }
-                Entry("vd:" + o.optString("id"), Kind.TRACK, title, "gamingdoodz · Valdrakor", "$base/valdrakor/$file", "", title)
+                Entry("vd:" + o.optString("id"), Kind.TRACK, title, "gamingdoodz · Valdrakor · KI-erzeugt (ACE-Step 1.5)", "$base/valdrakor/$file", "", title)
             }
         }.getOrDefault(emptyList())
     }
