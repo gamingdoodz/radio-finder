@@ -1230,7 +1230,9 @@ async def icecast_titles(session, key: str):
         async with session.get(f"{key}/status-json.xsl", timeout=aiohttp.ClientTimeout(total=4)) as r:
             if r.status != 200:
                 return None
-            data = json.loads(await r.content.read(1_000_000))
+            raw = await r.content.read(300_000)
+            BW["frei"] -= len(raw)
+            data = json.loads(raw)
         src = data.get("icestats", {}).get("source")
         if src is None:
             return None
@@ -1277,14 +1279,31 @@ async def shoutcast_titles(session, key: str):
         return None
 
 
+# Empfangs-Grenze für Sender-Abfragen (23.12.: ohne Grenze ~47 Mbit/s, andere Dienste auf dem Server kamen kaum noch durch)
+BW = {"t": time.time(), "frei": 0.0}
+BW_MAX = float(os.environ.get("BW_MAX", "2000000"))     # Bytes/s
+
+
+async def bw_wait():
+    while True:
+        t = time.time()
+        BW["frei"] = min(BW_MAX * 2, BW["frei"] + (t - BW["t"]) * BW_MAX)
+        BW["t"] = t
+        if BW["frei"] > 0:
+            return
+        await asyncio.sleep(0.2)
+
+
 async def icy_title(session, u: str):
+    await bw_wait()
     try:
         async with session.get(u, headers={"Icy-MetaData": "1"},
                                timeout=aiohttp.ClientTimeout(total=5, sock_connect=3, sock_read=3)) as r:
             metaint = int(r.headers.get("icy-metaint", "0") or 0)
             if r.status != 200 or not (0 < metaint <= 128_000):
                 return None
-            for _ in range(2):
+            for _ in range(2 if metaint <= 32_000 else 1):
+                BW["frei"] -= metaint + 1
                 await r.content.readexactly(metaint)
                 n = (await r.content.readexactly(1))[0]
                 if n == 0:
