@@ -1461,10 +1461,19 @@ def update_core():
         if t - seen > 3 * 3600:
             song_seen.pop(sid, None)
             continue
-        if sid not in pos:
+        if sid not in pos or is_wort(sid):
             continue
         cand.append((0 if ccs.get(sid) in ("DE", "AT", "CH") else 1, pos[sid], sid))
     cand.sort()
+    # Dubletten (gleicher Sendername in anderer Qualität/URL) nehmen nur einen Platz: DACH zuerst, dann der Rest
+    gesehen, uniq, byid = set(), [], ids_map()
+    for c in cand:
+        nm = normalize((byid.get(c[2]) or {}).get("name", "")) or c[2]
+        if nm in gesehen:
+            continue
+        gesehen.add(nm)
+        uniq.append(c)
+    cand = uniq
     alt = CORE["ids"]
     CORE["ids"] = {sid for _, _, sid in cand[:size]}
     rest = max(1, len(stations) - len(CORE["ids"]))
