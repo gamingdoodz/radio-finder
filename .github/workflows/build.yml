@@ -68,6 +68,7 @@ jobs:
       # APK für Selbst-Update (Nicht-Play-Installs) auf den Server legen; nur ein Kopiervorgang, kaum Last
       - name: APK auf den Server legen
         continue-on-error: true
+        timeout-minutes: 6
         env:
           KEY_B64: ${{ secrets.SERVER_KEY }}
           N: ${{ github.run_number }}
