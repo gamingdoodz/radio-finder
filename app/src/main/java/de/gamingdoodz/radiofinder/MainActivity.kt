@@ -1621,12 +1621,12 @@ class MainActivity : ComponentActivity() {
     private var valdrakorList: List<Radar.VdList>? = null
     private var valdrakorLoading = false
 
-    /** Valdrakor: Playlists des Spiels als Reihe (Lieder von gamingdoodz, Liste kommt vom Server, nur wenn vorhanden). */
+    /** Hitradar Originals (aktuell die Valdrakor-Lieder): Playlists als Reihe (Lieder von gamingdoodz, Liste kommt vom Server, nur wenn vorhanden). */
     private fun addValdrakor() {
         val list = valdrakorList
         if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor(); if (valdrakorList!!.isNotEmpty()) render() }; return }
         if (list.isEmpty()) return
-        rows.add(Row.Header("Valdrakor", "Lieder aus dem Spiel · gamingdoodz · KI-erzeugt"))
+        rows.add(Row.Header("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt"))
         rows.add(Row.Carousel(list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }))
     }
 
