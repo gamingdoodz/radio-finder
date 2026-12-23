@@ -23,6 +23,9 @@ def liste(name):
         return json.load(open(os.path.join(HERE, "../config", fn), encoding="utf-8")), "Repo"
 
 def main():
+    # Nachts 1-6 Uhr (oder beim ersten Mal) prüfen, sonst nichts anfragen
+    if os.path.exists(os.path.join(OUT, "songs.json")) and not 1 <= time.localtime().tm_hour < 6:
+        return 0
     songs, quelle = liste("lieder.json")
     pl, _ = liste("playlists.json")
     os.makedirs(OUT, exist_ok=True)
@@ -34,8 +37,7 @@ def main():
             n = f"{i}_{lang}.ogg"; d = os.path.join(OUT, n)
             try:
                 if os.path.exists(d):
-                    files[lang] = n
-                    if int(get(BASE + n, "HEAD").headers.get("Content-Length", -1)) == os.path.getsize(d): continue
+                    files[lang] = n; continue  # vorhandene Dateien nie neu anfragen (Spielserver schonen)
                 elif lang == "en" and free < 3 << 30: continue  # Platte knapp: nur deutsch
                 with get(BASE + n, t=60) as r, open(d + ".tmp", "wb") as f:
                     while c := r.read(1 << 16): f.write(c)
