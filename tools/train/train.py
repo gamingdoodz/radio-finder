@@ -32,7 +32,10 @@ def get_music():
 
 def get_speech():
     tgz = f"{TMP}/dev.tgz"
-    urllib.request.urlretrieve("https://www.openslr.org/resources/12/dev-clean.tar.gz", tgz)
+    for i in range(6):
+        try: urllib.request.urlretrieve("https://www.openslr.org/resources/12/dev-clean.tar.gz", tgz); break
+        except Exception as e:
+            print("Download-Fehler", e); import time; time.sleep(20 * (i + 1))
     out = []
     with tarfile.open(tgz) as t:
         ms = [m for m in t.getmembers() if m.name.endswith(".flac")]

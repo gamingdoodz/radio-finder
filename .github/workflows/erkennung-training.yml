@@ -3,12 +3,17 @@ name: Erkennungsmodell trainieren
 # Nur Training mit freien Daten (LibriSpeech, FMA-Auszug); Ton nur im Läufer, nichts wird gespeichert/veröffentlicht
 on:
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Lauf-Nr., dessen real.npz benutzt wird (spart das Abhören)"
+        default: ""
   push:
     branches: [erkennung-training]
     paths: [tools/train/**, .github/workflows/erkennung-training.yml]
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   train:
@@ -20,7 +25,12 @@ jobs:
         with: { python-version: "3.11" }
       - run: sudo apt-get install -y -qq ffmpeg
       - run: pip install -q tensorflow-cpu numpy remotezip
+      - name: Alte Zahlen übernehmen
+        if: ${{ github.event.inputs.reuse_run != '' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download "${{ github.event.inputs.reuse_run }}" -R "$GITHUB_REPOSITORY" -n erkennung -D .
       - name: Kurz in echte Sender hören (nur Zahlen, kein Ton gespeichert)
+        if: ${{ github.event.inputs.reuse_run == '' }}
         run: python tools/train/sammeln.py
         env: { MINUTES: "75", STATIONS: "50" }
       - run: python tools/train/train.py
