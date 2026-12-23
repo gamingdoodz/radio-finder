@@ -62,7 +62,10 @@ class SoundProbe(private val context: Context) {
     }
 
     /** MUSIC, TALK oder UNKNOWN (auch bei jedem Fehler: dann nicht ablehnen). */
-    companion object { @Volatile var inCar = false }
+    companion object {
+        @Volatile var inCar = false
+        private var cached: Interpreter? = null   // Modell einmal laden statt bei jedem Vorhören (spart CPU/Akku)
+    }
 
     suspend fun listen(url: String): SoundSense.State {
         if (inCar) { if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} im Auto übersprungen"); return SoundSense.State.UNKNOWN }
@@ -76,6 +79,8 @@ class SoundProbe(private val context: Context) {
             }
             withContext(Dispatchers.Main) {
                 player = ExoPlayer.Builder(context, factory)
+                    .setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(2_000, 4_000, 1_000, 1_000).build())   // nur wenige Sekunden laden (spart Daten)
                     .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context)))
                     .setLooper(Looper.getMainLooper()).build().apply {
                         volume = 0f
@@ -95,11 +100,16 @@ class SoundProbe(private val context: Context) {
     }
 
     private fun classify(list: List<FloatArray>): SoundSense.State {
-        var ip: Interpreter? = null
+        try { return synchronized(SoundProbe::class.java) { classifyWith(list) } } catch (_: Throwable) { cached = null; return SoundSense.State.UNKNOWN }
+    }
+
+    private fun classifyWith(list: List<FloatArray>): SoundSense.State {
         try {
-            val bytes = context.assets.open("yamnet.tflite").use { it.readBytes() }
-            val model = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); rewind() }
-            ip = Interpreter(model, Interpreter.Options().setNumThreads(1))
+            val ip = cached ?: run {
+                val bytes = context.assets.open("yamnet.tflite").use { it.readBytes() }
+                val model = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); rewind() }
+                Interpreter(model, Interpreter.Options().setNumThreads(1)).also { cached = it }
+            }
             val shape = ip.getInputTensor(0).shape()
             if (shape.size != 1 || shape[0] != WINDOW) { ip.resizeInput(0, intArrayOf(WINDOW)); ip.allocateTensors() }
             val inp = ByteBuffer.allocateDirect(WINDOW * 4).order(ByteOrder.nativeOrder())
@@ -122,7 +132,8 @@ class SoundProbe(private val context: Context) {
                 else -> SoundSense.State.UNKNOWN
             }
         } catch (_: Throwable) {
+            cached = null
             return SoundSense.State.UNKNOWN
-        } finally { try { ip?.close() } catch (_: Throwable) {} }
+        }
     }
 }
