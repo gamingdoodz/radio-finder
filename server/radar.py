@@ -2438,7 +2438,7 @@ async def rate_limit(req, handler):
         return await handler(req)
     ip = req.remote or "?"
     if ip in ("127.0.0.1", "::1"):
-        ip = (req.headers.get("X-Forwarded-For") or ip).split(",")[-1].strip()
+        ip = (req.headers.get("CF-Connecting-IP") or req.headers.get("X-Forwarded-For") or ip).split(",")[-1].strip()
     heavy = req.path in _RL_HEAVY
     limit = 40 if heavy else 300
     t = time.time()
