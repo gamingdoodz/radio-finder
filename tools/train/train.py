@@ -109,7 +109,7 @@ def main():
     for t in (.3, .7):
         mk = (p < 1 - t) | (p > t); L.append(rep(f"neuer Kopf, nur sicher >{t}", (p > .5).astype(int), mk))
     if os.path.exists("real.npz"):
-        d = np.load("real.npz"); RS, ry, rst = d["S"], d["y"], d["st"]
+        d = np.load("real.npz"); RS, ry, rst, rsrc = d["S"], d["y"], d["st"], d["src"]
         sts = sorted(set(rst.tolist())); R.shuffle(sts); te = np.isin(rst, sts[:len(sts) // 2]); tr = ~te
         L += ["", f"## Echtes Radio (Etiketten aus Sendertiteln), ungesehene Sender: {te.sum()} Fenster (Musik {(ry[te]==0).sum()}, Sprache {(ry[te]==1).sum()})",
               "| Verfahren | Treffer | Anteil entschieden |", "|---|---|---|"]
@@ -121,6 +121,10 @@ def main():
         X2 = np.concatenate([(Etr - mu_) / sd_] + [(RS[tr] - mu_) / sd_] * 3); y2 = np.concatenate([ytr] + [ry[tr]] * 3)
         m2.fit(X2, y2, epochs=25, batch_size=64, verbose=0)
         L.append(f"| Kopf künstlich + echtes Radio | {((m2.predict((RS[te]-mu_)/sd_,verbose=0).ravel()>.5)==yt).mean():.3f} | 1.00 |")
+        pm = (m2.predict((RS[te]-mu_)/sd_,verbose=0).ravel()>.5).astype(int)
+        for nm, mk in (("Sprache aus Titeln (Nachrichten/Werbung)", rsrc[te]==1), ("Wiederholte Stücke = Werbung/Jingle", rsrc[te]==2)):
+            if mk.sum(): L.append(f"| Als Sprache erkannt: {nm} (n={mk.sum()}): Regel {(rr[mk]==1).mean():.2f}, Kopf {(pm[mk]==1).mean():.2f} | | |")
+        mk = rsrc[te]==0; L.append(f"| Fälschlich Sprache bei echter Musik (n={mk.sum()}): Regel {(rr[mk]==1).mean():.3f}, Kopf {(pm[mk]==1).mean():.3f} | | |")
         m = m2
     open("bericht.md", "w").write("\n".join(L)); print("\n".join(L))
     W1, b1, W2, b2 = [w.tolist() for w in m.get_weights()]
