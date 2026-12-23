@@ -2231,6 +2231,7 @@ class MainActivity : ComponentActivity() {
         val mine = Services.all.filter { it.key in Services.mine(this) }
         foldGroup("Wiedergabe", R.drawable.ic_radio, "Länder, Qualität, Klang, Musik-Apps", listOf(
             Row.Setting(R.drawable.ic_radio, "Sender aus welchen Ländern", "Z. B. nur deutschsprachige Sender", value = Region.label(this)) { regionSheet() },
+            Row.Setting(R.drawable.ic_radio, "Mein Land", "Dort laufende Sender und Hits werden bevorzugt", value = Region.homeLabel()) { homeCountrySheet() },
             Row.Setting(R.drawable.ic_eq, "Audioqualität", if (q == 3) "Gerade: " + (if (Settings.highQuality(this)) "Hoch (WLAN)" else "Normal (mobil)") else "Für freie Musik",
                 value = listOf("Datensparend", "Normal", "Hoch", "Automatisch")[q.coerceIn(0, 3)]) { qualitySheet() },
             Row.Setting(R.drawable.ic_eq, "Klang", "Automatisch je nach Lautsprecher, Kopfhörer, Auto", value = Klang.label(this)) { klangSheet() },
@@ -2464,6 +2465,20 @@ class MainActivity : ComponentActivity() {
                 Option(if (key == Settings.region(this)) R.drawable.ic_play else R.drawable.ic_radio, n, sub) {
                     Settings.setRegion(this, key)
                     Region.load(this)
+                    Radar.resetSync()
+                    lifecycleScope.launch { Radar.sync(force = true); render() }
+                    render()
+                }
+            })
+    }
+
+    private fun homeCountrySheet() {
+        sheet("Mein Land", "Sender und Hits von dort kommen zuerst", null, "", false, null,
+            (listOf("" to "Automatisch (Land des Handys)") + Region.countries).map { (key, n) ->
+                Option(if (key == Settings.homeCountry(this)) R.drawable.ic_play else R.drawable.ic_radio, n, "") {
+                    Settings.setHomeCountry(this, key)
+                    Region.load(this)
+                    LiveIndex.invalidate()
                     Radar.resetSync()
                     lifecycleScope.launch { Radar.sync(force = true); render() }
                     render()
