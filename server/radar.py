@@ -1312,28 +1312,39 @@ async def bw_wait():
 
 async def icy_title(session, u: str):
     await bw_wait()
+    res = None
     try:
         async with session.get(u, headers={"Icy-MetaData": "1"},
                                timeout=aiohttp.ClientTimeout(total=5, sock_connect=3, sock_read=3)) as r:
-            metaint = int(r.headers.get("icy-metaint", "0") or 0)
-            if r.status != 200 or not (0 < metaint <= 128_000):
-                return None
-            for _ in range(2 if metaint <= 8_000 else 1):   # Icecast/Shoutcast schicken den Titel schon im ersten Block
-                await r.content.readexactly(metaint)
-                n = (await r.content.readexactly(1))[0]
-                if n == 0:
-                    continue
-                raw = await r.content.readexactly(n * 16)
+            try:
+                metaint = int(r.headers.get("icy-metaint", "0") or 0)
+                if r.status == 200 and 0 < metaint <= 128_000:
+                    for _ in range(2 if metaint <= 8_000 else 1):   # Icecast/Shoutcast schicken den Titel schon im ersten Block
+                        await r.content.readexactly(metaint)
+                        n = (await r.content.readexactly(1))[0]
+                        if n == 0:
+                            continue
+                        raw = await r.content.readexactly(n * 16)
+                        try:
+                            text = raw.decode("utf-8")
+                        except UnicodeDecodeError:
+                            text = raw.decode("latin-1")
+                        m = re.search(r"StreamTitle='(.*?)';", text, re.S)
+                        t = m.group(1).strip() if m else ""
+                        res = t if t and t != "-" else None
+                        break
+            finally:
+                # Sofort hart schließen (abort): sonst wartet besonders TLS bis zu 30 s auf das Ende der Gegenseite,
+                # und der Sender schickt in der Zeit weiter den Datenstrom (23.12.: ~555 offene Verbindungen, 50 Mbit/s)
                 try:
-                    text = raw.decode("utf-8")
-                except UnicodeDecodeError:
-                    text = raw.decode("latin-1")
-                m = re.search(r"StreamTitle='(.*?)';", text, re.S)
-                t = m.group(1).strip() if m else ""
-                return t if t and t != "-" else None
+                    c = r.connection
+                    if c is not None and c.transport is not None:
+                        c.transport.abort()
+                except Exception:
+                    pass
     except Exception:
         return None
-    return None
+    return res
 
 
 # Laufende Abfrage statt starrer Runden: Sender mit Liedtiteln werden alle ~75 s
