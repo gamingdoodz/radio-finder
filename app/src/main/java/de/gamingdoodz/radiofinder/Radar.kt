@@ -281,19 +281,33 @@ object Radar {
         private set
 
     /** Neu & angesagt: Lieder, die gerade deutlich öfter im Radio laufen als vorher. */
-    /** Valdrakor-Lieder (eigene Musik von gamingdoodz, Dateien liegen statisch beim Server; neue Lieder kommen von selbst dazu). */
-    suspend fun valdrakor(): List<Entry> = withContext(Dispatchers.IO) {
-        val text = fetchCached("/valdrakor/songs.json", 60 * 60_000L, 8000, 300_000) ?: return@withContext emptyList()
+    /** Eine Valdrakor-Playlist (aus dem Spiel übernommen). */
+    data class VdList(val id: String, val name: String, val desc: String, val songs: List<Entry>)
+
+    /** Valdrakor-Lieder (eigene Musik von gamingdoodz, Dateien liegen statisch beim Server) und Playlists des Spiels; neue kommen von selbst dazu. */
+    suspend fun valdrakor(): List<VdList> = withContext(Dispatchers.IO) {
+        val text = fetchCached("/valdrakor/songs.json", 60 * 60_000L, 8000, 400_000) ?: return@withContext emptyList()
         val base = servers.getOrNull(active) ?: return@withContext emptyList()
         val en = java.util.Locale.getDefault().language != "de"
         runCatching {
-            val arr = JSONArray(text)
-            (0 until arr.length()).mapNotNull { i ->
+            val root = JSONObject(text)
+            val arr = root.getJSONArray("lieder")
+            val byId = (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val f = o.optJSONObject("dateien") ?: return@mapNotNull null
                 val file = (if (en) f.optString("en") else "").ifBlank { f.optString("de") }.ifBlank { return@mapNotNull null }
                 val title = (if (en) o.optString("titel_en") else "").ifBlank { o.optString("titel") }
-                Entry("vd:" + o.optString("id"), Kind.TRACK, title, "gamingdoodz · Valdrakor · KI-erzeugt (ACE-Step 1.5)", "$base/valdrakor/$file", "", title)
+                val id = o.optString("id")
+                id to Entry("vd:$id", Kind.TRACK, title, "gamingdoodz · Valdrakor · " + (if (en) "AI-generated (ACE-Step 1.5)" else "KI-erzeugt (ACE-Step 1.5)"), "$base/valdrakor/$file", "", title)
+            }.toMap()
+            val pls = root.getJSONArray("playlisten")
+            (0 until pls.length()).mapNotNull { i ->
+                val p = pls.optJSONObject(i) ?: return@mapNotNull null
+                val ids = p.getJSONArray("lieder")
+                val songs = (0 until ids.length()).mapNotNull { byId[ids.optString(it)] }
+                if (songs.isEmpty()) null else VdList(p.optString("id"),
+                    (if (en) p.optString("name_en") else "").ifBlank { p.optString("name") },
+                    (if (en) p.optString("beschr_en") else "").ifBlank { p.optString("beschr") }, songs)
             }
         }.getOrDefault(emptyList())
     }
