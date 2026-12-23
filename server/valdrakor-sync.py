@@ -38,22 +38,19 @@ def main():
         return 0
     songs, pl = laden(src, "lieder.json"), laden(src, "playlists.json")
     os.makedirs(OUT, exist_ok=True)
-    st = os.statvfs(OUT); free = st.f_bavail * st.f_frsize
     res = []
     for s in songs:
         i = s["kennung"]; files = {}
-        for lang in ("de", "en"):
-            n = f"{i}_{lang}.ogg"; a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
-            if not os.path.exists(a): continue
-            try:
-                if not os.path.exists(d) or os.path.getsize(d) != os.path.getsize(a) or os.path.getmtime(d) < os.path.getmtime(a):
-                    if lang == "en" and free < 3 << 30: continue  # Platte knapp: nur deutsch
-                    shutil.copyfile(a, d + ".tmp"); os.replace(d + ".tmp", d)
-                files[lang] = n
-            except OSError as e:
-                print("Fehler", n, e)
-        if "de" in files:
-            res.append({"id": i, "titel": s["titel_de"], "titel_en": s.get("titel_en", ""), "dateien": files})
+        # Nur eine Fassung je Lied: die Datei aus lieder.json (Pfad ab dem Ordner), sonst audio/<kennung>_de.ogg
+        n = os.path.basename(s.get("datei_de") or s.get("datei") or f"{i}_de.ogg"); a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
+        if not os.path.exists(a): continue
+        try:
+            if not os.path.exists(d) or os.path.getsize(d) != os.path.getsize(a) or os.path.getmtime(d) < os.path.getmtime(a):
+                shutil.copyfile(a, d + ".tmp"); os.replace(d + ".tmp", d)
+            files["de"] = n
+        except OSError as e:
+            print("Fehler", n, e); continue
+        res.append({"id": i, "titel": s["titel_de"], "titel_en": "", "dateien": files})
     if res:
         ids = {r["id"] for r in res}
         pls = [{"id": p["kennung"], "name": p["name_de"], "name_en": p.get("name_en", ""), "beschr": p.get("beschreibung_de", ""),
