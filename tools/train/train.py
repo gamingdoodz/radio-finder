@@ -72,12 +72,12 @@ def features(X):
     ip = tf.lite.Interpreter(model_path="app/src/main/assets/yamnet.tflite")
     ip.resize_tensor_input(ip.get_input_details()[0]["index"], [W]); ip.allocate_tensors()
     det = ip.get_output_details(); print([ (d["name"], d["shape"].tolist()) for d in det])
-    sc = [d for d in det if d["shape"][-1] == 521][0]; em = [d for d in det if d["shape"][-1] == 1024][0]
+    sc = [d for d in det if d["shape"][-1] == 521][0]
     S, E = [], []
     for w in X:
         ip.set_tensor(ip.get_input_details()[0]["index"], np.clip(w, -1, 1).astype(np.float32)); ip.invoke()
-        S.append(ip.get_tensor(sc["index"]).reshape(-1, 521)[0]); E.append(ip.get_tensor(em["index"]).reshape(-1, 1024)[0])
-    return np.array(S), np.array(E)
+        S.append(ip.get_tensor(sc["index"]).reshape(-1, 521)[0])
+    S = np.array(S); return S, S
 
 def rule(S):   # heutige Regel (MixLogic.soundVerdict ohne Titel): 1=Sprache, 0=Musik, -1=unklar
     sp = S[:, 0:4].max(1); si = S[:, 24:32].max(1); mu = np.maximum(S[:, 132:277].max(1), si)
@@ -92,7 +92,7 @@ def main():
     Str, Etr = features(Xtr); Ste, Ete = features(Xte)
     import tensorflow as tf
     mu_, sd_ = Etr.mean(0), Etr.std(0) + 1e-6
-    m = tf.keras.Sequential([tf.keras.layers.Input((1024,)), tf.keras.layers.Dense(32, activation="relu"),
+    m = tf.keras.Sequential([tf.keras.layers.Input((521,)), tf.keras.layers.Dense(32, activation="relu"),
                              tf.keras.layers.Dropout(.3), tf.keras.layers.Dense(1, activation="sigmoid")])
     m.compile("adam", "binary_crossentropy", metrics=["accuracy"])
     m.fit((Etr - mu_) / sd_, ytr, epochs=25, batch_size=64, validation_split=.1, verbose=0)
