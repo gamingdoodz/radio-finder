@@ -1281,7 +1281,7 @@ async def shoutcast_titles(session, key: str):
 
 # Empfangs-Grenze für Sender-Abfragen (23.12.: ohne Grenze ~47 Mbit/s, andere Dienste auf dem Server kamen kaum noch durch)
 BW = {"t": time.time(), "frei": 0.0}
-BW_MAX = float(os.environ.get("BW_MAX", "2000000"))     # Bytes/s
+BW_MAX = float(os.environ.get("BW_MAX", "3000000"))     # Bytes/s
 
 
 async def bw_wait():
@@ -1302,7 +1302,7 @@ async def icy_title(session, u: str):
             metaint = int(r.headers.get("icy-metaint", "0") or 0)
             if r.status != 200 or not (0 < metaint <= 128_000):
                 return None
-            for _ in range(2 if metaint <= 32_000 else 1):
+            for _ in range(2 if metaint <= 8_000 else 1):   # Icecast/Shoutcast schicken den Titel schon im ersten Block
                 BW["frei"] -= metaint + 1
                 await r.content.readexactly(metaint)
                 n = (await r.content.readexactly(1))[0]
