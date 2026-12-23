@@ -19,10 +19,17 @@ object Region {
     @Volatile private var current = "dach"
     fun regionKey() = current
 
-    fun load(c: Context) { current = Settings.region(c) }
+    /** Vom Nutzer gewähltes Heimatland ("" = automatisch). */
+    @Volatile private var homePref = ""
+    val countries = listOf("DE" to "Deutschland", "AT" to "Österreich", "CH" to "Schweiz", "US" to "USA", "GB" to "Großbritannien",
+        "IE" to "Irland", "CA" to "Kanada", "AU" to "Australien", "FR" to "Frankreich", "IT" to "Italien", "ES" to "Spanien",
+        "NL" to "Niederlande", "PL" to "Polen", "TR" to "Türkei", "BR" to "Brasilien")
+
+    fun load(c: Context) { current = Settings.region(c); homePref = Settings.homeCountry(c) }
+    fun homeLabel() = countries.firstOrNull { it.first == homePref }?.second ?: "Automatisch"
 
     /** Land für "bekannte Lieder": DE bei Deutsch-Einstellung, sonst Land des Handys (Sprache/Region, kein Standort). */
-    fun country(): String = when (current) {
+    fun country(): String = if (homePref.isNotEmpty()) homePref else when (current) {
         "dach", "dach_en" -> "DE"
         else -> java.util.Locale.getDefault().country.uppercase().let { if (it.length == 2) it else "DE" }
     }
@@ -36,6 +43,7 @@ object Region {
     fun allows(cc: String?): Boolean {
         if (cc == null) return true
         val c = cc.uppercase()
+        if (homePref.isNotEmpty() && c in home()) return true
         return when (current) {
             "dach" -> c in dach
             "eu" -> c in europe

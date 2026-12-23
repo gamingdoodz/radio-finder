@@ -56,6 +56,8 @@ object Settings {
 
     /** Aus welchen Ländern Sender genommen werden (gegen fremdsprachige Werbung). */
     fun region(context: Context) = prefs(context).getString("region", "dach") ?: "dach"
+    fun homeCountry(context: Context) = prefs(context).getString("homeCountry", "") ?: ""
+    fun setHomeCountry(context: Context, c: String) = prefs(context).edit().putString("homeCountry", c).apply()
     fun setRegion(context: Context, r: String) = prefs(context).edit().putString("region", r).apply()
 
     /** Mix-Regeln (Standard = bisheriges Verhalten): Sprach-Empfindlichkeit 0–4, Schonfrist am Senderanfang in s, Sperrdauer in Min. */
