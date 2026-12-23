@@ -1,5 +1,6 @@
 {
   "servers": [
+    "https://hitradar.duckdns.org:8080",
     "https://130-61-78-232.sslip.io:8080",
     "http://130.61.78.232"
   ]
