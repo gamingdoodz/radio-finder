@@ -7,7 +7,6 @@ import json, os, shutil, sys, time
 
 CONF = "/etc/hitradar/valdrakor-ordner"
 OUT = os.environ.get("VALDRAKOR_OUT", "/var/lib/hitradar/valdrakor")
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 def quelle():
     d = os.environ.get("VALDRAKOR_DIR")
@@ -16,13 +15,10 @@ def quelle():
     return d if d and os.path.isdir(d) else None
 
 def laden(src, name):
-    """Datei aus dem Ablageort, sonst Kopie im Repo (nur für die Listen)."""
-    for p in (os.path.join(src, name), os.path.join(HERE, "../config", "valdrakor-" + ("playlisten.json" if name == "playlists.json" else name))):
-        try:
-            return json.load(open(p, encoding="utf-8"))
-        except Exception:
-            pass
-    return []
+    try:
+        return json.load(open(os.path.join(src, name), encoding="utf-8"))
+    except Exception:
+        return []
 
 def main():
     src = quelle()
