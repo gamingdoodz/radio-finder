@@ -276,3 +276,4 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 - 23.12.: Valdrakor nur eine Fassung je Lied (Datei aus lieder.json, sonst _de), keine Sprachwahl.
 - 23.12.: Trace zeigte: radar liest selbst nur ~1 MB/min, Server-Empfang aber 43 Mbit/s → Kernel-Puffer (Sender-Burst nach Anfrage). KleinConnector: SO_RCVBUF/TCP_WINDOW_CLAMP 8 KB je Verbindung.
 - 23.12.: icy_title nimmt http statt https, wenn der Sender dort ohne Weiterleitung Metadaten liefert (Cache je Host, 24 h bei Nein): spart TLS-Aufbau (CPU+Daten). 454 von 555 radar-Verbindungen waren TLS.
+- 23.12.: Kernliste bis 2.500 (vorher 2.000), radar-CPU war 24 % (Limit 40 %); nachmessen: CPU, rx, live.
