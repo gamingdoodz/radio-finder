@@ -273,3 +273,4 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 - 23.12.: Empfangsgrenze BW_MAX 2 MB/s für Sender-Abfragen (vorher ~47 Mbit/s, 568 Verbindungen, bremste FamilienZeit), Icecast-Status max 300 KB, bei großem metaint nur 1 Block.
 - 23.12.: Abfrage liest nur 1 Datenblock (Titel kommt im ersten), BW_MAX 3 MB/s. Vorher 3.923 live (Betreiber 20:15), 47 Mbit/s.
 - 23.12.: Hauptursache der Last: aiohttp las je Abfrage bis ~128 KB im Voraus → read_bufsize=8192, /health zeigt rx_mb (Empfang der Sender-Abfragen seit Start).
+- 23.12.: Valdrakor nur eine Fassung je Lied (Datei aus lieder.json, sonst _de), keine Sprachwahl.
