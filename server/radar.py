@@ -1310,15 +1310,17 @@ async def bw_wait():
         await asyncio.sleep(0.2)
 
 
-async def icy_title(session, u: str):
+async def _icy(session, u: str, redirects: bool = True):
+    """(Titel, ok): ok = Sender hat unter genau dieser Adresse gültige Metadaten geliefert."""
     await bw_wait()
-    res = None
+    res, ok = None, False
     try:
         async with session.get(u, headers={"Icy-MetaData": "1"},
-                               timeout=aiohttp.ClientTimeout(total=5, sock_connect=3, sock_read=3)) as r:
+                               timeout=aiohttp.ClientTimeout(total=5, sock_connect=3, sock_read=3), allow_redirects=redirects) as r:
             try:
                 metaint = int(r.headers.get("icy-metaint", "0") or 0)
                 if r.status == 200 and 0 < metaint <= 128_000:
+                    ok = True
                     for _ in range(2 if metaint <= 8_000 else 1):   # Icecast/Shoutcast schicken den Titel schon im ersten Block
                         await r.content.readexactly(metaint)
                         n = (await r.content.readexactly(1))[0]
@@ -1343,8 +1345,32 @@ async def icy_title(session, u: str):
                 except Exception:
                     pass
     except Exception:
-        return None
-    return res
+        return None, False
+    return res, ok
+
+
+http_ok: dict = {}      # Host -> (Zeit, geht der Stream auch ohne TLS?)
+
+
+async def icy_title(session, u: str):
+    """Wo der Sender auch ohne TLS Metadaten liefert, http nehmen: kein TLS-Aufbau spart CPU und Daten."""
+    if u.startswith("https://"):
+        host = urlparse(u).netloc
+        if ":" not in host:
+            known = http_ok.get(host)
+            if known is None or (not known[1] and time.time() - known[0] > 86400):
+                t, ok = await _icy(session, "http://" + u[8:], redirects=False)
+                http_ok[host] = (time.time(), ok)
+                if len(http_ok) > 20000:
+                    http_ok.clear()
+                if ok:
+                    return t
+            elif known[1]:
+                t, ok = await _icy(session, "http://" + u[8:], redirects=False)
+                if ok:
+                    return t
+                http_ok[host] = (time.time(), False)
+    return (await _icy(session, u))[0]
 
 
 # Laufende Abfrage statt starrer Runden: Sender mit Liedtiteln werden alle ~75 s
