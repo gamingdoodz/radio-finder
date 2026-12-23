@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
             }
             when {
                 full.visibility == View.VISIBLE -> showFull(false)
+                inGroup() -> { openGroup = null; render(); recycler.scrollToPosition(0) }
                 page != null -> { page = null; render(); recycler.scrollToPosition(0) }
                 // Wie bei großen Musik-Apps: erst die Suche leeren, dann zum Start, erst dann schließen
                 tab == Tab.FIND && query.isNotEmpty() && !kids() -> { input.setText(""); startSearch() }
@@ -699,8 +700,10 @@ class MainActivity : ComponentActivity() {
         recycler.scrollToPosition(0)
     }
 
+    private fun inGroup() = tab == Tab.SETTINGS && page == null && openGroup != null
+
     private fun updateBack() {
-        back.visibility = if (page != null) View.VISIBLE else View.GONE
+        back.visibility = if (page != null || inGroup()) View.VISIBLE else View.GONE
         findViewById<View>(R.id.brand).visibility = if (page == null && tab == Tab.HOME) View.VISIBLE else View.GONE
         searchBox.visibility = if (tab == Tab.FIND && page == null && !kids()) View.VISIBLE else View.GONE
         val chip = findViewById<TextView>(R.id.liveChip)
@@ -708,7 +711,7 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(R.id.trafficBtn).visibility = if (page == null && tab == Tab.HOME && !kids()) View.VISIBLE else View.GONE
         chip.visibility = if (page == null && tab == Tab.HOME && n > 0) View.VISIBLE else View.GONE
         chip.text = "● ${"%,d".format(n).replace(',', '.')} live"
-        backCallback.isEnabled = page != null || full.visibility == View.VISIBLE ||
+        backCallback.isEnabled = page != null || inGroup() || full.visibility == View.VISIBLE ||
             (!kids() && tab != Tab.HOME)
         pageTitle.text = when (val p = page) {
             is Page.GenrePage -> p.genre.name
@@ -724,7 +727,7 @@ class MainActivity : ComponentActivity() {
                 Tab.FIND -> if (kids()) "Kinder-Musik" else "Musik"
                 Tab.STORIES -> if (kids()) "Kinder-Geschichten" else "Hörwelt"
                 Tab.LIB -> "Bibliothek"
-                Tab.SETTINGS -> "Mehr"
+                Tab.SETTINGS -> openGroup ?: "Mehr"
             }
         }
     }
@@ -2060,7 +2063,6 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        rows.add(Row.More("‹ Zurück zu Mehr") { openGroup = null; render() })
         rows.add(Row.Label(open.first))
         open.third.forEachIndexed { i, it -> rows.add(it.copy(pos = when { open.third.size == 1 -> 0; i == 0 -> 1; i == open.third.lastIndex -> 3; else -> 2 })) }
     }
