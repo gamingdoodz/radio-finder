@@ -281,6 +281,23 @@ object Radar {
         private set
 
     /** Neu & angesagt: Lieder, die gerade deutlich öfter im Radio laufen als vorher. */
+    /** Valdrakor-Lieder (eigene Musik von gamingdoodz, Dateien liegen statisch beim Server; neue Lieder kommen von selbst dazu). */
+    suspend fun valdrakor(): List<Entry> = withContext(Dispatchers.IO) {
+        val text = fetchCached("/valdrakor/songs.json", 60 * 60_000L, 8000, 300_000) ?: return@withContext emptyList()
+        val base = servers.getOrNull(active) ?: return@withContext emptyList()
+        val en = java.util.Locale.getDefault().language != "de"
+        runCatching {
+            val arr = JSONArray(text)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val f = o.optJSONObject("dateien") ?: return@mapNotNull null
+                val file = (if (en) f.optString("en") else "").ifBlank { f.optString("de") }.ifBlank { return@mapNotNull null }
+                val title = (if (en) o.optString("titel_en") else "").ifBlank { o.optString("titel") }
+                Entry("vd:" + o.optString("id"), Kind.TRACK, title, "gamingdoodz · Valdrakor", "$base/valdrakor/$file", "", title)
+            }
+        }.getOrDefault(emptyList())
+    }
+
     suspend fun rising(): List<String> = withContext(Dispatchers.IO) {
         val text = fetchCached("/rising", 10 * 60_000L, 8000, 500_000) ?: return@withContext emptyList()
         runCatching {

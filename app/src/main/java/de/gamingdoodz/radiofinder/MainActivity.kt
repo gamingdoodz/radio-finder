@@ -1419,6 +1419,7 @@ class MainActivity : ComponentActivity() {
         }
 
         addFreeMusic()
+        addValdrakor()
 
         rows.add(Row.Header("Entdecken"))
         val disc = listOf<Pair<Pair<String, Int>, () -> Unit>>(
@@ -1608,6 +1609,18 @@ class MainActivity : ComponentActivity() {
             val endless = Entry("mix:free", Kind.SHOW, "${freeTags[freeTag].first} endlos", "Immer weiter", "", "", "${freeTags[freeTag].first} endlos")
             rows.add(Row.Carousel(listOf(endless) + list.take(25)))
         }
+    }
+
+    private var valdrakorList: List<Entry>? = null
+    private var valdrakorLoading = false
+
+    /** Playlist "Valdrakor": Lieder des Spiels, Künstler gamingdoodz (Liste kommt vom Server, nur wenn vorhanden). */
+    private fun addValdrakor() {
+        val list = valdrakorList
+        if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor().shuffled(); if (valdrakorList!!.isNotEmpty()) render() }; return }
+        if (list.isEmpty()) return
+        rows.add(Row.Header("Valdrakor", "${list.size} Lieder aus dem Spiel · gamingdoodz"))
+        rows.add(Row.Carousel(list))
     }
 
     private fun renderFind() {
