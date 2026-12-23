@@ -141,12 +141,12 @@ object LiveIndex {
     @Volatile private var gen = 0L
 
     /** Bekannt (viele Sender, oft gespielt) und gerade erst angefangen = höher. Fast vorbei = tiefer. */
-    private fun score(n: Now, pop: Map<String, Int>, t: Long): Long {
+    internal fun score(n: Now, pop: Map<String, Int>, t: Long): Long {
         val age = t - n.since
         val plays = Radar.chartPlays[n.normalized] ?: 0
         val c = n.station.country.uppercase()
         // Heimat vorne (DE/AT/CH/LI/LU), Ausland nach hinten; unbekannte Nischen-Titel (kein Chart, nur ein Sender) nach hinten
-        val home = if (c.isEmpty()) 0L else if (c in setOf("DE", "AT", "CH", "LI", "LU")) 300_000L else -300_000L
+        val home = if (c.isEmpty()) 0L else if (c in Region.home() || c == "LU") 300_000L else if (plays == 0) -1_500_000L else -300_000L
         val niche = if (plays == 0 && (pop[n.normalized] ?: 1) <= 1) -200_000L else 0L
         return ((pop[n.normalized] ?: 1) - 1).coerceAtMost(6) * 60_000L +
             plays.coerceAtMost(200) * 1_500L + home + niche -
