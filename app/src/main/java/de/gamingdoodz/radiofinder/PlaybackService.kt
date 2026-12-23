@@ -1642,7 +1642,7 @@ class PlaybackService : MediaLibraryService() {
                     Genres.all.filter { it.key != "kids" }.forEach { add(hitMixItem(it.key, it.name, "Hit-Mix", "Genres")) }
                     val g = "Mehr Musik"
                     add(folderItem("playlists", "🎶 Alle Playlists").inGroup(g))
-                    add(folderItem("valdrakor", "🎮 Valdrakor (gamingdoodz)").inGroup(g))
+                    add(folderItem("valdrakor", "✨ Hitradar Originals").inGroup(g))
                     add(folderItem(FREE_ID, "🎵 Freie Musik – Charts").inGroup(g))
                     add(folderItem(FREEGENRES_ID, "♾️ Freie Musik endlos").inGroup(g))
                     add(folderItem(KIDS_ID, "🧸 Kinderlieder").inGroup(g))
