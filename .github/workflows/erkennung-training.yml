@@ -1,0 +1,25 @@
+name: Erkennungsmodell trainieren
+
+# Nur Training mit freien Daten (LibriSpeech, FMA-Auszug); Ton nur im Läufer, nichts wird gespeichert/veröffentlicht
+on:
+  workflow_dispatch:
+  push:
+    branches: [erkennung-training]
+    paths: [tools/train/**, .github/workflows/erkennung-training.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q tensorflow-cpu numpy remotezip
+      - run: python tools/train/train.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: erkennung, path: "bericht.md\nkopf.json" }
