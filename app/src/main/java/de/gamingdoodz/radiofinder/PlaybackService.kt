@@ -775,6 +775,17 @@ class PlaybackService : MediaLibraryService() {
         startMix(k)
     }
 
+    /** Wie im App-Fenster: Lied zu Ende (Länge bekannt) oder Sprache gehört = Mix. Auch wenn der Sender den Titel stehen lässt (Werbung). */
+    private fun followCheck(stationId: String) {
+        val k = followKey ?: return
+        if (stationId != followStation || System.currentTimeMillis() - followAt < 15_000L) return
+        val known = NowSong.known() && NowSong.startAccMs <= 5_000L
+        val atEnd = known && NowSong.elapsed() >= NowSong.durMs - 1_500L
+        val over = NowSong.known() && NowSong.elapsed() > NowSong.durMs + 10_000L
+        val talk = SoundSense.talkFor(4_000) && !(known && NowSong.elapsed() < NowSong.durMs - 15_000L)
+        if (atEnd || over || talk) { followKey = null; startMix(k) }
+    }
+
     /** Hit-Mix starten (Befehl aus der App oder nach einem Wunschlied). */
     private fun startMix(genre: String?) {
         scope.launch {
@@ -905,7 +916,7 @@ class PlaybackService : MediaLibraryService() {
             // Gemeldeter Werbeblock höchstens 4 Minuten (falls der Sender danach keinen Liedtitel schickt)
             if (adTitleSince > 0L && System.currentTimeMillis() - adTitleSince > 240_000L) adTitleSince = 0L
             val adTitle = adTitleSince > 0L
-            val again = p.isPlaying && (adMuted || mix || adTitle || NowSong.sinceTune() < 195_000L)
+            val again = p.isPlaying && (adMuted || mix || adTitle || followKey != null || NowSong.sinceTune() < 195_000L)
             if (again) sleepHandler.postDelayed(this, 1_000)
             val id = NowSong.stationId
             val local = session?.player === localPlayer
@@ -913,16 +924,19 @@ class PlaybackService : MediaLibraryService() {
             val sense = Settings.soundSense(this@PlaybackService)
             val on = id != null && again && Settings.muteAds(this@PlaybackService) && local
             val mixOn = id != null && again && mix && local && sense
+            // Angetipptes Live-Lied, Mix folgt danach: auch ohne App-Fenster (Auto) am Liedende/bei Sprache zum Mix
+            val folOn = id != null && again && !mix && followKey != null && local && sense
             // Mitten in einem Lied mit genau bekanntem Anfang und Länge muss im Mix niemand zuhören:
             // Klang-Erkennung erst kurz vor dem Liedende wieder an (spart den größten Teil der Rechenzeit)
             val e = NowSong.elapsed()
             // Sender, auf denen hier oder bei anderen Hörern zuletzt Sprache/Werbung mitten im Programm kam, immer weiter abhören
             // (Werbung bei stehen gebliebenem Liedtitel wurde sonst bis kurz vor Liedende nicht bemerkt)
             val adStation = id != null && (Radar.talking(id) || (talkStations[id] ?: 0L) > System.currentTimeMillis() - 30 * 60_000L)
-            val midSong = mixOn && !on && !adMuted && !adTitle && !adStation && NowSong.known() && NowSong.startLocal &&
+            val midSong = (mixOn || folOn) && !on && !adMuted && !adTitle && !adStation && NowSong.known() && NowSong.startLocal &&
                 e in 40_000L..(NowSong.durMs * 7 / 10)   // Radio-Fassungen sind oft kürzer: ab 70 % wieder zuhören
             // Klang-Erkennung nur in diesem kurzen Fenster bzw. während des Hit-Mix (spart Akku)
-            SoundSense.active = sense && (on || mixOn) && !midSong
+            SoundSense.active = sense && (on || mixOn || folOn) && !midSong
+            if (folOn) followCheck(id!!)
             SoundSense.relaxed = !(getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
             if (SoundSense.active && Settings.normalize(this@PlaybackService)) updateGainFromSound()
             if ((!on && !mixOn) || id == null) {
