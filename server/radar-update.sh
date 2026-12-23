@@ -23,7 +23,9 @@ fi
 
 OLD=${1:-$(git rev-parse HEAD)}
 # main kann neu geschrieben sein: nicht pullen, sondern genau den Stand von GitHub übernehmen
-git fetch -q origin main && git reset -q --hard origin/main || echo "Holen fehlgeschlagen, alter Stand bleibt"
+# Stand kommt per Bau-Lauf (Bündel) oder, solange das Repo öffentlich ist, von GitHub
+git fetch -q origin main 2>/dev/null || true
+git reset -q --hard origin/main || echo "Zurücksetzen fehlgeschlagen, alter Stand bleibt"
 if [ "$OLD" != "$(git rev-parse HEAD)" ] && ! git diff --quiet "$OLD" HEAD -- server/ ':!server/ops'; then
   touch "$OFFEN"
   # Neue Fassung von sich selbst übernehmen

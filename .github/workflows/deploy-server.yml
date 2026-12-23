@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Prüfregel – keine Geheimnisse ausgeben
         run: bash .github/scripts/check-secrets-rule.sh
@@ -28,6 +28,9 @@ jobs:
           if echo "$KEY_B64" | grep -q "BEGIN"; then printf '%s\n' "$KEY_B64" > ~/.ssh/k; else echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > ~/.ssh/k; fi   # geheimnis-ok: geht nur in die Schlüsseldatei, nie ins Protokoll
           chmod 600 ~/.ssh/k
           OPS=0
+          # Stand per Bündel zum Server schicken: der Server braucht dadurch keinen GitHub-Zugang (auch wenn das Repo privat ist)
+          git bundle create /tmp/r.bundle HEAD 2>/dev/null
+          scp -i ~/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20 /tmp/r.bundle ubuntu@130.61.78.232:/tmp/r.bundle
           git diff --name-only HEAD~1 HEAD | grep -q '^server/ops/run.sh$' && OPS=1
           # Alles, was vom Server kommt, läuft durch den Filter: Passwörter, Tokens und Schlüssel werden zu ***
           set -o pipefail
@@ -36,7 +39,8 @@ jobs:
           # Neustart nur nach Serverabsprache: "update" melden, auf updateErlaubt warten, danach "leicht"
           R=/root/radio-finder
           OLD=$(sudo git -C $R rev-parse HEAD)
-          sudo git -C $R fetch -q origin main && sudo git -C $R reset -q --hard origin/main || echo "Holen fehlgeschlagen"
+          sudo git -C $R fetch -q /tmp/r.bundle HEAD:refs/remotes/origin/main && sudo git -C $R reset -q --hard origin/main || echo "Holen fehlgeschlagen"
+          rm -f /tmp/r.bundle
           sudo install -m 755 $R/server/radar-update.sh /usr/local/bin/radar-update
           sudo /usr/local/bin/radar-update "$OLD"
           if [ "$OPS" = 1 ]; then
