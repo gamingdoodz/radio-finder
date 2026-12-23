@@ -17,7 +17,7 @@ def decode(path):
 
 def get_music():
     from remotezip import RemoteZip
-    url = "https://os.unix-ag.uni-freiburg.de/fma/fma_small.zip"
+    url = "https://os.unil.cloud.switch.ch/fma/fma_small.zip"
     files = []
     with RemoteZip(url) as z:
         names = [n for n in z.namelist() if n.endswith(".mp3")]
