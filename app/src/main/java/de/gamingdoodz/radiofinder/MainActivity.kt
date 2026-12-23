@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         object GenresPage : Page()
         object ClassicsPage : Page()
         data class ShowPage(val show: Entry) : Page()
+        data class VdPage(val list: Radar.VdList) : Page()
     }
 
     private sealed class Row {
@@ -714,6 +715,7 @@ class MainActivity : ComponentActivity() {
             Page.ChartsPage -> "Deutsche Charts"
             Page.RadioChartsPage -> "Meistgespielt im Radio"
             is Page.PlaylistPage -> p.name
+            is Page.VdPage -> p.list.name
             Page.GenresPage -> "Alle Genres"
             Page.ClassicsPage -> "Klassiker"
             is Page.ShowPage -> p.show.name
@@ -880,6 +882,11 @@ class MainActivity : ComponentActivity() {
             Page.ChartsPage -> renderCharts()
             Page.RadioChartsPage -> renderRadioCharts()
             is Page.PlaylistPage -> renderPlaylist(p)
+            is Page.VdPage -> {
+                rows.add(Row.Empty(p.list.desc))
+                rows.add(Row.Header("Lieder", "${p.list.songs.size} Lieder · gamingdoodz · KI-erzeugt (ACE-Step 1.5)"))
+                p.list.songs.forEach { e -> rows.add(Row.Item(e, p.list.songs, null)) }
+            }
             Page.ClassicsPage -> Playlists.classics.filter { !it.query.startsWith("Kinderlieder") }.forEach { rows.add(Row.Item(plEntry(it), emptyList())) }
             Page.GenresPage -> Genres.all.filter { it.key != "kids" }.chunked(2).forEach { rows.add(Row.Tiles(it[0], it.getOrNull(1))) }
             is Page.ShowPage -> renderShow(p.show)
@@ -1611,16 +1618,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var valdrakorList: List<Entry>? = null
+    private var valdrakorList: List<Radar.VdList>? = null
     private var valdrakorLoading = false
 
-    /** Playlist "Valdrakor": Lieder des Spiels, Künstler gamingdoodz (Liste kommt vom Server, nur wenn vorhanden). */
+    /** Valdrakor: Playlists des Spiels als Reihe (Lieder von gamingdoodz, Liste kommt vom Server, nur wenn vorhanden). */
     private fun addValdrakor() {
         val list = valdrakorList
-        if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor().shuffled(); if (valdrakorList!!.isNotEmpty()) render() }; return }
+        if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor(); if (valdrakorList!!.isNotEmpty()) render() }; return }
         if (list.isEmpty()) return
-        rows.add(Row.Header("Valdrakor", "${list.size} Lieder aus dem Spiel · gamingdoodz"))
-        rows.add(Row.Carousel(list))
+        rows.add(Row.Header("Valdrakor", "Lieder aus dem Spiel · gamingdoodz · KI-erzeugt"))
+        rows.add(Row.Carousel(list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }))
     }
 
     private fun renderFind() {
@@ -2537,6 +2544,7 @@ class MainActivity : ComponentActivity() {
         }
         if (e.id.startsWith("mix:")) { when (val k = e.id.removePrefix("mix:")) { "charts" -> startHitMix(null, "– Charts"); "mine" -> startHitMix("mine", "– Mein Mix"); else -> startHitMix(k, "– Kinder") }; return }
         if (e.id.startsWith("pl:")) { startHitMix(e.id, "– ${e.title}"); return }
+        if (e.id.startsWith("vp:")) { valdrakorList?.firstOrNull { "vp:${it.id}" == e.id }?.let { openPage(Page.VdPage(it)) }; return }
         if (e.id.startsWith("mp:")) { openPage(Page.PlaylistPage(e.title, null, true)); return }
         if (e.kind == Kind.SHOW) { if ((page as? Page.ShowPage)?.show?.id != e.id) openPage(Page.ShowPage(e)); return }
         // Sender mit laufendem Lied: das Lied am besten Ort hören (ohne Werbung, frisch angefangen)

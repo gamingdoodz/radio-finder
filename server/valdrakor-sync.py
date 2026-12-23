@@ -14,14 +14,17 @@ def get(url, method="GET", t=30):
     req = urllib.request.Request(url, method=method, headers={"User-Agent": "Hitradar-Sync"})
     return urllib.request.urlopen(req, timeout=t)
 
-def liste():
+def liste(name):
+    """Erst die Datei vom Spiel (lieder.json / playlists.json), sonst die Kopie im Repo."""
     try:
-        return json.load(get(BASE + "lieder.json")), "Spiel"
+        return json.load(get(BASE + name)), "Spiel"
     except Exception:
-        return json.load(open(os.path.join(HERE, "../config/valdrakor-lieder.json"), encoding="utf-8")), "Repo"
+        fn = "valdrakor-lieder.json" if name == "lieder.json" else "valdrakor-playlisten.json"
+        return json.load(open(os.path.join(HERE, "../config", fn), encoding="utf-8")), "Repo"
 
 def main():
-    songs, quelle = liste()
+    songs, quelle = liste("lieder.json")
+    pl, _ = liste("playlists.json")
     os.makedirs(OUT, exist_ok=True)
     free = os.statvfs(OUT).f_bavail * os.statvfs(OUT).f_frsize
     res = []
@@ -43,7 +46,10 @@ def main():
             res.append({"id": i, "titel": s["titel_de"], "titel_en": s.get("titel_en", ""), "dateien": files})
     if res:
         tmp = os.path.join(OUT, "songs.json.tmp")
-        json.dump(res, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+        ids = {r["id"] for r in res}
+        pls = [{"id": p["kennung"], "name": p["name_de"], "name_en": p["name_en"], "beschr": p["beschreibung_de"], "beschr_en": p["beschreibung_en"],
+                "lieder": [i for i in p["lieder"] if i in ids]} for p in pl]
+        json.dump({"lieder": res, "playlisten": [p for p in pls if p["lieder"]]}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
         os.replace(tmp, os.path.join(OUT, "songs.json"))
     print(len(res), "Valdrakor-Lieder (Liste:", quelle + ")")
 
