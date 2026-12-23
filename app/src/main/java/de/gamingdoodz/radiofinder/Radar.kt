@@ -17,7 +17,7 @@ import java.security.MessageDigest
  */
 object Radar {
     /** Eingebaute Adressen (Rückfall): verschlüsselt zuerst, sonst die direkte Adresse. */
-    private val builtIn = listOf("https://130-61-78-232.sslip.io:8080", "http://130.61.78.232")
+    private val builtIn = listOf("https://hitradar.duckdns.org:8080", "https://130-61-78-232.sslip.io:8080", "http://130.61.78.232")
 
     /**
      * Aktuelle Server-Adressen stehen in config/servers.json im Repo (kostenlos über GitHub ausgeliefert).

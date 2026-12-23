@@ -13,6 +13,14 @@ cd "$REPO" || exit 0
 exec 9>/run/radar-update.lock
 flock -n 9 || { echo "radar-update läuft schon"; exit 0; }
 
+# Eigene Domain (DuckDNS) für Caddy: nur eintragen, wenn sie auf diesen Server zeigt (Caddy-Reload, radar bleibt an)
+DOM=hitradar.duckdns.org
+if ! grep -q "^$DOM:8080" /etc/caddy/Caddyfile 2>/dev/null \
+   && [ "$(getent hosts $DOM | cut -d' ' -f1)" = "$(curl -s -m 10 https://api.ipify.org)" ]; then
+  printf '\n%s:8080 {\n    encode gzip\n    reverse_proxy localhost:8081\n}\n' "$DOM" >> /etc/caddy/Caddyfile
+  systemctl reload caddy || sed -i "/^$DOM:8080/,/^}/d" /etc/caddy/Caddyfile
+fi
+
 OLD=${1:-$(git rev-parse HEAD)}
 # main kann neu geschrieben sein: nicht pullen, sondern genau den Stand von GitHub übernehmen
 git fetch -q origin main && git reset -q --hard origin/main || echo "Holen fehlgeschlagen, alter Stand bleibt"
