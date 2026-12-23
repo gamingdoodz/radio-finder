@@ -11,3 +11,4 @@ echo "Server gesamt 60 s: rein $(( (c-a)/1048576 )) MB = $(( (c-a)*8/60/1000000 
 echo "Verbindungen radar danach: $(ss -tnp 2>/dev/null | grep -c "pid=$PID,")"
 curl -s -m 5 http://localhost:8081/health | cut -c1-400; echo
 # gemessen vorher: 47 Mbit/s, 568 Verbindungen
+# nachher messen
