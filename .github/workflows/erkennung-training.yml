@@ -20,7 +20,10 @@ jobs:
         with: { python-version: "3.11" }
       - run: sudo apt-get install -y -qq ffmpeg
       - run: pip install -q tensorflow-cpu numpy remotezip
+      - name: Kurz in echte Sender hören (nur Zahlen, kein Ton gespeichert)
+        run: python tools/train/sammeln.py
+        env: { MINUTES: "30", STATIONS: "40" }
       - run: python tools/train/train.py
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: erkennung, path: "bericht.md\nkopf.json" }
+        with: { name: erkennung, path: "bericht.md\nkopf.json\nreal.npz" }

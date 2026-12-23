@@ -108,6 +108,20 @@ def main():
          rep("neuer Kopf (immer)", pred)]
     for t in (.3, .7):
         mk = (p < 1 - t) | (p > t); L.append(rep(f"neuer Kopf, nur sicher >{t}", (p > .5).astype(int), mk))
+    if os.path.exists("real.npz"):
+        d = np.load("real.npz"); RS, ry, rst = d["S"], d["y"], d["st"]
+        sts = sorted(set(rst.tolist())); R.shuffle(sts); te = np.isin(rst, sts[:len(sts) // 2]); tr = ~te
+        L += ["", f"## Echtes Radio (Etiketten aus Sendertiteln), ungesehene Sender: {te.sum()} Fenster (Musik {(ry[te]==0).sum()}, Sprache {(ry[te]==1).sum()})",
+              "| Verfahren | Treffer | Anteil entschieden |", "|---|---|---|"]
+        rr = rule(RS[te]); yt = ry[te]; dc = rr >= 0
+        L.append(f"| heutige Regel (nur wenn entschieden) | {(rr[dc]==yt[dc]).mean():.3f} | {dc.mean():.2f} |")
+        L.append(f"| heutige Regel, unklar=falsch | {(np.where(rr<0,1-yt,rr)==yt).mean():.3f} | 1.00 |")
+        L.append(f"| Kopf nur künstlich trainiert | {((m.predict((RS[te]-mu_)/sd_,verbose=0).ravel()>.5)==yt).mean():.3f} | 1.00 |")
+        m2 = tf.keras.models.clone_model(m); m2.compile("adam", "binary_crossentropy")
+        X2 = np.concatenate([(Etr - mu_) / sd_] + [(RS[tr] - mu_) / sd_] * 3); y2 = np.concatenate([ytr] + [ry[tr]] * 3)
+        m2.fit(X2, y2, epochs=25, batch_size=64, verbose=0)
+        L.append(f"| Kopf künstlich + echtes Radio | {((m2.predict((RS[te]-mu_)/sd_,verbose=0).ravel()>.5)==yt).mean():.3f} | 1.00 |")
+        m = m2
     open("bericht.md", "w").write("\n".join(L)); print("\n".join(L))
     W1, b1, W2, b2 = [w.tolist() for w in m.get_weights()]
     json.dump({"mean": mu_.tolist(), "std": sd_.tolist(), "w1": W1, "b1": b1, "w2": W2, "b2": b2}, open("kopf.json", "w"))
