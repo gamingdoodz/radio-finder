@@ -2423,13 +2423,25 @@ async def h_testtap(req):
     return web.json_response({"ok": True})
 
 
+_APK = "/var/lib/hitradar-apk"
+
+
+async def h_apk(req):
+    """APK zum Selbst-Update (nur Nicht-Play-Installs): Datei + Build-Nummer, vom Bau-Lauf abgelegt."""
+    name = "version" if req.path.endswith("/version") else "Hitradar.apk"
+    f = os.path.join(_APK, name)
+    if not os.path.isfile(f):
+        return web.Response(status=404)
+    return web.FileResponse(f)
+
+
 async def h_gone(_):
     return web.Response(status=410, text="Abgeschaltet")
 
 
 # Schutz vor Spam/Überlastung: je Adresse höchstens N Abfragen pro Minute (aufwendige Wege strenger). Hinter Caddy zählt die letzte X-Forwarded-For-Adresse.
 _rl: dict = {}
-_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw"}
+_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw", "/apk/Hitradar.apk"}
 
 
 @web.middleware
@@ -2456,7 +2468,7 @@ async def rate_limit(req, handler):
 
 async def main():
     app = web.Application(middlewares=[rate_limit], client_max_size=64 * 1024)
-    app.add_routes([web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
+    app.add_routes([web.get("/apk/version", h_apk), web.get("/apk/Hitradar.apk", h_apk), web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
                     web.get("/sync", h_sync), web.get("/charts", h_charts),
                     web.get("/similar", h_similar), web.get("/wish", h_wish),
                     web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/start", h_start), web.get("/talk", h_talk), web.get("/stations", h_stations),
