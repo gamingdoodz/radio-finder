@@ -11,5 +11,6 @@ Vorher:
    und `GIT_SSH_COMMAND="ssh -i /root/.ssh/hitradar_deploy"` für fetch (in `server/radar-update.sh` + deploy-server.yml).
 4. Dann: Settings → Danger Zone → Change visibility → Private.
 
-Bricht danach (bewusst hingenommen): APK-Sideload-Update über GitHub Releases (Play-Installs unberührt),
+APK-Selbst-Update (Nicht-Play): Bau-Lauf legt APK auf den Server (/var/lib/hitradar-apk), Server liefert /apk/Hitradar.apk + /apk/version (greift nach nächstem Server-Update + App-Upload).
+Bricht danach (bewusst hingenommen): alte Apps mit GitHub-Releases-Update,
 Neu-Setup-Skripte mit `curl raw…`.

@@ -65,6 +65,21 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk Hitradar.apk
           cp app/build/outputs/bundle/release/app-release.aab Hitradar-PlayStore.aab
 
+      # APK für Selbst-Update (Nicht-Play-Installs) auf den Server legen; nur ein Kopiervorgang, kaum Last
+      - name: APK auf den Server legen
+        continue-on-error: true
+        env:
+          KEY_B64: ${{ secrets.SERVER_KEY }}
+          N: ${{ github.run_number }}
+        run: |
+          [ -z "$KEY_B64" ] && exit 0
+          mkdir -p ~/.ssh
+          if echo "$KEY_B64" | grep -q "BEGIN"; then printf '%s\n' "$KEY_B64" > ~/.ssh/k; else echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > ~/.ssh/k; fi   # geheimnis-ok: nur Schlüsseldatei
+          chmod 600 ~/.ssh/k
+          O="-i $HOME/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20"
+          scp $O Hitradar.apk ubuntu@130.61.78.232:/tmp/Hitradar.apk
+          ssh $O ubuntu@130.61.78.232 "sudo mkdir -p /var/lib/hitradar-apk && sudo install -m 644 /tmp/Hitradar.apk /var/lib/hitradar-apk/Hitradar.apk && echo $N | sudo tee /var/lib/hitradar-apk/version >/dev/null && rm /tmp/Hitradar.apk" >/dev/null 2>&1
+
       - name: Als Download veröffentlichen
         uses: softprops/action-gh-release@v2
         with:

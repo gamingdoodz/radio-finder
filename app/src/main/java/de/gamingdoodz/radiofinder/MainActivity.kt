@@ -1124,15 +1124,11 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) { null }
         if (installer == "com.android.vending") { playUpdate(); return }
         lifecycleScope.launch {
-            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                Net.get("https://api.github.com/repos/gamingdoodz/radio-finder/releases/latest")
-            } ?: return@launch
+            val base = "https://hitradar.duckdns.org:8080/apk"
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Net.get("$base/version") } ?: return@launch
             try {
-                val o = org.json.JSONObject(text)
-                val latest = o.optString("tag_name").removePrefix("build-").toLongOrNull() ?: return@launch
-                val assets = o.optJSONArray("assets") ?: return@launch
-                val url = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
-                    .firstOrNull { it.optString("name").endsWith(".apk") }?.optString("browser_download_url") ?: return@launch
+                val latest = text.trim().toLongOrNull() ?: return@launch
+                val url = "$base/Hitradar.apk"
                 val info = packageManager.getPackageInfo(packageName, 0)
                 val mine = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
                 if (latest > mine) {
