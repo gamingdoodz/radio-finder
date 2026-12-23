@@ -445,9 +445,24 @@ class HitMix(
         val g = gen
         if (TestLog.on(context)) TestLog.add(context, "NUTZER ${TestLog.stamp()} Weiter (Lied ${NowSong.elapsed() / 1000} s von ${if (NowSong.known()) NowSong.durMs / 1000 else -1} s auf ${currentStation?.name})")
         // Sofort: vorbereiteten Kandidaten nehmen bzw. aus dem vorhandenen Stand wählen (kein Warten aufs Netz)
-        val item = withContext(Dispatchers.Default) {
+        var pick = withContext(Dispatchers.Default) {
             takeCandidate() ?: choose() ?: choose(allowRepeats = true) ?: choose(allowRepeats = true, anyMusic = true) ?: ranked(true, true, 1, relaxed = true).firstOrNull()
-        }?.takeIf { g == gen }?.let { commit(it) } ?: run {
+        }
+        // Von Hand "Weiter": nicht vorgehörter Sender? Erst 3 s stumm hineinhören (altes Lied läuft weiter), Werbung/Sprache -> nächster (max. 2x)
+        var tries = 0
+        while (tries < 2 && !Cast.active && g == gen) {
+            val cur = pick ?: break
+            val id = cur.now.station.id
+            if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) break
+            val st = withTimeoutOrNull(6_000) { SoundProbe(context).listen(cur.now.station.url) } ?: SoundSense.State.UNKNOWN
+            probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
+            if (st != SoundSense.State.TALK) break
+            adBad[id] = System.currentTimeMillis(); ban(id); addAdScore(id)
+            logSwitch("Vorhören bei Weiter: Sprache auf ${cur.now.station.name}")
+            tries++
+            pick = withContext(Dispatchers.Default) { choose() ?: choose(allowRepeats = true) ?: pick }
+        }
+        val item = pick?.takeIf { g == gen }?.let { commit(it) } ?: run {
             if (g != gen) return false
             // Gar nichts im Speicher: dann doch kurz nachsehen
             if (withTimeoutOrNull(5_000) { Radar.sync(force = true) } != true) {
