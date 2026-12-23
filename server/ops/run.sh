@@ -8,3 +8,4 @@ a=$(cat /sys/class/net/$IF/statistics/rx_bytes); c1=$(awk '{print $14+$15}' /pro
 c=$(cat /sys/class/net/$IF/statistics/rx_bytes); c2=$(awk '{print $14+$15}' /proc/$PID/stat)
 echo "Host rein: $(( (c-a)*8/30000000 )) Mbit/s; radar CPU: $(( (c2-c1)/30 ))% eines Kerns"
 curl -s -m 5 http://localhost:8081/health | cut -c1-330; echo
+# 1798062339
