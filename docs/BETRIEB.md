@@ -57,7 +57,7 @@ Workflow **App bauen** (build.yml): führt Tests aus, baut APK + AAB, 16-KB-Prü
 - Vor größeren Änderungen: Workflow **kompilieren** (Tests + Debug-Build) laufen lassen; `e2e.yml` fängt Kompilierfehler nicht.
 - Nach dem Upload prüft Google (Stunden bis Tage). Stand ansehen: Workflow **Play-Status ansehen**.
 - Google-Tageslimit: wenige Uploads pro Tag, nicht mehrfach hintereinander.
-- Play Console (Tester, Store-Text, Datenschutz-URL) macht Betreiber im Browser. Datenschutz steht in `PRIVACY.md`; Kopie `DATENSCHUTZ.md` im Repo hitradar-schalter mitpflegen.
+- Play Console (Tester, Store-Text, Datenschutz-URL) macht Betreiber im Browser. Datenschutz steht in `PRIVACY.md` (Platzhalter für den Namen, Seite wird in hitradar-schalter beim Ausliefern gefüllt); Kopie `DATENSCHUTZ.md` im Repo hitradar-schalter mitpflegen.
 
 ## 5. Server pflegen
 Server (Oracle, Hitradar-Dienst `radar`, davor Caddy) teilt sich die Maschine mit dem Spiel **Valdrakor**. Das Spiel hat immer Vorrang.

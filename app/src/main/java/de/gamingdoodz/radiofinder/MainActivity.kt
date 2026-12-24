@@ -2308,7 +2308,7 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_heart, "Anonym beitragen", "Gehörte und gemerkte Lieder zählen für „Beliebt bei Hitradar-Hörern“ – ohne Daten über dich",
                 toggle = share, chevron = false) { Settings.setShare(this, !share); render() },
             Row.Setting(R.drawable.ic_book, "Datenschutz", null) {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gamingdoodz/hitradar-schalter/blob/main/DATENSCHUTZ.md"))) } catch (_: Exception) {}
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://gamingdoodz.github.io/hitradar-schalter/datenschutz.html"))) } catch (_: Exception) {}
             },
             Row.Setting(R.drawable.ic_note, "Open-Source-Lizenzen", null) {
                 android.app.AlertDialog.Builder(this)

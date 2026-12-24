@@ -18,6 +18,8 @@ RULES=(
   'echo[^#]*\$(KEY_B64|[A-Z_]*(PASSWORD|SECRET|TOKEN|_KEY))\b'
 )
 bad=0
+# Private Mail darf nirgends im Code stehen
+if git grep -nIiE 'googlemail\.com' -- . ':!.github/scripts/check-secrets-rule.sh' | grep .; then echo "VERBOTEN: private Mail im Repo"; bad=1; fi
 for f in $FILES; do
   for r in "${RULES[@]}"; do
     while IFS= read -r hit; do

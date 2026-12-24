@@ -20,9 +20,10 @@ Betrieb ohne Claude: `docs/BETRIEB.md`.
 
 - **Rechtssicher (Betreiber, 27.11.):** Radio nur direkt vom Sender abspielen, nie speichern, zusammenschneiden oder über den Server weiterleiten. Musik auf Abruf nur mit freier Lizenz/offizieller API. Keine Liedtexte ohne Lizenz. Details: `docs/ARCHITEKTUR-CHECK.md` Abschnitt 11.
 
-- Antworten auf Deutsch, kurz und knackig. Betreiber ist Elektriker, hat keinen PC, arbeitet nur mit dem Handy (Galaxy S25 Ultra).
+- Antworten auf Deutsch, kurz und knackig. Der Betreiber hat keinen PC und arbeitet nur mit dem Handy.
 - Commits immer als `user.name "gamingdoodz"`, `user.email "gamingdoodz@users.noreply.github.com"`. Keine Mitautor- oder Sitzungs-Zeilen in Commit-Texten (Workflow „Prüfregel Commit-Texte“ wird sonst rot).
 - Nirgends erwähnen, womit die App gebaut wurde (nicht in App, Code oder Commit-Texten). Entwickler ist „gamingdoodz“.
+- **Keine echten privaten Daten im Repo (Betreiber, 24.12.):** Nur erfundene Namen, Adressen, Mails, Termine in Tests, Beispielen, Bildern. Nachname, Anschrift, Telefon, private Mail nie in Code/Docs/Commits/Issues/Releases. Der Name steht nur als Platzhalter `{{ANBIETER_NAME}}` (PRIVACY.md); die Datenschutzseite setzt ihn erst beim Ausliefern ein (hitradar-schalter, Workflow Seite, Geheimnis ANBIETER_NAME), mit noindex.
 - Alles muss kostenlos bleiben, keine laufenden Kosten, nichts, was automatisch bezahlt.
 - Keine Geheimnisse ausgeben (Passwörter, Tokens, Schlüssel), auch nicht in Actions-Protokollen. Das Repo ist **öffentlich**.
 - Pro Tag höchstens so oft in den Play-Test hochladen wie nötig (Google hat ein Tageslimit).
