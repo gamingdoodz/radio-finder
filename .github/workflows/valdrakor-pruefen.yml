@@ -1,0 +1,28 @@
+name: Valdrakor-Ordner prüfen
+# Von Hand: nur lesen. Prüft /var/lib/serverabsprache/lieder auf dem Hitradar-Server (version.txt, audio/, Leserechte).
+on:
+  workflow_dispatch:
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ordner lesen
+        env:
+          KEY_B64: ${{ secrets.SERVER_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          if echo "$KEY_B64" | grep -q "BEGIN"; then printf '%s\n' "$KEY_B64" > ~/.ssh/k; else echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > ~/.ssh/k; fi   # geheimnis-ok: nur Schlüsseldatei
+          chmod 600 ~/.ssh/k
+          ssh -i ~/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20 ubuntu@130.61.78.232 '
+            D=/var/lib/serverabsprache/lieder
+            echo "== Ordner"; ls -ld $D $D/audio 2>&1 | head
+            echo "== Dateien oben"; ls -l $D 2>&1 | head -12
+            echo "== version.txt"; cat $D/version.txt 2>&1
+            echo "== Anzahl audio"; ls $D/audio 2>/dev/null | wc -l
+            F=$(ls $D/audio 2>/dev/null | head -1); echo "== Lesetest $F"; head -c 4 "$D/audio/$F" 2>&1 | od -c | head -1
+            echo "== als Nutzer radar lesbar?"; sudo -n -u radar test -r "$D/version.txt" && echo ja || echo "nein/unklar"
+            echo "== lieder.json Anfang"; head -c 700 $D/lieder.json 2>&1
+            echo; echo "== playlists.json Anzahl"; python3 -c "import json;print(len(json.load(open(\"$D/playlists.json\"))))" 2>&1
+            echo "== lage.json"; head -c 600 /run/serverabsprache/lage.json 2>&1
+          '
