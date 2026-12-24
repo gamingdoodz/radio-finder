@@ -2,7 +2,7 @@
 """Valdrakor-Lieder für Hitradar bereitstellen (über radar-update.sh, nur lesen/kopieren, am Spiel ändert sich nichts, kein Abruf beim laufenden Spiel).
 Ablageort (vom Spiel gefüllt: version.txt, lieder.json, playlists.json, audio/<kennung>_de|en.ogg) = Einstellung:
   Umgebung VALDRAKOR_DIR, sonst erste Zeile von /etc/hitradar/valdrakor-ordner, sonst /var/lib/serverabsprache/lieder.
-Fehlt der Ordner oder ist er leer: still nichts tun. Alle 6 Stunden version.txt lesen; nur wenn sie sich geändert hat (und lage.json schwere Arbeit erlaubt) Neues/Geändertes
+Fehlt der Ordner oder ist er leer: still nichts tun. Alle 6 Stunden version.txt lesen; nur wenn sie sich geändert hat (und budget.hitradar.level in lage.json "frei" ist) Neues/Geändertes
 nach OUT kopieren (sha256 vergleichen). Schema 2: lieder.json {lieder:[{kennung,titel,datei:{datei,bytes,sha256}}]}, playlists.json {playlists:[...]}. Caddy liefert statisch aus."""
 import hashlib, json, os, shutil, sys, time
 
@@ -30,11 +30,12 @@ def sha(path):
         while c := f.read(1 << 20): h.update(c)
     return h.hexdigest()
 
-def schwer_erlaubt():
-    """Schwere Arbeit (große Kopie) nur, wenn das Spiel es erlaubt; ohne lage.json: warten."""
+def kopieren_erlaubt():
+    """Lieder prüfen/kopieren ist leichte Arbeit: erlaubt bei budget.hitradar.level "frei" (sparsam/pause: nicht). Ohne lage.json: warten."""
     try:
         d = json.load(open(LAGE, encoding="utf-8"))
-        return bool(d.get("schwerErlaubt")) or d.get("regel") == "frei"
+        h = (d.get("budget") or {}).get("hitradar") or {}
+        return (h.get("level") or d.get("regel")) == "frei"
     except Exception:
         return False
 
@@ -54,8 +55,8 @@ def main():
     vf = os.path.join(OUT, "version.txt")
     fertig = os.path.exists(os.path.join(OUT, "songs.json")) and os.path.exists(vf) and open(vf, encoding="utf-8").read().strip() == ver
     if fertig: return 0
-    if not schwer_erlaubt():
-        print("Spiel erlaubt gerade keine schwere Arbeit, später wieder"); return 0
+    if not kopieren_erlaubt():
+        print("Stufe nicht frei (oder lage.json fehlt), später wieder"); return 0
     songs, pl = laden(src, "lieder.json", "lieder"), laden(src, "playlists.json", "playlists")
     res, fehler = [], 0
     for s in songs:
