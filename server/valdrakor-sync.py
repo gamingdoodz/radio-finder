@@ -39,47 +39,65 @@ def kopieren_erlaubt():
     except Exception:
         return False
 
+def quellen():
+    """Ordner mit version.txt/lieder.json/playlists.json/audio/ : Valdrakor-Lieder und Hitradar Originals (Unterordner originals)."""
+    d = quelle()
+    return [] if not d else [("valdrakor", d), ("originals", os.path.join(d, "originals"))]
+
+def uebernehmen(name, src, kopieren):
+    """Lieder und Playlists einer Quelle; Dateien nur kopieren, wenn kopieren=True (Prüfsumme, nacheinander)."""
+    res, pls, fehler = [], [], 0
+    songs, pl = laden(src, "lieder.json", "lieder"), laden(src, "playlists.json", "playlists")
+    for s in songs:
+        i = s["kennung"]; f = s.get("datei") or {}
+        n = os.path.basename(f.get("datei") or f"audio/{i}_de.ogg"); a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
+        try:
+            if kopieren and os.path.exists(a) and not (os.path.exists(d) and os.path.getsize(d) == os.path.getsize(a) and (not f.get("sha256") or sha(d) == f["sha256"])):
+                shutil.copyfile(a, d + ".tmp")
+                if f.get("sha256") and sha(d + ".tmp") != f["sha256"]:
+                    os.remove(d + ".tmp"); print("Prüfsumme falsch", n); fehler += 1; continue
+                os.replace(d + ".tmp", d)
+        except OSError as e:
+            print("Fehler", n, e); fehler += 1; continue
+        if not os.path.exists(d): fehler += 1; continue
+        res.append({"id": i, "titel": s["titel"], "titel_en": "", "dateien": {"de": n}, "ki": s.get("ki_angabe", ""), "ki_en": s.get("ai_disclosure", "")})
+    ids = {r["id"] for r in res}
+    for p in pl:
+        l = [i for i in p["lieder"] if i in ids]
+        if l: pls.append({"id": name + ":" + p["kennung"], "name": p["name_de"], "name_en": p.get("name_en", ""), "beschr": p.get("beschreibung_de", ""),
+                          "beschr_en": p.get("beschreibung_en", ""), "lieder": l})
+    return res, pls, fehler
+
 def main():
-    src = quelle()
-    if not src:
+    qs = quellen()
+    if not qs:
         print("Kein Valdrakor-Ordner da, später wieder"); return 0
     os.makedirs(OUT, exist_ok=True)
     pruef = os.path.join(OUT, ".geprueft")
     if os.path.exists(pruef) and time.time() - os.path.getmtime(pruef) < 6 * 3600:
         return 0  # version.txt höchstens alle 6 Stunden lesen
-    try:
-        ver = open(os.path.join(src, "version.txt"), encoding="utf-8").read().strip()
-    except OSError:
-        print("Noch keine version.txt, später wieder"); return 0
     open(pruef, "w").close()
-    vf = os.path.join(OUT, "version.txt")
-    fertig = os.path.exists(os.path.join(OUT, "songs.json")) and os.path.exists(vf) and open(vf, encoding="utf-8").read().strip() == ver
-    if fertig: return 0
-    if not kopieren_erlaubt():
-        print("Stufe nicht frei (oder lage.json fehlt), später wieder"); return 0
-    songs, pl = laden(src, "lieder.json", "lieder"), laden(src, "playlists.json", "playlists")
-    res, fehler = [], 0
-    for s in songs:
-        i = s["kennung"]; f = s.get("datei") or {}
-        n = os.path.basename(f.get("datei") or f"audio/{i}_de.ogg"); a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
-        if not os.path.exists(a): fehler += 1; continue
+    erlaubt = kopieren_erlaubt()
+    alle, plalle, neu = [], [], []
+    for name, src in qs:
         try:
-            if not (os.path.exists(d) and os.path.getsize(d) == os.path.getsize(a) and (not f.get("sha256") or sha(d) == f["sha256"])):
-                shutil.copyfile(a, d + ".tmp")
-                if f.get("sha256") and sha(d + ".tmp") != f["sha256"]:
-                    os.remove(d + ".tmp"); print("Prüfsumme falsch", n); fehler += 1; continue
-                os.replace(d + ".tmp", d)
-            res.append({"id": i, "titel": s["titel"], "titel_en": "", "dateien": {"de": n}})
-        except OSError as e:
-            print("Fehler", n, e); fehler += 1
-    if res:
-        ids = {r["id"] for r in res}
-        pls = [{"id": p["kennung"], "name": p["name_de"], "name_en": p.get("name_en", ""), "beschr": p.get("beschreibung_de", ""),
-                "beschr_en": p.get("beschreibung_en", ""), "lieder": [i for i in p["lieder"] if i in ids]} for p in pl]
+            ver = open(os.path.join(src, "version.txt"), encoding="utf-8").read().strip()
+        except OSError:
+            continue  # Ordner/version.txt noch nicht da: später wieder
+        vf = os.path.join(OUT, f"version-{name}.txt")
+        alt = open(vf, encoding="utf-8").read().strip() if os.path.exists(vf) else ""
+        if alt != ver and not erlaubt:
+            print(name, "neu, aber Stufe nicht frei (oder lage.json fehlt), später wieder"); open(pruef, "w").close(); os.utime(pruef, (0, 0)); continue
+        res, pls, fehler = uebernehmen(name, src, alt != ver)
+        alle += res; plalle += pls
+        if alt != ver and not fehler: neu.append((vf, ver))
+        print(name, len(res), "Lieder, Version", ver, "Fehler", fehler)
+    if alle:
+        plalle.sort(key=lambda p: not p["id"].startswith("originals:"))  # Hitradar Originals zuerst
         tmp = os.path.join(OUT, "songs.json.tmp")
-        json.dump({"lieder": res, "playlisten": [p for p in pls if p["lieder"]]}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump({"lieder": alle, "playlisten": plalle}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
         os.replace(tmp, os.path.join(OUT, "songs.json"))
-        if not fehler: open(vf, "w", encoding="utf-8").write(ver)  # sonst nächster Lauf nochmal
-    print(len(res), "Valdrakor-Lieder aus", src, "Version", ver, "Fehler", fehler)
+        for vf, ver in neu: open(vf, "w", encoding="utf-8").write(ver)
+    return 0
 
 sys.exit(main())

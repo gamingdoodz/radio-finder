@@ -298,7 +298,7 @@ object Radar {
                 val file = (if (en) f.optString("en") else "").ifBlank { f.optString("de") }.ifBlank { return@mapNotNull null }
                 val title = (if (en) o.optString("titel_en") else "").ifBlank { o.optString("titel") }
                 val id = o.optString("id")
-                id to Entry("vd:$id", Kind.TRACK, title, "gamingdoodz · Hitradar Originals · " + (if (en) "AI-generated (ACE-Step 1.5)" else "KI-erzeugt (ACE-Step 1.5)"), "$base/valdrakor/$file", "", title)
+                id to Entry("vd:$id", Kind.TRACK, title, "gamingdoodz · Hitradar Originals · " + (if (en) o.optString("ki_en") else o.optString("ki")).ifBlank { if (en) "AI-generated (ACE-Step 1.5)" else "KI-erzeugt (ACE-Step 1.5)" }, "$base/valdrakor/$file", "", title)
             }.toMap()
             val pls = root.getJSONArray("playlisten")
             (0 until pls.length()).mapNotNull { i ->
