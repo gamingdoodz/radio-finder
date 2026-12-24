@@ -14,4 +14,4 @@ jobs:
           mkdir -p ~/.ssh
           if echo "$KEY_B64" | grep -q "BEGIN"; then printf '%s\n' "$KEY_B64" > ~/.ssh/k; else echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > ~/.ssh/k; fi   # geheimnis-ok: nur Schlüsseldatei
           chmod 600 ~/.ssh/k
-          ssh -i ~/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20 ubuntu@130.61.78.232 'python3 -c "import json;D=\"/var/lib/serverabsprache/lieder/\";p=json.load(open(D+\"playlists.json\"));print({k:(v if not isinstance(v,list) else len(v)) for k,v in p.items()});x=[v for v in p.values() if isinstance(v,list)][0][0];print(json.dumps(x,ensure_ascii=False)[:700]);l=json.load(open(D+\"lieder.json\"));print(list(l.keys()),len(l[\"lieder\"]),sorted({s[\"datei\"][\"datei\"].split(\"_\")[-1] for s in l[\"lieder\"]}))"'
+          ssh -i ~/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20 ubuntu@130.61.78.232 'D=/var/lib/serverabsprache/lieder/originals; ls -l $D | head; cat $D/version.txt; ls $D/audio | wc -l; ls $D/audio | head -3; head -c 900 $D/lieder.json; echo; python3 -c "import json;p=json.load(open(\"$D/playlists.json\"));print([(x[\"kennung\"],len(x[\"lieder\"])) for x in p[\"playlists\"]])"'
