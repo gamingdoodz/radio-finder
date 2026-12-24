@@ -2,9 +2,9 @@
 """Valdrakor-Lieder für Hitradar bereitstellen (über radar-update.sh, nur lesen/kopieren, am Spiel ändert sich nichts, kein Abruf beim laufenden Spiel).
 Ablageort (vom Spiel gefüllt: version.txt, lieder.json, playlists.json, audio/<kennung>_de|en.ogg) = Einstellung:
   Umgebung VALDRAKOR_DIR, sonst erste Zeile von /etc/hitradar/valdrakor-ordner, sonst /var/lib/serverabsprache/lieder.
-Fehlt der Ordner oder ist er leer: still nichts tun. Nur nachts 1-6 Uhr (oder wenn noch nichts da ist); nur wenn sich version.txt
-geändert hat, Neues/Geändertes nach OUT kopieren. Caddy liefert statisch aus."""
-import json, os, shutil, sys, time
+Fehlt der Ordner oder ist er leer: still nichts tun. Alle 6 Stunden version.txt lesen; nur wenn sie sich geändert hat (und lage.json schwere Arbeit erlaubt) Neues/Geändertes
+nach OUT kopieren (sha256 vergleichen). Schema 2: lieder.json {lieder:[{kennung,titel,datei:{datei,bytes,sha256}}]}, playlists.json {playlists:[...]}. Caddy liefert statisch aus."""
+import hashlib, json, os, shutil, sys, time
 
 CONF = "/etc/hitradar/valdrakor-ordner"
 OUT = os.environ.get("VALDRAKOR_OUT", "/var/lib/hitradar/valdrakor")
@@ -16,41 +16,61 @@ def quelle():
     d = d or "/var/lib/serverabsprache/lieder"
     return d if d and os.path.isdir(d) else None
 
-def laden(src, name):
+LAGE = "/run/serverabsprache/lage.json"
+
+def laden(src, name, key):
     try:
-        return json.load(open(os.path.join(src, name), encoding="utf-8"))
+        return json.load(open(os.path.join(src, name), encoding="utf-8")).get(key, [])
     except Exception:
         return []
+
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while c := f.read(1 << 20): h.update(c)
+    return h.hexdigest()
+
+def schwer_erlaubt():
+    """Schwere Arbeit (große Kopie) nur, wenn das Spiel es erlaubt; ohne lage.json: warten."""
+    try:
+        d = json.load(open(LAGE, encoding="utf-8"))
+        return bool(d.get("schwerErlaubt")) or d.get("regel") == "frei"
+    except Exception:
+        return False
 
 def main():
     src = quelle()
     if not src:
         print("Kein Valdrakor-Ordner da, später wieder"); return 0
-    neu = os.path.exists(os.path.join(OUT, "songs.json"))
-    if neu and not 1 <= time.localtime().tm_hour < 6:
-        return 0
+    os.makedirs(OUT, exist_ok=True)
+    pruef = os.path.join(OUT, ".geprueft")
+    if os.path.exists(pruef) and time.time() - os.path.getmtime(pruef) < 6 * 3600:
+        return 0  # version.txt höchstens alle 6 Stunden lesen
     try:
         ver = open(os.path.join(src, "version.txt"), encoding="utf-8").read().strip()
     except OSError:
         print("Noch keine version.txt, später wieder"); return 0
+    open(pruef, "w").close()
     vf = os.path.join(OUT, "version.txt")
-    if neu and os.path.exists(vf) and open(vf, encoding="utf-8").read().strip() == ver:
-        return 0
-    songs, pl = laden(src, "lieder.json"), laden(src, "playlists.json")
-    os.makedirs(OUT, exist_ok=True)
-    res = []
+    fertig = os.path.exists(os.path.join(OUT, "songs.json")) and os.path.exists(vf) and open(vf, encoding="utf-8").read().strip() == ver
+    if fertig: return 0
+    if not schwer_erlaubt():
+        print("Spiel erlaubt gerade keine schwere Arbeit, später wieder"); return 0
+    songs, pl = laden(src, "lieder.json", "lieder"), laden(src, "playlists.json", "playlists")
+    res, fehler = [], 0
     for s in songs:
-        i = s["kennung"]; files = {}
-        # Nur eine Fassung je Lied: die Datei aus lieder.json (Pfad ab dem Ordner), sonst audio/<kennung>_de.ogg
-        n = os.path.basename(s.get("datei_de") or s.get("datei") or f"{i}_de.ogg"); a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
-        if not os.path.exists(a): continue
+        i = s["kennung"]; f = s.get("datei") or {}
+        n = os.path.basename(f.get("datei") or f"audio/{i}_de.ogg"); a = os.path.join(src, "audio", n); d = os.path.join(OUT, n)
+        if not os.path.exists(a): fehler += 1; continue
         try:
-            if not os.path.exists(d) or os.path.getsize(d) != os.path.getsize(a) or os.path.getmtime(d) < os.path.getmtime(a):
-                shutil.copyfile(a, d + ".tmp"); os.replace(d + ".tmp", d)
-            files["de"] = n
+            if not (os.path.exists(d) and os.path.getsize(d) == os.path.getsize(a) and (not f.get("sha256") or sha(d) == f["sha256"])):
+                shutil.copyfile(a, d + ".tmp")
+                if f.get("sha256") and sha(d + ".tmp") != f["sha256"]:
+                    os.remove(d + ".tmp"); print("Prüfsumme falsch", n); fehler += 1; continue
+                os.replace(d + ".tmp", d)
+            res.append({"id": i, "titel": s["titel"], "titel_en": "", "dateien": {"de": n}})
         except OSError as e:
-            print("Fehler", n, e); continue
-        res.append({"id": i, "titel": s["titel_de"], "titel_en": "", "dateien": files})
+            print("Fehler", n, e); fehler += 1
     if res:
         ids = {r["id"] for r in res}
         pls = [{"id": p["kennung"], "name": p["name_de"], "name_en": p.get("name_en", ""), "beschr": p.get("beschreibung_de", ""),
@@ -58,7 +78,7 @@ def main():
         tmp = os.path.join(OUT, "songs.json.tmp")
         json.dump({"lieder": res, "playlisten": [p for p in pls if p["lieder"]]}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
         os.replace(tmp, os.path.join(OUT, "songs.json"))
-        open(vf, "w", encoding="utf-8").write(ver)
-    print(len(res), "Valdrakor-Lieder aus", src)
+        if not fehler: open(vf, "w", encoding="utf-8").write(ver)  # sonst nächster Lauf nochmal
+    print(len(res), "Valdrakor-Lieder aus", src, "Version", ver, "Fehler", fehler)
 
 sys.exit(main())
