@@ -15,14 +15,14 @@ jobs:
           if echo "$KEY_B64" | grep -q "BEGIN"; then printf '%s\n' "$KEY_B64" > ~/.ssh/k; else echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > ~/.ssh/k; fi   # geheimnis-ok: nur Schlüsseldatei
           chmod 600 ~/.ssh/k
           ssh -i ~/.ssh/k -o StrictHostKeyChecking=no -o ConnectTimeout=20 ubuntu@130.61.78.232 '
-            D=/var/lib/serverabsprache/lieder
-            echo "== Ordner"; ls -ld $D $D/audio 2>&1 | head
-            echo "== Dateien oben"; ls -l $D 2>&1 | head -12
-            echo "== version.txt"; cat $D/version.txt 2>&1
-            echo "== Anzahl audio"; ls $D/audio 2>/dev/null | wc -l
-            F=$(ls $D/audio 2>/dev/null | head -1); echo "== Lesetest $F"; head -c 4 "$D/audio/$F" 2>&1 | od -c | head -1
-            echo "== als Nutzer radar lesbar?"; sudo -n -u radar test -r "$D/version.txt" && echo ja || echo "nein/unklar"
-            echo "== lieder.json Anfang"; head -c 700 $D/lieder.json 2>&1
-            echo; echo "== playlists.json Anzahl"; python3 -c "import json;print(len(json.load(open(\"$D/playlists.json\"))))" 2>&1
-            echo "== lage.json"; head -c 600 /run/serverabsprache/lage.json 2>&1
+            python3 -c "
+import json
+D=\"/var/lib/serverabsprache/lieder/\"
+p=json.load(open(D+\"playlists.json\"))
+print({k:(v if not isinstance(v,list) else len(v)) for k,v in p.items()})
+x=p[\"playlists\"][0] if \"playlists\" in p else None
+print(json.dumps(x,ensure_ascii=False)[:700])
+l=json.load(open(D+\"lieder.json\"))
+print(list(l.keys()), len(l[\"lieder\"]), sorted({s[\"datei\"][\"datei\"].split(\"_\")[-1] for s in l[\"lieder\"]}))
+"
           '
