@@ -68,6 +68,19 @@ def uebernehmen(name, src, kopieren):
                           "beschr_en": p.get("beschreibung_en", ""), "lieder": l})
     return res, pls, fehler
 
+def bilder_kopieren(erlaubt):
+    """Themenbilder (KI, vom Spiel erzeugt) für die Kacheln: /var/lib/serverabsprache/bilder/*.jpg nach OUT/bilder (klein, nur wenn anders)."""
+    src = os.environ.get("BILDER_DIR", "/var/lib/serverabsprache/bilder")
+    if not erlaubt or not os.path.isdir(src): return
+    os.makedirs(os.path.join(OUT, "bilder"), exist_ok=True)
+    for n in sorted(os.listdir(src)):
+        if not n.endswith(".jpg"): continue
+        a, d = os.path.join(src, n), os.path.join(OUT, "bilder", n)
+        try:
+            if not os.path.exists(d) or os.path.getsize(d) != os.path.getsize(a): shutil.copyfile(a, d + ".tmp"); os.replace(d + ".tmp", d)
+        except OSError as e:
+            print("Bild-Fehler", n, e)
+
 def main():
     qs = quellen()
     if not qs:
@@ -78,6 +91,7 @@ def main():
         return 0  # version.txt höchstens alle 6 Stunden lesen
     open(pruef, "w").close()
     erlaubt = kopieren_erlaubt()
+    bilder_kopieren(erlaubt)
     alle, plalle, neu = [], [], []
     for name, src in qs:
         try:

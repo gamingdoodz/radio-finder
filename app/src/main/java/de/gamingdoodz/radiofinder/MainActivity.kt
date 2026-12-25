@@ -1403,6 +1403,21 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    /** Selbst erzeugtes Themenbild (liegt auf dem Hitradar-Server) passend zum Namen, sonst null. */
+    private fun themeArt(e: Entry): String? {
+        val n = (e.title + " " + e.name).lowercase()
+        val k = when {
+            e.id == "mix:kids" || "kinder" in n -> "kinder"
+            "weihnacht" in n || "christmas" in n -> "weihnachten"
+            "sommer" in n -> "sommer"
+            "schlager" in n -> "schlager"
+            "rock" in n || "metal" in n -> "rock"
+            e.id == "mix:charts" || "hit" in n || "pop" in n || "party" in n -> "hitmix"
+            else -> return null
+        }
+        return "https://hitradar.duckdns.org:8080/valdrakor/bilder/$k.jpg"
+    }
+
     private val allLists = HashMap<String, Pair<String, List<Entry>>>()
     /** Letzte Kachel einer Reihe: öffnet die volle Liste. */
     private fun allTile(key: String, title: String, full: List<Entry>): List<Entry> {
@@ -4092,7 +4107,11 @@ class MainActivity : ComponentActivity() {
             val v = holder.itemView
             val e = entries[position]
             bindArt(v.findViewById(R.id.art), v.findViewById(R.id.initials), e.artwork, e.name, e.kind == Kind.STATION && !Covers.isCover(e.artwork), 16f)
-            if (e.artwork.isBlank()) {
+            val themeUrl = if (e.artwork.isBlank()) themeArt(e) else null
+            if (themeUrl != null) {
+                bindArt(v.findViewById(R.id.art), v.findViewById(R.id.initials), themeUrl, e.name, false, 16f)
+                v.findViewById<ImageView>(R.id.art).clearColorFilter()
+            } else if (e.artwork.isBlank()) {
                 // Kein Cover: Symbol statt Buchstaben
                 val ic = when {
                     e.id == "mix:kids" -> R.drawable.ic_kids
