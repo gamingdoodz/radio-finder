@@ -875,7 +875,7 @@ class MainActivity : ComponentActivity() {
     private fun render() {
         // Immer auf dem Hauptthread: sonst mischen sich zwei Aufbauten (doppelte Kacheln in Mehr)
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) { runOnUiThread { render() }; return }
-        tileGroups.clear()
+        tileGroups.clear(); menu.clear()
         rows.clear()
         if (kids()) {
             rows.add(Row.Action("Kinder-Modus", "Nur Kinderinhalte · Tippen und PIN eingeben zum Beenden", dark = true, icon = R.drawable.ic_kids) { exitKidsMode() })
@@ -2048,21 +2048,24 @@ class MainActivity : ComponentActivity() {
     private var openGroup: String? = null
 
     /** Gruppe als Kachel; nach dem Antippen stehen ihre Einstellungen auf der Seite (siehe flushGroups). */
-    private fun foldGroup(label: String, icon: Int, sub: String, items: List<Row.Setting>) {
+    private val menu = ArrayList<Pair<String, Row.Setting>>()
+
+    private fun foldGroup(section: String, label: String, icon: Int, sub: String, items: List<Row.Setting>) {
         tileGroups.add(Triple(label, icon to sub, items))
+        menu.add(section to Row.Setting(icon, label, sub) { openGroup = label; render() })
     }
+
+    private fun direct(section: String, row: Row.Setting) { menu.add(section to row) }
 
     private fun flushGroups() {
         val g = tileGroups.toList(); tileGroups.clear()
         val open = g.firstOrNull { it.first == openGroup }
         if (open == null) {
             openGroup = null
-            rows.add(Row.Label("Weitere Einstellungen"))
-            g.chunked(2).forEach { p ->
-                fun gen(t: Triple<String, Pair<Int, String>, List<Row.Setting>>) =
-                    Genre(t.first, t.first, "#FF2EE6A8", "#FF1B8F6A", t.second.first, "", null, null)
-                rows.add(Row.Tiles(gen(p[0]), p.getOrNull(1)?.let { gen(it) },
-                    { openGroup = p[0].first; render() }, { openGroup = p.getOrNull(1)?.first; render() }))
+            menu.map { it.first }.distinct().forEach { sec ->
+                val items = menu.filter { it.first == sec }.map { it.second }
+                rows.add(Row.Label(sec))
+                items.forEachIndexed { i, r -> rows.add(r.copy(pos = when { items.size == 1 -> 0; i == 0 -> 1; i == items.lastIndex -> 3; else -> 2 })) }
             }
             return
         }
@@ -2217,11 +2220,10 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        settingsGroup("Einstellungen", listOf(
-            Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Schieberegler: Sprache, Werbung, Sperren",
-                value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() },
-        ))
-        foldGroup("Hilfe", R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", listOf(
+        val mix = "Musik & Mix"
+        direct(mix, Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Sprache, Werbung, Sperren",
+            value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() })
+        val hilfeItems = listOf( R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
                 newsSheet(-1)
             },
@@ -2229,44 +2231,53 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_radar, "Diagnose (Wechsel-Protokoll)", "Wann und warum der Hit-Mix gewechselt oder stumm geschaltet hat") {
                 diagSheet()
             },
-        ))
+        )
 
         val q = Settings.quality(this)
         val norm = Settings.normalize(this)
         val mine = Services.all.filter { it.key in Services.mine(this) }
-        foldGroup("Wiedergabe", R.drawable.ic_radio, "Länder, Qualität, Klang, Musik-Apps", listOf(
-            Row.Setting(R.drawable.ic_radio, "Sender aus welchen Ländern", "Z. B. nur deutschsprachige Sender", value = Region.label(this)) { regionSheet() },
-            Row.Setting(R.drawable.ic_radio, "Mein Land", "Dort laufende Sender und Hits werden bevorzugt", value = Region.homeLabel()) { homeCountrySheet() },
-            Row.Setting(R.drawable.ic_eq, "Audioqualität", if (q == 3) "Gerade: " + (if (Settings.highQuality(this)) "Hoch (WLAN)" else "Normal (mobil)") else "Für freie Musik",
-                value = listOf("Datensparend", "Normal", "Hoch", "Automatisch")[q.coerceIn(0, 3)]) { qualitySheet() },
-            Row.Setting(R.drawable.ic_eq, "Klang", "Automatisch je nach Lautsprecher, Kopfhörer, Auto", value = Klang.label(this)) { klangSheet() },
-            Row.Setting(R.drawable.ic_radio, "Lautstärke angleichen", "Alle Sender gleich laut",
-                toggle = norm, chevron = false) { Settings.setNormalize(this, !norm); render() },
-            Row.Setting(R.drawable.ic_note, "Meine Musik-Apps", "Zum Öffnen von Liedern",
-                value = when (mine.size) {
-                    0 -> Services.all.count { Services.installed(this, it) }.let { if (it == 0) "Wählen" else "Auto ($it)" }
-                    1 -> mine[0].name
-                    else -> "${mine.size} Apps"
-                }) { servicesSheet() },
-        ))
-
-        foldGroup("Hit-Mix und Werbung", R.drawable.ic_bolt, "Werbung stumm, Verkehr, Wunschlied", listOf(
+        val wunsch = Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
+            toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() }
+        foldGroup(mix, "Werbung und Verkehr", R.drawable.ic_bolt, "Werbung stumm, Verkehr, Wunschlied", listOf(
             Row.Setting(R.drawable.ic_radio, "Werbung stumm schalten", "Bekannte Werbung und Sprache nach dem Umschalten, mit Countdown (Erkennung nur auf dem Handy)",
                 toggle = Settings.muteAds(this), chevron = false) {
                 val on = !Settings.muteAds(this); Settings.setMuteAds(this, on); Settings.setSoundSense(this, on); render()
             },
             Row.Setting(R.drawable.ic_radio, "Verkehr im Auto", "Nur Sender deiner Region. Standort bleibt auf dem Handy",
                 value = Verkehr.label(this)) { trafficSheet() },
-            Row.Setting(R.drawable.ic_bell, "Wunschlied sofort spielen", "Läuft gerade Musik, schalte ich direkt um. Sonst kommt eine Nachricht „Jetzt hören“",
-                toggle = Settings.watchAuto(this), chevron = false) { Settings.setWatchAuto(this, !Settings.watchAuto(this)); render() },
+            wunsch,
         ))
+        foldGroup(mix, "Länder und Sender", R.drawable.ic_radio, "Mein Land, Senderlisten", listOf(
+            Row.Setting(R.drawable.ic_radio, "Sender aus welchen Ländern", "Z. B. nur deutschsprachige Sender", value = Region.label(this)) { regionSheet() },
+            Row.Setting(R.drawable.ic_radio, "Mein Land", "Dort laufende Sender und Hits werden bevorzugt", value = Region.homeLabel()) { homeCountrySheet() },
+            Row.Setting(R.drawable.ic_radar, "Senderlisten neu laden", "Falls Sender fehlen") {
+                StationRepository.clear(this)
+                popular = emptyList()
+                loadHome()
+                showHint("Senderlisten werden neu geladen")
+            },
+        ))
+        val play = "Wiedergabe"
+        foldGroup(play, "Klang und Qualität", R.drawable.ic_eq, "Audioqualität, Lautstärke, Klang", listOf(
+            Row.Setting(R.drawable.ic_eq, "Audioqualität", if (q == 3) "Gerade: " + (if (Settings.highQuality(this)) "Hoch (WLAN)" else "Normal (mobil)") else "Für freie Musik",
+                value = listOf("Datensparend", "Normal", "Hoch", "Automatisch")[q.coerceIn(0, 3)]) { qualitySheet() },
+            Row.Setting(R.drawable.ic_eq, "Klang", "Automatisch je nach Lautsprecher, Kopfhörer, Auto", value = Klang.label(this)) { klangSheet() },
+            Row.Setting(R.drawable.ic_radio, "Lautstärke angleichen", "Alle Sender gleich laut",
+                toggle = norm, chevron = false) { Settings.setNormalize(this, !norm); render() },
+        ))
+        direct(play, Row.Setting(R.drawable.ic_note, "Meine Musik-Apps", "Zum Öffnen von Liedern",
+            value = when (mine.size) {
+                0 -> Services.all.count { Services.installed(this, it) }.let { if (it == 0) "Wählen" else "Auto ($it)" }
+                1 -> mine[0].name
+                else -> "${mine.size} Apps"
+            }) { servicesSheet() })
 
         val alarmOn = Settings.alarmOn(this)
         val themeName = listOf("Wie das Handy", "Hell", "Dunkel")[Settings.theme(this).coerceIn(0, 2)]
         val sizeName = listOf("Klein", "Normal", "Groß", "Sehr groß")[Settings.textSize(this).coerceIn(0, 3)]
         val tabName = listOf("Start", "Musik", "Hörspiele", "Bibliothek")[Settings.startTab(this).coerceIn(0, 3)]
         val compact = Settings.compact(this)
-        foldGroup("Darstellung", R.drawable.ic_sun, "Design, Schrift, Startseite", listOf(
+        foldGroup("App", "Darstellung", R.drawable.ic_sun, "Design, Schrift, Startseite", listOf(
             Row.Setting(R.drawable.ic_sun, "Design", "Hell, dunkel oder automatisch", value = themeName) {
                 choiceSheet("Design", listOf("Wie das Handy", "Hell", "Dunkel"), Settings.theme(this)) {
                     Settings.setTheme(this, it); recreate()
@@ -2287,7 +2298,7 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
-        foldGroup("Wecker und Kinder", R.drawable.ic_bell, "Radio-Wecker, Kinder-Modus", listOf(
+        foldGroup("App", "Wecker und Kinder", R.drawable.ic_bell, "Radio-Wecker, Kinder-Modus", listOf(
             Row.Setting(R.drawable.ic_bell, "Radio-Wecker",
                 if (alarmOn) "${if (Settings.alarmWeekdays(this)) "Mo–Fr" else "Täglich"} · ${Settings.alarmLabel(this)}" else "Sanft mit Musik aufwachen",
                 value = if (alarmOn) "%02d:%02d".format(Settings.alarmHour(this), Settings.alarmMinute(this)) else "Aus") { alarmSheet() },
@@ -2298,16 +2309,10 @@ class MainActivity : ComponentActivity() {
 
         val saver = Settings.saver(this)
         val share = Settings.share(this)
-        foldGroup("Daten und Datenschutz", R.drawable.ic_book, "Datensparen, Senderlisten, Datenschutz, Lizenzen", listOf(
+        foldGroup("Info", "Daten und Datenschutz", R.drawable.ic_book, "Datensparen, Datenschutz, Lizenzen", listOf(
             Row.Setting(R.drawable.ic_bolt, "Datensparen unterwegs",
                 if (saver) "Mobil weniger Sender, im WLAN alle" else "Mobil mehr Sender, mehr Daten",
                 toggle = saver, chevron = false) { Settings.setSaver(this, !saver); render() },
-            Row.Setting(R.drawable.ic_radar, "Senderlisten neu laden", "Falls Sender fehlen") {
-                StationRepository.clear(this)
-                popular = emptyList()
-                loadHome()
-                showHint("Senderlisten werden neu geladen")
-            },
             Row.Setting(R.drawable.ic_heart, "Anonym beitragen", "Gehörte und gemerkte Lieder zählen für „Beliebt bei Hitradar-Hörern“ – ohne Daten über dich",
                 toggle = share, chevron = false) { Settings.setShare(this, !share); render() },
             Row.Setting(R.drawable.ic_book, "Datenschutz", null) {
@@ -2332,6 +2337,7 @@ class MainActivity : ComponentActivity() {
             },
         ))
 
+        foldGroup("Info", "Hilfe", R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", hilfeItems)
         flushGroups()
         rows.add(Row.Empty(
             "Daten und Musik von radio-browser.info, Deezer, Jamendo, Audius, Internet Archive / LibriVox und Apple Podcasts. " +
