@@ -1405,17 +1405,28 @@ class MainActivity : ComponentActivity() {
 
     /** Selbst erzeugtes Themenbild (liegt auf dem Hitradar-Server) passend zum Namen, sonst null. */
     private fun themeArt(e: Entry): String? {
-        val n = (e.title + " " + e.name).lowercase()
-        val k = when {
-            e.id == "mix:kids" || "kinder" in n -> "kinder"
-            "weihnacht" in n || "christmas" in n -> "weihnachten"
-            "sommer" in n -> "sommer"
-            "schlager" in n -> "schlager"
-            "rock" in n || "metal" in n -> "rock"
-            e.id == "mix:charts" || "hit" in n || "pop" in n || "party" in n -> "hitmix"
-            else -> return null
-        }
+        loadThemeList()
+        val n = (e.title + e.name + (if (e.id == "mix:kids") "kinder" else "")).lowercase().filter { it.isLetterOrDigit() }
+        val k = themeNames.filter { n.contains(it.filter { c -> c.isLetterOrDigit() }.take(7)) }.maxByOrNull { it.length }
+            ?: return null
         return "https://hitradar.duckdns.org:8080/valdrakor/bilder/$k.jpg"
+    }
+
+    /** Liste der Themenbilder vom Server (bilder.json): neue Bilder erscheinen ohne App-Update. */
+    private var themeNames: List<String> = listOf("rock", "hitmix", "kinder", "weihnachten", "sommer", "schlager")
+    private var themeLoaded = false
+    private fun loadThemeList() {
+        if (themeLoaded) return
+        themeLoaded = true
+        lifecycleScope.launch {
+            val names = withContext(Dispatchers.IO) {
+                try {
+                    val t = java.net.URL("https://hitradar.duckdns.org:8080/valdrakor/bilder/bilder.json").openConnection().apply { connectTimeout = 5000; readTimeout = 5000 }.getInputStream().bufferedReader().readText()
+                    val a = org.json.JSONArray(t); (0 until a.length()).map { a.getString(it) }
+                } catch (_: Exception) { emptyList() }
+            }
+            if (names.isNotEmpty() && names != themeNames) { themeNames = names; render() }
+        }
     }
 
     private val allLists = HashMap<String, Pair<String, List<Entry>>>()

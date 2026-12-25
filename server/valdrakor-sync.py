@@ -73,13 +73,18 @@ def bilder_kopieren(erlaubt):
     src = os.environ.get("BILDER_DIR", "/var/lib/serverabsprache/bilder")
     if not erlaubt or not os.path.isdir(src): return
     os.makedirs(os.path.join(OUT, "bilder"), exist_ok=True)
+    namen = []
     for n in sorted(os.listdir(src)):
         if not n.endswith(".jpg"): continue
+        namen.append(n[:-4])
         a, d = os.path.join(src, n), os.path.join(OUT, "bilder", n)
         try:
             if not os.path.exists(d) or os.path.getsize(d) != os.path.getsize(a): shutil.copyfile(a, d + ".tmp"); os.replace(d + ".tmp", d)
         except OSError as e:
             print("Bild-Fehler", n, e)
+    try:
+        json.dump(namen, open(os.path.join(OUT, "bilder", "bilder.json"), "w"))
+    except OSError: pass
 
 def main():
     qs = quellen()
