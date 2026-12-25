@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="140dp"
+    android:layout_width="108dp"
     android:layout_height="wrap_content"
     android:layout_marginStart="6dp"
     android:layout_marginEnd="6dp"
@@ -8,14 +8,14 @@
     android:orientation="vertical">
 
     <FrameLayout
-        android:layout_width="140dp"
-        android:layout_height="140dp">
+        android:layout_width="108dp"
+        android:layout_height="108dp">
 
         <TextView
             android:id="@+id/initials"
             style="@style/Initials"
             android:background="@drawable/bg_art"
-            android:textSize="40sp" />
+            android:textSize="32sp" />
 
         <ImageView
             android:id="@+id/art"
@@ -37,7 +37,7 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:textColor="@color/c_ffffffff"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
 
     <TextView
@@ -47,5 +47,5 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/c_99ffffff"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 </LinearLayout>
