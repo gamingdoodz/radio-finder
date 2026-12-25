@@ -113,7 +113,7 @@ jobs:
             exit 1
           fi
 
-      - name: In Google Play hochladen (nur interner Test)
+      - name: In Google Play hochladen (geschlossener + interner Test)
         if: ${{ env.PLAY_JSON != '' && env.SCHON_HOCHGELADEN != '1' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[play]')) }}
         uses: r0adkll/upload-google-play@v1
         with:
@@ -121,5 +121,5 @@ jobs:
           packageName: de.gamingdoodz.hitradar
           releaseFiles: Hitradar-PlayStore.aab
           mappingFile: app/build/outputs/mapping/release/mapping.txt
-          tracks: internal
+          tracks: alpha,internal
           status: completed
