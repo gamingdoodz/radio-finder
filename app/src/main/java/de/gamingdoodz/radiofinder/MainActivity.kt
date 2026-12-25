@@ -699,6 +699,9 @@ class MainActivity : ComponentActivity() {
         if (p is Page.ShowPage) loadEpisodes(p.show)
         render()
         recycler.scrollToPosition(0)
+        // Wisch-Übergang von rechts
+        recycler.translationX = recycler.width * 0.35f; recycler.alpha = 0.3f
+        recycler.animate().translationX(0f).alpha(1f).setDuration(220).start()
     }
 
     private fun inGroup() = tab == Tab.SETTINGS && page == null && openGroup != null
@@ -1400,6 +1403,14 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    private val allLists = HashMap<String, Pair<String, List<Entry>>>()
+    /** Letzte Kachel einer Reihe: öffnet die volle Liste. */
+    private fun allTile(key: String, title: String, full: List<Entry>): List<Entry> {
+        if (full.size <= 6) return emptyList()
+        allLists[key] = title to full
+        return listOf(Entry("all:$key", Kind.SHOW, "Alle", "${full.size} ansehen", "", "", "Alle"))
+    }
+
     private fun renderHome() {
         if (!Net.online(this)) rows.add(Row.Empty("⚠ Keine Internetverbindung – Radio und Suche gehen gerade nicht."))
 
@@ -1436,7 +1447,7 @@ class MainActivity : ComponentActivity() {
             val full = mixes + list.map { plEntry(it) }
             val all = full.filter { it.id.startsWith("mix:") || nameOk(it.title) }
             styleHeader("Für dich", "Mixe und Playlists, passend zu jetzt", "Für dich", full)
-            rows.add(Row.Carousel(all.take(6)))
+            rows.add(Row.Carousel(all.take(6) + allTile("fuerdich", "Für dich", full)))
         }
 
         // Jetzt im Radio: erst Chart-Hits, dann bekannte Lieder
@@ -1448,7 +1459,7 @@ class MainActivity : ComponentActivity() {
             loadCovers(live)
             styleHeader("Jetzt im Radio", if (live.isEmpty()) null else "Die ${live.size} besten von ${LiveIndex.topMusic().size.coerceAtLeast(live.size)} Liedern, die gerade laufen" + if (chartsLive.isNotEmpty()) " – ${chartsLive.size} aus den Charts" else "", "Jetzt im Radio", live.map { Covers.dress(it) })
             if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
-                else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.take(6).map { Covers.dress(it) }, live = true))
+                else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.take(6).map { Covers.dress(it) } + allTile("live", "Jetzt im Radio", live.map { Covers.dress(it) }), live = true))
         }
 
         addFreeMusic()
@@ -1654,7 +1665,7 @@ class MainActivity : ComponentActivity() {
         if (list.isEmpty()) return
         val all = list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }
         styleHeader("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt", "Hitradar Originals", all)
-        rows.add(Row.Carousel(all.filter { nameOk(it.title) }.take(6)))
+        rows.add(Row.Carousel(all.filter { nameOk(it.title) }.take(6) + allTile("originals", "Hitradar Originals", all)))
     }
 
     private fun renderFind() {
@@ -2598,6 +2609,7 @@ class MainActivity : ComponentActivity() {
         }
         if (e.id.startsWith("mix:")) { when (val k = e.id.removePrefix("mix:")) { "charts" -> startHitMix(null, "– Charts"); "mine" -> startHitMix("mine", "– Mein Mix"); else -> startHitMix(k, "– Kinder") }; return }
         if (e.id.startsWith("pl:")) { startHitMix(e.id, "– ${e.title}"); return }
+        if (e.id.startsWith("all:")) { allLists[e.id.removePrefix("all:")]?.let { openPage(Page.ListPage(it.first, it.second)) }; return }
         if (e.id.startsWith("vp:")) { valdrakorList?.firstOrNull { "vp:${it.id}" == e.id }?.let { openPage(Page.VdPage(it)) }; return }
         if (e.id.startsWith("mp:")) { openPage(Page.PlaylistPage(e.title, null, true)); return }
         if (e.kind == Kind.SHOW) { if ((page as? Page.ShowPage)?.show?.id != e.id) openPage(Page.ShowPage(e)); return }
