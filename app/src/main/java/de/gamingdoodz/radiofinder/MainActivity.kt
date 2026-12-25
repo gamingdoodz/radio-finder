@@ -2223,7 +2223,7 @@ class MainActivity : ComponentActivity() {
         val mix = "Musik & Mix"
         direct(mix, Row.Setting(R.drawable.ic_eq, "Mix-Regeln", "Sprache, Werbung, Sperren",
             value = if (Settings.ruleAuto(this)) "Automatisch" else Settings.talkNames[Settings.ruleTalk(this)]) { rulesSheet() })
-        val hilfeItems = listOf( R.drawable.ic_star, "Neuerungen, Einführung, Diagnose", listOf(
+        val hilfeItems = listOf(
             Row.Setting(R.drawable.ic_star, "Neuerungen", "Was ist neu in Hitradar?") {
                 newsSheet(-1)
             },
