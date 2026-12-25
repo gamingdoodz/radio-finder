@@ -40,7 +40,7 @@ tap "Verkehr und Nachrichten"; shot 2-auswahl
 tap "Verkehr in deiner"; sleep 6; shot 3-vorlesen; sleep 8; shot 4-vorlesen-spaeter
 adb logcat -d -s TextToSpeech:* > tts.log 2>&1; tail -5 tts.log
 adb shell input keyevent KEYCODE_BACK
-tap "Mehr"; sleep 2; shot 5-mehr
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8; tap "Mehr"; sleep 2; shot 5-mehr; adb shell input swipe 270 900 270 300; sleep 1; shot 5b-mehr-unten
 tap "Mix-Regeln"; sleep 2; shot 6-mixregeln
 adb shell run-as $PKG cat shared_prefs/hitmix.xml 2>/dev/null | grep -o "NOTIZ | Verkehr[^&]*" | head -3
 exit 0
