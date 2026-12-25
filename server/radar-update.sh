@@ -32,6 +32,25 @@ if ! grep -q valdrakor.snip /etc/caddy/Caddyfile 2>/dev/null; then
   else cp /etc/caddy/Caddyfile.vor-valdrakor /etc/caddy/Caddyfile; fi
 fi
 
+# Datenschutz + Impressum: Caddy holt die fertigen Seiten (Name nur dort, nicht im Repo) von GitHub Pages, noindex, kaum Last
+if ! grep -q rechtstexte.snip /etc/caddy/Caddyfile 2>/dev/null; then
+  cat > /etc/caddy/rechtstexte.snip <<'S'
+@rechts path /datenschutz /impressum
+handle @rechts {
+    rewrite * /hitradar-schalter{path}.html
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+    header Cache-Control "public, max-age=3600"
+    reverse_proxy https://gamingdoodz.github.io {
+        header_up Host gamingdoodz.github.io
+    }
+}
+S
+  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.vor-rechtstexte
+  sed -i 's|^\([[:space:]]*\)reverse_proxy localhost:8081|\1import /etc/caddy/rechtstexte.snip\n&|' /etc/caddy/Caddyfile
+  if caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then systemctl reload caddy
+  else cp /etc/caddy/Caddyfile.vor-rechtstexte /etc/caddy/Caddyfile; fi
+fi
+
 OLD=${1:-$(git rev-parse HEAD)}
 # main kann neu geschrieben sein: nicht pullen, sondern genau den Stand von GitHub übernehmen
 # Stand kommt per Bau-Lauf (Bündel) oder, solange das Repo öffentlich ist, von GitHub
