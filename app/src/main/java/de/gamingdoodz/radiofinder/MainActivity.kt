@@ -873,6 +873,9 @@ class MainActivity : ComponentActivity() {
     private fun kids() = Settings.kidsMode(this)
 
     private fun render() {
+        // Immer auf dem Hauptthread: sonst mischen sich zwei Aufbauten (doppelte Kacheln in Mehr)
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) { runOnUiThread { render() }; return }
+        tileGroups.clear()
         rows.clear()
         if (kids()) {
             rows.add(Row.Action("Kinder-Modus", "Nur Kinderinhalte · Tippen und PIN eingeben zum Beenden", dark = true, icon = R.drawable.ic_kids) { exitKidsMode() })
