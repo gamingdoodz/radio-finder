@@ -1385,6 +1385,21 @@ class MainActivity : ComponentActivity() {
             "", c?.artwork.orEmpty(), c?.title ?: title, preview = true)
     }
 
+    /** Stil-Filter für die Reihen Für dich, Jetzt im Radio, Originals (null = alle). */
+    private var rowGenre: Genre? = null
+    private fun styleOk(st: Station) = rowGenre?.let { MixLogic.stationFits(it.key, st.tags, st.name) } ?: true
+    private fun nameOk(n: String) = rowGenre?.let { g -> g.name.split("&").map { it.trim() }.any { n.contains(it, true) } } ?: true
+
+    /** Reihenkopf mit Stil-Knopf; die erste Auswahl öffnet die volle Liste. */
+    private fun styleHeader(title: String, sub: String?, listTitle: String, full: List<Entry>) {
+        rows.add(Row.Header(title, sub, (rowGenre?.name?.substringBefore(" &") ?: "STIL").uppercase() + " ▾") {
+            sheet("Stil für die Reihen", "Gilt für Für dich, Jetzt im Radio und Originals", null, "", false, null,
+                listOf(Option(R.drawable.ic_note, "Alle ansehen: $listTitle", null) { openPage(Page.ListPage(listTitle, full)) },
+                    Option(if (rowGenre == null) R.drawable.ic_heart else R.drawable.ic_note, "Alle Stile", null) { rowGenre = null; render() }) +
+                    Genres.all.filter { it.key != "kids" }.map { g -> Option(if (rowGenre == g) R.drawable.ic_heart else R.drawable.ic_note, g.name, null) { rowGenre = g; render() } })
+        })
+    }
+
     private fun renderHome() {
         if (!Net.online(this)) rows.add(Row.Empty("⚠ Keine Internetverbindung – Radio und Suche gehen gerade nicht."))
 
@@ -1418,19 +1433,20 @@ class MainActivity : ComponentActivity() {
                 Entry("mix:mine", Kind.SHOW, "Mein Mix", "Was dir gefällt", "", "", "Mein Mix"),
                 Entry("mix:kids", Kind.SHOW, "Kinder-Mix", "Kinderlieder", "", "", "Kinder-Mix"),
             )
-            val all = mixes + list.map { plEntry(it) }
-            rows.add(Row.Header("Für dich", "Mixe und Playlists, passend zu jetzt", if (all.size > 6) "ALLE ›" else null) { openPage(Page.ListPage("Für dich", all)) })
+            val full = mixes + list.map { plEntry(it) }
+            val all = full.filter { it.id.startsWith("mix:") || nameOk(it.title) }
+            styleHeader("Für dich", "Mixe und Playlists, passend zu jetzt", "Für dich", full)
             rows.add(Row.Carousel(all.take(6)))
         }
 
         // Jetzt im Radio: erst Chart-Hits, dann bekannte Lieder
         if (Settings.homeOn(this, "live")) {
-            val chartsLive = topDe.mapNotNull { e -> LiveIndex.findSong(e.title, e.subtitle) }
+            val chartsLive = topDe.mapNotNull { e -> LiveIndex.findSong(e.title, e.subtitle) }.filter { styleOk(it.station) }
                 .distinctBy { it.station.id }.map { it.station.toEntry(it.title) }
-            val liveOthers = LiveIndex.topMusic().take(60).map { it.station.toEntry(it.title) }
-            val live = dedupe(chartsLive + liveEntries(popular.take(80)) + liveOthers).take(25)
+            val liveOthers = LiveIndex.topMusic().filter { styleOk(it.station) }.take(60).map { it.station.toEntry(it.title) }
+            val live = dedupe(chartsLive + liveEntries(popular.filter { styleOk(it) }.take(80)) + liveOthers).take(25)
             loadCovers(live)
-            rows.add(Row.Header("Jetzt im Radio", if (live.isEmpty()) null else "Die ${live.size} besten von ${LiveIndex.topMusic().size.coerceAtLeast(live.size)} Liedern, die gerade laufen" + if (chartsLive.isNotEmpty()) " – ${chartsLive.size} aus den Charts" else "", if (live.size > 6) "ALLE ›" else null) { openPage(Page.ListPage("Jetzt im Radio", live.map { Covers.dress(it) })) })
+            styleHeader("Jetzt im Radio", if (live.isEmpty()) null else "Die ${live.size} besten von ${LiveIndex.topMusic().size.coerceAtLeast(live.size)} Liedern, die gerade laufen" + if (chartsLive.isNotEmpty()) " – ${chartsLive.size} aus den Charts" else "", "Jetzt im Radio", live.map { Covers.dress(it) })
             if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
                 else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.take(6).map { Covers.dress(it) }, live = true))
         }
@@ -1637,8 +1653,8 @@ class MainActivity : ComponentActivity() {
         if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor(); if (valdrakorList!!.isNotEmpty()) render() }; return }
         if (list.isEmpty()) return
         val all = list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }
-        rows.add(Row.Header("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt", if (all.size > 6) "ALLE ${all.size} ›" else null) { openPage(Page.ListPage("Hitradar Originals", all)) })
-        rows.add(Row.Carousel(all.take(6)))
+        styleHeader("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt", "Hitradar Originals", all)
+        rows.add(Row.Carousel(all.filter { nameOk(it.title) }.take(6)))
     }
 
     private fun renderFind() {
