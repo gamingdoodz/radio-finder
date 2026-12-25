@@ -4092,6 +4092,24 @@ class MainActivity : ComponentActivity() {
             val v = holder.itemView
             val e = entries[position]
             bindArt(v.findViewById(R.id.art), v.findViewById(R.id.initials), e.artwork, e.name, e.kind == Kind.STATION && !Covers.isCover(e.artwork), 16f)
+            if (e.artwork.isBlank()) {
+                // Kein Cover: Symbol statt Buchstaben
+                val ic = when {
+                    e.id == "mix:kids" -> R.drawable.ic_kids
+                    e.id == "mix:mine" -> R.drawable.ic_heart_white
+                    e.id.startsWith("mix:") -> R.drawable.ic_bolt
+                    e.id.startsWith("all:") -> R.drawable.ic_chevron_right
+                    e.id.startsWith("vp:") -> R.drawable.ic_sparkle
+                    e.id.startsWith("pl:") -> R.drawable.ic_album
+                    e.kind == Kind.STATION -> R.drawable.ic_radio
+                    else -> R.drawable.ic_note
+                }
+                val img = v.findViewById<ImageView>(R.id.art)
+                v.findViewById<TextView>(R.id.initials).text = ""
+                img.scaleType = ImageView.ScaleType.FIT_CENTER
+                val pd = dp(30f).toInt(); img.setPadding(pd, pd, pd, pd)
+                img.setImageResource(ic); img.setColorFilter(Color.WHITE)
+            } else (v.findViewById<ImageView>(R.id.art)).clearColorFilter()
             v.findViewById<TextView>(R.id.title).text = e.title
             v.findViewById<TextView>(R.id.subtitle).text = e.subtitle
             v.findViewById<View>(R.id.badge).visibility = if (live) View.VISIBLE else View.GONE
