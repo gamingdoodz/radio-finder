@@ -86,12 +86,12 @@ def main():
     if not qs:
         print("Kein Valdrakor-Ordner da, später wieder"); return 0
     os.makedirs(OUT, exist_ok=True)
+    bilder_kopieren(kopieren_erlaubt())  # klein und schnell: bei jedem Lauf, auch innerhalb der 6 Stunden
     pruef = os.path.join(OUT, ".geprueft")
     if os.path.exists(pruef) and time.time() - os.path.getmtime(pruef) < 6 * 3600:
         return 0  # version.txt höchstens alle 6 Stunden lesen
     open(pruef, "w").close()
     erlaubt = kopieren_erlaubt()
-    bilder_kopieren(erlaubt)
     alle, plalle, neu = [], [], []
     for name, src in qs:
         try:
