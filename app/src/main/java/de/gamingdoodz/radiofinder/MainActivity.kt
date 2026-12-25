@@ -2057,7 +2057,7 @@ class MainActivity : ComponentActivity() {
         val open = g.firstOrNull { it.first == openGroup }
         if (open == null) {
             openGroup = null
-            rows.add(Row.Label("Mehr"))
+            rows.add(Row.Label("Weitere Einstellungen"))
             g.chunked(2).forEach { p ->
                 fun gen(t: Triple<String, Pair<Int, String>, List<Row.Setting>>) =
                     Genre(t.first, t.first, "#FF2EE6A8", "#FF1B8F6A", t.second.first, "", null, null)
