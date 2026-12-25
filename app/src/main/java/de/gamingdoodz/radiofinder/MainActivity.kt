@@ -1406,8 +1406,9 @@ class MainActivity : ComponentActivity() {
     /** Selbst erzeugtes Themenbild (liegt auf dem Hitradar-Server) passend zum Namen, sonst null. */
     private fun themeArt(e: Entry): String? {
         loadThemeList()
-        val n = (e.title + e.name + (if (e.id == "mix:kids") "kinder" else "")).lowercase().filter { it.isLetterOrDigit() }
+        val n = (e.title + e.name + (if (e.id == "mix:kids") "kinder" else "")).lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss").filter { it.isLetterOrDigit() }
         val k = themeNames.filter { n.contains(it.filter { c -> c.isLetterOrDigit() }.take(7)) }.maxByOrNull { it.length }
+            ?: (if (e.id.startsWith("pl:")) "playlist" else if (e.kind == Kind.STATION) "sender" else null)?.takeIf { it in themeNames }
             ?: return null
         return "https://hitradar.duckdns.org:8080/valdrakor/bilder/$k.jpg"
     }
