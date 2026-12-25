@@ -314,8 +314,11 @@ class MainActivity : ComponentActivity() {
             if (song != null) {
                 val on = Favorites.toggle(this, songEntry(song))
                 showHint(if (on) "♥ Lied bei Lieblingsliedern gemerkt" else "Lied aus den Lieblingsliedern entfernt")
+                setLike(song, on)
                 updatePlayer()
-            } else controller?.currentMediaItem?.let { Entry.fromMediaItem(it) }?.let { Favorites.toggle(this, it) }
+            } else {
+                controller?.currentMediaItem?.let { Entry.fromMediaItem(it) }?.let { Favorites.toggle(this, it) }?.let { on -> currentSongTitle()?.let { setLike(it, on) } }
+            }
         }
         findViewById<View>(R.id.fullSleep).setOnClickListener { sleepDialog() }
         findViewById<View>(R.id.fullCast).setOnClickListener { castDialog() }
@@ -3009,6 +3012,23 @@ class MainActivity : ComponentActivity() {
         return rules.firstOrNull { Regex(it.second).containsMatchIn(t) }?.let { Radar.Wish(it.first, null, false) }
     }
 
+    private var likeKey = ""
+    private var likeN = 0
+
+    /** Herz = Like: merkt das Lied für Mein Mix und zählt anonym für alle Hörer. */
+    private fun setLike(song: String, on: Boolean) {
+        if (Likes.isLiked(this, song) != on) Likes.toggle(this, song)
+        Radar.like(song, on)
+        likeKey = song; likeN = (likeN + if (on) 1 else -1).coerceAtLeast(0)
+    }
+
+    /** Like-Zahl zum laufenden Lied nachladen (einmal je Lied). */
+    private fun refreshLikes(song: String?) {
+        if (song == null || song == likeKey) return
+        likeKey = song; likeN = 0
+        lifecycleScope.launch { val n = withContext(Dispatchers.IO) { Radar.likeCount(song) }; if (likeKey == song) { likeN = n; updatePlayer() } }
+    }
+
     /** Titel des Liedes, das gerade läuft ("Künstler - Titel"). */
     private fun currentSongTitle(): String? {
         val c = controller ?: return null
@@ -3032,7 +3052,7 @@ class MainActivity : ComponentActivity() {
             opts.add(Option(R.drawable.ic_sparkle, "Mehr davon", "Hit-Mix mit ähnlichen Liedern") { moreLike(song) })
             val liked = Likes.isLiked(this, song)
             opts.add(Option(R.drawable.ic_heart, if (liked) "Gefällt mir nicht mehr" else "Gefällt mir (Daumen hoch)",
-                "Mein Mix nimmt mehr davon") { showHint(if (Likes.toggle(this, song)) "👍 Merk ich mir – mehr davon in Mein Mix" else "Wieder entfernt") })
+                "Mein Mix nimmt mehr davon") { val on = !liked; setLike(song, on); showHint(if (on) "♥ Merk ich mir – mehr davon in Mein Mix" else "Wieder entfernt") })
             opts.add(Option(R.drawable.ic_share, "Teilen", null) { shareSong() })
             opts.add(Option(R.drawable.ic_close, "Lied nicht mehr spielen", if (mixOn) "Kommt im Mix nicht mehr, gleich weiter" else "Kommt im Mix nicht mehr") { dislike(song, false) })
             val artist = song.substringBefore(" - ").substringBefore(" – ").trim()
@@ -3491,7 +3511,9 @@ class MainActivity : ComponentActivity() {
 
         if (full.visibility == View.VISIBLE) {
             findViewById<TextView>(R.id.fullTitle).text = title
-            findViewById<TextView>(R.id.fullSub).text = sub
+            val song = if (ad == null) currentSongTitle() else null
+            refreshLikes(song)
+            findViewById<TextView>(R.id.fullSub).text = if (song != null && likeKey == song && likeN > 0) "$sub · ♥ $likeN" else sub
             findViewById<TextView>(R.id.fullSource).text = sourceLabel(item.mediaId, ad != null, entry)
             findViewById<View>(R.id.fullBadge).visibility = if (isStation) View.VISIBLE else View.GONE
             findViewById<ImageButton>(R.id.fullPlay).setImageResource(playIcon)

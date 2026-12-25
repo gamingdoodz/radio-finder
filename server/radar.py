@@ -595,6 +595,7 @@ POPULAR_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "popular
 pop_days: dict = {}   # Tag -> {"songs": {norm: n}, "mixes": {key: n}}
 pop_titles: dict = {}  # norm -> Titel
 _pop_cache = {"t": 0, "body": None}
+pop_likes: dict = {}  # norm -> Anzahl Likes (anonym, ein Tipp je Hörer, App meldet auch das Zurücknehmen)
 EVENT_WEIGHT = {"heard": 1, "fav": 3, "playlist": 3, "mix": 1}
 
 
@@ -604,6 +605,7 @@ def load_popular():
             d = json.load(f)
         pop_days.update({int(k): v for k, v in d.get("days", {}).items()})
         pop_titles.update(d.get("titles", {}))
+        pop_likes.update(d.get("likes", {}))
     except Exception:
         pass
 
@@ -611,7 +613,7 @@ def load_popular():
 def save_popular():
     try:
         with open(POPULAR_FILE + ".tmp", "w", encoding="utf-8") as f:
-            json.dump({"days": pop_days, "titles": pop_titles}, f)
+            json.dump({"days": pop_days, "titles": pop_titles, "likes": pop_likes}, f)
         os.replace(POPULAR_FILE + ".tmp", POPULAR_FILE)
     except Exception:
         pass
@@ -638,6 +640,19 @@ async def h_event(req):
     for old in [k for k in pop_days if k < day - 7]:
         pop_days.pop(old, None)
     return web.json_response({"ok": True})
+
+
+async def h_like(req):
+    """Like (d=1) oder zurücknehmen (d=0) für ein Lied; Antwort: aktuelle Zahl. Ohne q nur zählen."""
+    val = (req.query.get("q") or "").strip()[:150]
+    if not is_song(val) or TALK.search(val):
+        return web.json_response({"n": 0})
+    k = normalize(val)
+    d = req.query.get("d")
+    if d in ("0", "1") and (k in pop_likes or d == "1") and len(pop_likes) < 20000:
+        pop_likes[k] = max(0, pop_likes.get(k, 0) + (1 if d == "1" else -1))
+        pop_titles.setdefault(k, val)
+    return web.json_response({"n": pop_likes.get(k, 0)})
 
 
 async def h_popular(req):
@@ -2560,7 +2575,7 @@ async def main():
                     web.get("/similar", h_similar), web.get("/wish", h_wish),
                     web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/start", h_start), web.get("/talk", h_talk), web.get("/stations", h_stations),
                     web.get("/cover", h_cover), web.get("/verify", h_verify), web.get("/list", h_list),
-                    web.get("/event", h_event), web.get("/popular", h_popular),
+                    web.get("/event", h_event), web.get("/like", h_like), web.get("/popular", h_popular),
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)
                     web.get("/relay", h_gone), web.post("/alexa", h_alexa),
                     web.get("/tlw", h_testlog_post), web.get("/tltap", h_testtap), web.get("/testlog", h_testlog_get),

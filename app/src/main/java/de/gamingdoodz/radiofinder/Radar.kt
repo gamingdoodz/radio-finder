@@ -489,6 +489,17 @@ object Radar {
         Thread { runCatching { fetch("/event?type=$type&v=" + URLEncoder.encode(value, "UTF-8"), 5000, 10_000) } }.start()
     }
 
+    /** Like melden (on=false: zurücknehmen). Nur wenn "Anonym beitragen" an ist. */
+    fun like(title: String, on: Boolean) {
+        val c = appContext ?: return
+        if (!Settings.share(c)) return
+        Thread { runCatching { fetch("/like?d=${if (on) 1 else 0}&q=" + URLEncoder.encode(title, "UTF-8"), 5000, 1_000) } }.start()
+    }
+
+    /** Wie viele Hörer das Lied mögen (0 = keine/unbekannt). */
+    fun likeCount(title: String): Int =
+        runCatching { JSONObject(fetch("/like?q=" + URLEncoder.encode(title, "UTF-8"), 5000, 1_000) ?: return 0).optInt("n") }.getOrDefault(0)
+
     data class Popular(val songs: List<String>, val mixes: List<String>)
     @Volatile private var popularCache: Pair<Long, Popular>? = null
 
