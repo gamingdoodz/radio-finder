@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         object ClassicsPage : Page()
         data class ShowPage(val show: Entry) : Page()
         data class VdPage(val list: Radar.VdList) : Page()
+        data class ListPage(val title: String, val entries: List<Entry>) : Page()
     }
 
     private sealed class Row {
@@ -719,6 +720,7 @@ class MainActivity : ComponentActivity() {
             Page.RadioChartsPage -> "Meistgespielt im Radio"
             is Page.PlaylistPage -> p.name
             is Page.VdPage -> p.list.name
+            is Page.ListPage -> p.title
             Page.GenresPage -> "Alle Genres"
             Page.ClassicsPage -> "Klassiker"
             is Page.ShowPage -> p.show.name
@@ -888,6 +890,7 @@ class MainActivity : ComponentActivity() {
             Page.ChartsPage -> renderCharts()
             Page.RadioChartsPage -> renderRadioCharts()
             is Page.PlaylistPage -> renderPlaylist(p)
+            is Page.ListPage -> p.entries.forEach { rows.add(Row.Item(it, p.entries)) }
             is Page.VdPage -> {
                 rows.add(Row.Empty(p.list.desc))
                 rows.add(Row.Header("Lieder", "${p.list.songs.size} Lieder · gamingdoodz · KI-erzeugt (ACE-Step 1.5)"))
@@ -1405,18 +1408,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Jetzt im Radio: erst Chart-Hits, dann bekannte Lieder
-        if (Settings.homeOn(this, "live")) {
-            val chartsLive = topDe.mapNotNull { e -> LiveIndex.findSong(e.title, e.subtitle) }
-                .distinctBy { it.station.id }.map { it.station.toEntry(it.title) }
-            val liveOthers = LiveIndex.topMusic().take(60).map { it.station.toEntry(it.title) }
-            val live = dedupe(chartsLive + liveEntries(popular.take(80)) + liveOthers).take(25)
-            loadCovers(live)
-            rows.add(Row.Header("Jetzt im Radio", if (live.isEmpty()) null else "Die ${live.size} besten von ${LiveIndex.topMusic().size.coerceAtLeast(live.size)} Liedern, die gerade laufen" + if (chartsLive.isNotEmpty()) " – ${chartsLive.size} aus den Charts" else ""))
-            if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
-                else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.map { Covers.dress(it) }, live = true))
-        }
-
         // Für dich: Mixe und Playlists in einer Reihe
         if (Settings.homeOn(this, "playlists")) {
             loadPlaylistCovers()
@@ -1427,8 +1418,21 @@ class MainActivity : ComponentActivity() {
                 Entry("mix:mine", Kind.SHOW, "Mein Mix", "Was dir gefällt", "", "", "Mein Mix"),
                 Entry("mix:kids", Kind.SHOW, "Kinder-Mix", "Kinderlieder", "", "", "Kinder-Mix"),
             )
-            rows.add(Row.Header("Für dich", "Mixe und Playlists, passend zu jetzt"))
-            rows.add(Row.Carousel(mixes + list.map { plEntry(it) }))
+            val all = mixes + list.map { plEntry(it) }
+            rows.add(Row.Header("Für dich", "Mixe und Playlists, passend zu jetzt", if (all.size > 6) "ALLE ›" else null) { openPage(Page.ListPage("Für dich", all)) })
+            rows.add(Row.Carousel(all.take(6)))
+        }
+
+        // Jetzt im Radio: erst Chart-Hits, dann bekannte Lieder
+        if (Settings.homeOn(this, "live")) {
+            val chartsLive = topDe.mapNotNull { e -> LiveIndex.findSong(e.title, e.subtitle) }
+                .distinctBy { it.station.id }.map { it.station.toEntry(it.title) }
+            val liveOthers = LiveIndex.topMusic().take(60).map { it.station.toEntry(it.title) }
+            val live = dedupe(chartsLive + liveEntries(popular.take(80)) + liveOthers).take(25)
+            loadCovers(live)
+            rows.add(Row.Header("Jetzt im Radio", if (live.isEmpty()) null else "Die ${live.size} besten von ${LiveIndex.topMusic().size.coerceAtLeast(live.size)} Liedern, die gerade laufen" + if (chartsLive.isNotEmpty()) " – ${chartsLive.size} aus den Charts" else "", if (live.size > 6) "ALLE ›" else null) { openPage(Page.ListPage("Jetzt im Radio", live.map { Covers.dress(it) })) })
+            if (live.isEmpty()) rows.add(if (!Net.online(this)) Row.Empty("Ohne Internet gerade nicht verfügbar.")
+                else Row.More("Schaue nach, was gerade läuft… (tippen zum Neuladen)") { startLiveRefresh() }) else rows.add(Row.Carousel(live.take(6).map { Covers.dress(it) }, live = true))
         }
 
         addFreeMusic()
@@ -1620,7 +1624,7 @@ class MainActivity : ComponentActivity() {
         val list = freeByTag[tag]
         if (list == null) { loadFreeTag(); rows.add(Row.Empty(if (tag in freeFailed) "Gerade nichts geladen – zum Neuladen nach unten ziehen" else "Lade Musik…")) } else if (list.isNotEmpty()) {
             val endless = Entry("mix:free", Kind.SHOW, "${freeTags[freeTag].first} endlos", "Immer weiter", "", "", "${freeTags[freeTag].first} endlos")
-            rows.add(Row.Carousel(listOf(endless) + list.take(25)))
+            rows.add(Row.Carousel(listOf(endless) + list.take(8)))
         }
     }
 
@@ -1632,8 +1636,9 @@ class MainActivity : ComponentActivity() {
         val list = valdrakorList
         if (list == null) { if (valdrakorLoading) return; valdrakorLoading = true; lifecycleScope.launch { valdrakorList = Radar.valdrakor(); if (valdrakorList!!.isNotEmpty()) render() }; return }
         if (list.isEmpty()) return
-        rows.add(Row.Header("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt"))
-        rows.add(Row.Carousel(list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }))
+        val all = list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }
+        rows.add(Row.Header("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt", if (all.size > 6) "ALLE ${all.size} ›" else null) { openPage(Page.ListPage("Hitradar Originals", all)) })
+        rows.add(Row.Carousel(all.take(6)))
     }
 
     private fun renderFind() {
