@@ -184,6 +184,11 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "25. Dezember – Version 1.0.596" to listOf(
+            "Neu: Mehr-Seite übersichtlich in Abschnitten (Musik & Mix, Wiedergabe, App, Info), keine doppelten Kacheln mehr",
+            "Neu: Musik-Start mit \u201eFür dich\u201c zuerst, kleinere Kacheln, \u201eAlle\u201c-Kachel am Reihenende und Stil-Knopf",
+            "Neu: Themenbilder (KI-erzeugt) auf Kacheln ohne Cover",
+        ),
         "23. Dezember – Version 1.0.575" to listOf(
             "Neu: Mehr, Wiedergabe, \u201eMein Land\u201c: mehrere Länder wählbar, deren Sender und Hits kommen zuerst (automatisch: Handy-Land, gleiche Sprache, Englisch)",
             "Jetzt im Radio: unbekannte Lieder aus dem Ausland stehen nicht mehr vorn, Live-Suche zeigt Heimat-Sender zuerst",
