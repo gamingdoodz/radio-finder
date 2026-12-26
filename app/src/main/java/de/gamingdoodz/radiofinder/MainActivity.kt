@@ -1693,6 +1693,10 @@ class MainActivity : ComponentActivity() {
         val all = list.map { Entry("vp:${it.id}", Kind.SHOW, it.name, "${it.songs.size} Lieder", "", "", it.name) }
         styleHeader("Hitradar Originals", "Eigene Musik von gamingdoodz · KI-erzeugt", "Hitradar Originals", all)
         rows.add(Row.Carousel(all.filter { nameOk(it.title) }.take(6) + allTile("originals", "Hitradar Originals", all)))
+        rows.add(Row.Action("Originals-Mix", "Alle Originals zufällig gemischt", dark = true, icon = R.drawable.ic_sparkle) {
+            val mix = list.flatMap { it.songs }.distinctBy { it.id }.shuffled()
+            mix.firstOrNull()?.let { play(it, mix) }
+        })
     }
 
     private fun renderFind() {

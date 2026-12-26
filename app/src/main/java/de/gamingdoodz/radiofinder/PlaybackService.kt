@@ -1694,7 +1694,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 HITS_ID -> Scanner.lastHits.map { it.station.toEntry(it.title).toMediaItem() }
                 KIDS_ID -> listOf(hitMixItem("kids", "Kinder-Hit-Mix", "Nur Kinderlieder")) + kidsEntries().map { it.toMediaItem() }
-                "valdrakor" -> Radar.valdrakor().map { folderItem("vd:${it.id}", it.name) }
+                "valdrakor" -> listOf(folderItem("vd:mix", "🔀 Originals-Mix")) + Radar.valdrakor().map { folderItem("vd:${it.id}", it.name) }
                 FREE_ID -> FreeMusic.charts().map { it.toMediaItem() }
                 POPULAR_ID -> StationRepository.load(applicationContext).take(50).map { it.toEntry().toMediaItem() }
                 FREEGENRES_ID -> FREE_TAGS.map { (name, tag) -> folderItem("ftag:$tag", name) }
@@ -1714,6 +1714,8 @@ class PlaybackService : MediaLibraryService() {
                         // Erst beim Abspielen aus diesem Ordner "endlos" schalten (nicht schon beim Durchblättern)
                         Jamendo.many(tag).map { it.toMediaItem() }.also { l -> folderTag = tag; folderIds = l.map { it.mediaId }.toSet() }
                     }
+                    parentId == "vd:mix" ->
+                        Radar.valdrakor().flatMap { it.songs }.distinctBy { it.id }.shuffled().map { it.toMediaItem() }
                     parentId.startsWith("vd:") ->
                         Radar.valdrakor().firstOrNull { "vd:${it.id}" == parentId }?.songs.orEmpty().map { it.toMediaItem() }
                     parentId.startsWith("show:") ->
