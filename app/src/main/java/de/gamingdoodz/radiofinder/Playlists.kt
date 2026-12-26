@@ -184,6 +184,9 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "26. Dezember – Version 1.0.606" to listOf(
+            "Neu: Originals-Mix – alle Hitradar Originals zufällig gemischt (Musik und Android Auto)",
+        ),
         "25. Dezember – Version 1.0.596" to listOf(
             "Neu: Mehr-Seite übersichtlich in Abschnitten (Musik & Mix, Wiedergabe, App, Info), keine doppelten Kacheln mehr",
             "Neu: Musik-Start mit \u201eFür dich\u201c zuerst, kleinere Kacheln, \u201eAlle\u201c-Kachel am Reihenende und Stil-Knopf",
