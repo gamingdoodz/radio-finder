@@ -2,6 +2,11 @@ name: Diagnosen holen
 # Von Hand: liest alle per "Diagnose senden" eingegangenen Diagnosen (letzte 14 Tage) vom Hitradar-Server.
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Zuerst eine Test-Diagnose senden (prüft den Weg Handy->Server)'
+        type: boolean
+        default: false
 jobs:
   holen:
     runs-on: ubuntu-latest
@@ -11,6 +16,9 @@ jobs:
           T: ${{ secrets.DIAG_TOKEN }}
         run: |
           echo "::add-mask::$T"
+          if [ "${{ inputs.test }}" = "true" ]; then
+            echo "Test senden:"; curl -s -m 20 "https://130-61-78-232.sslip.io:8080/diag?i=test$RANDOM&n=0&v=test&d=12:00:00+%7C+NOTIZ+%7C+Test-Diagnose+vom+Workflow"; echo
+          fi
           r=$(curl -s -m 20 "https://130-61-78-232.sslip.io:8080/diaglog?t=$T" || curl -s -m 20 "http://130.61.78.232/diaglog?t=$T" || true)
           echo "=== DIAGNOSEN ==="
           echo "$r"
