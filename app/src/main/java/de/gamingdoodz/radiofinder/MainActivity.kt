@@ -1935,6 +1935,21 @@ class MainActivity : ComponentActivity() {
                 },
                 ("Verkehr jetzt ▶" to R.drawable.ic_radar) to { speakTraffic() },
             ))
+            // Reihen mit konkreten Sendungen (Cover), je "Alle" öffnet die Gruppe
+            fun shelf(c: Podcasts.Category, g: String, kids: Boolean = false) {
+                val cats = if (kids) Podcasts.kidsCategories else Podcasts.adultCategories.filter { storyGroups.first { it.first == g }.second.contains(it.key) }
+                val i = cats.indexOf(c).coerceAtLeast(0)
+                val list = storyShows[c.key]
+                if (list == null && c.key in storyFailed) return
+                rows.add(Row.Header(c.name, null, "Alle") { storyGroup = g; storyAudience = if (kids) 1 else 0; storySection = i; render() })
+                if (list == null) rows.add(Row.Empty("Lade…")) else if (list.isNotEmpty()) rows.add(Row.Carousel(list.take(12)))
+            }
+            val ad = Podcasts.adultCategories.associateBy { it.key }
+            shelf(ad.getValue("best"), "Hörspiele"); shelf(ad.getValue("krimi"), "Hörspiele")
+            shelf(ad.getValue("klassiker"), "Hörbücher"); shelf(ad.getValue("hoerbuch"), "Hörbücher")
+            shelf(ad.getValue("truecrime"), "Podcasts"); shelf(ad.getValue("wissen"), "Podcasts"); shelf(ad.getValue("comedy"), "Podcasts")
+            shelf(ad.getValue("grusel"), "Hörspiele")
+            shelf(Podcasts.kidsCategories.first(), "Kinder", true); shelf(Podcasts.kidsCategories[1], "Kinder", true)
             return
         }
         if (!kids()) rows.add(Row.More("‹ Zurück zur Hörwelt") { storyGroup = null; storyAudience = 0; storySection = 0; render() })

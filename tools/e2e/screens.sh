@@ -36,6 +36,7 @@ P
   read X Y < tap.txt; echo "tap $1 -> $X $Y"; [ -n "$X" ] && adb shell input tap $X $Y; sleep 2
 }
 tap "Überspringen"; sleep 3; shot 1-start
+tap "Hörwelt"; sleep 25; shot 1b-hoerwelt; adb shell input swipe 270 900 270 300; sleep 2; shot 1c-hoerwelt-unten
 tap "Verkehr und Nachrichten"; shot 2-auswahl
 tap "Verkehr in deiner"; sleep 6; shot 3-vorlesen; sleep 8; shot 4-vorlesen-spaeter
 adb logcat -d -s TextToSpeech:* > tts.log 2>&1; tail -5 tts.log
