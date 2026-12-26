@@ -1456,7 +1456,7 @@ class MainActivity : ComponentActivity() {
             val others = Recent.all(this).filter { it.kind != Kind.STATION }.take(6)
             val again = (songs + others).distinctBy { it.id }
             if (again.isNotEmpty()) {
-                rows.add(Row.Header("Zuletzt gehört"))
+                rows.add(Row.Header("Zuletzt gestartet"))
                 rows.add(Row.Carousel(again))
             }
         }
@@ -1935,6 +1935,7 @@ class MainActivity : ComponentActivity() {
                 },
                 ("Verkehr jetzt ▶" to R.drawable.ic_radar) to { speakTraffic() },
             ))
+            Podcasts.adultCategories.filter { it.key in listOf("best", "klassiker", "krimi", "wissen") }.forEach { addCategory(it) }
             return
         }
         if (!kids()) rows.add(Row.More("‹ Zurück zur Hörwelt") { storyGroup = null; storyAudience = 0; storySection = 0; render() })
@@ -2077,14 +2078,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (recent.isNotEmpty()) {
-            rows.add(Row.Header("Zuletzt gehört", "Sender und Lieder, die du zuletzt gestartet hast"))
+            rows.add(Row.Header("Zuletzt gestartet", "Sender und Lieder, die du selbst angetippt hast"))
             limited("recent", recent, 8) { rows.add(Row.Item(it, recent.filter { r -> r.kind == Kind.TRACK })) }
         }
         val heard = Heard.all(this).take(50)
         if (heard.isNotEmpty()) {
-            rows.add(Row.Header("Verlauf", "Was lief wann? Tippen: im Radio hören, sonst Vorschau", "LEEREN") {
-                AlertDialog.Builder(this).setTitle("Verlauf leeren?")
-                    .setMessage("Alle gehörten Lieder werden aus dem Verlauf entfernt.")
+            rows.add(Row.Header("Alle gelaufenen Lieder", "Auch die, die der Mix von allein gespielt hat. Tippen: im Radio hören, sonst Vorschau", "LEEREN") {
+                AlertDialog.Builder(this).setTitle("Liste leeren?")
+                    .setMessage("Alle gelaufenen Lieder werden aus der Liste entfernt.")
                     .setPositiveButton("Leeren") { _, _ -> Heard.clear(this); render() }
                     .setNegativeButton("Abbrechen", null).show()
             })

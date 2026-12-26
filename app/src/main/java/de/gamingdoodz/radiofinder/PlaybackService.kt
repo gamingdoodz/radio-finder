@@ -1622,7 +1622,7 @@ class PlaybackService : MediaLibraryService() {
                     val g3 = "Deine Sachen"
                     Playlists.saved(applicationContext).forEach { add(hitMixItem("pl:${it.query}", it.name, "Gespeichert", g3)) }
                     add(folderItem(FAV_ID, "⭐ Favoriten").inGroup(g3))
-                    add(folderItem(RECENT_ID, "🕘 Zuletzt gehört").inGroup(g3))
+                    add(folderItem(RECENT_ID, "🕘 Zuletzt gestartet").inGroup(g3))
                     add(folderItem("playlists", "🎶 Alle Playlists").inGroup(g3))
                     add(folderItem(HITS_ID, "🔎 Letzte Suche").inGroup(g3))
                 }
