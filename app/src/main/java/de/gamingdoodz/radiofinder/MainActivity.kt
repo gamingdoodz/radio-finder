@@ -1935,7 +1935,6 @@ class MainActivity : ComponentActivity() {
                 },
                 ("Verkehr jetzt ▶" to R.drawable.ic_radar) to { speakTraffic() },
             ))
-            Podcasts.adultCategories.filter { it.key in listOf("best", "klassiker", "krimi", "wissen") }.forEach { addCategory(it) }
             return
         }
         if (!kids()) rows.add(Row.More("‹ Zurück zur Hörwelt") { storyGroup = null; storyAudience = 0; storySection = 0; render() })
