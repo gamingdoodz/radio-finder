@@ -22,6 +22,7 @@ import java.io.FileOutputStream
  */
 class ArtProvider : ContentProvider() {
     companion object {
+        const val THEMEN_URL = "https://hitradar.duckdns.org:8080/valdrakor/bilder"
         @Volatile var authority = "de.gamingdoodz.hitradar.art"
 
         fun init(c: android.content.Context) { authority = c.packageName + ".art" }
@@ -50,12 +51,65 @@ class ArtProvider : ContentProvider() {
         val dir = File(c.cacheDir, "tiles").apply { mkdirs() }
         val f = File(dir, name)
         if (!f.exists()) {
-            val bmp = draw(c, uri.getQueryParameter("k").orEmpty(), uri.getQueryParameter("t").orEmpty())
+            val k = uri.getQueryParameter("k").orEmpty(); val t = uri.getQueryParameter("t").orEmpty()
+            val photo = themePhoto(c, k, t)
+            val bmp = photo?.let { drawPhoto(it, t) } ?: draw(c, k, t)
             val tmp = File(dir, "$name.tmp")
             FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            tmp.renameTo(f)
+            // Ohne Themenbild (Server nicht erreicht) nicht dauerhaft merken, damit es später nochmal versucht wird
+            if (photo != null || themeStem(c, k, t) == null) tmp.renameTo(f) else { tmp.renameTo(File(dir, "$name.tmp2")); return ParcelFileDescriptor.open(File(dir, "$name.tmp2"), ParcelFileDescriptor.MODE_READ_ONLY) }
         }
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    /** Themenbild (KI, vom Hitradar-Server) passend zu Ordner/Playlist: Name ohne .jpg oder null. */
+    private fun themeStem(c: android.content.Context, key: String, label: String): String? {
+        val id = key.removePrefix("folder:")
+        val direct = if (key.startsWith("folder:")) when (id) {
+            KIDS_ID -> "kinder"; FORYOU_ID -> "hitmix"; STORIES_ID -> "hoerspiel"; LIB_ID -> "playlist"
+            RADIO_ID, TRAFFIC_ID -> "nachrichten"; LIVE_ID, POPULAR_ID -> "sender"; FAV_ID -> "meinmix"; else -> null
+        } else null
+        val names = themeNames(c)
+        if (direct != null) return direct.takeIf { it in names }
+        val genre = Genres.all.firstOrNull { it.key == key.removePrefix("hitmix:") }
+        val n = (label + (genre?.name ?: "") + key.removePrefix("hitmix:")).lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").filter { it.isLetterOrDigit() }
+        return names.filter { n.contains(it.filter { ch -> ch.isLetterOrDigit() }.take(7)) }.maxByOrNull { it.length }
+    }
+
+    private fun themeNames(c: android.content.Context): List<String> {
+        val f = File(File(c.cacheDir, "themen").apply { mkdirs() }, "bilder.json")
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 6 * 3600_000L) {
+            try {
+                val t = java.net.URL("$THEMEN_URL/bilder.json").openConnection().apply { connectTimeout = 4000; readTimeout = 4000 }.getInputStream().bufferedReader().readText()
+                f.writeText(t)
+            } catch (_: Exception) { f.setLastModified(System.currentTimeMillis() - 5 * 3600_000L) }
+        }
+        return try { val a = org.json.JSONArray(f.readText()); (0 until a.length()).map { a.getString(it) } } catch (_: Exception) { emptyList() }
+    }
+
+    private fun themePhoto(c: android.content.Context, key: String, label: String): Bitmap? {
+        val stem = themeStem(c, key, label) ?: return null
+        val f = File(File(c.cacheDir, "themen").apply { mkdirs() }, "$stem.jpg")
+        if (!f.exists()) try {
+            java.net.URL("$THEMEN_URL/$stem.jpg").openConnection().apply { connectTimeout = 4000; readTimeout = 6000 }.getInputStream().use { i -> FileOutputStream(f).use { i.copyTo(it) } }
+        } catch (_: Exception) { f.delete(); return null }
+        return android.graphics.BitmapFactory.decodeFile(f.path)
+    }
+
+    private fun drawPhoto(src: Bitmap, label: String): Bitmap {
+        val size = 320
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        val side = minOf(src.width, src.height)
+        cv.drawBitmap(src, android.graphics.Rect((src.width - side) / 2, (src.height - side) / 2, (src.width + side) / 2, (src.height + side) / 2), android.graphics.Rect(0, 0, size, size), Paint(Paint.FILTER_BITMAP_FLAG))
+        if (label.isNotBlank()) {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.shader = LinearGradient(0f, size * 0.55f, 0f, size.toFloat(), 0x00000000, 0xCC000000.toInt(), Shader.TileMode.CLAMP)
+            cv.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+            p.shader = null; p.color = Color.WHITE; p.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL); p.textSize = 38f
+            cv.drawText(label.take(16), 20f, size - 24f, p)
+        }
+        return bmp
     }
 
     private fun folderLook(id: String): Triple<String, String, Int> = when {
