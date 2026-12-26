@@ -720,7 +720,9 @@ class PlaybackService : MediaLibraryService() {
         Favorites.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
         Settings.prefs(this).registerOnSharedPreferenceChangeListener(settingsListener)
         // Ein alter Hit-Mix von vor einem Neustart läuft nicht mehr
-        HitMix.prefs(this).edit().clear().apply()
+        // (Diagnose-Protokoll bleibt erhalten: sonst ist sie nach jedem Dienst-Neustart leer)
+        HitMix.prefs(this).let { p -> val log = p.getString("switchlog", null); val day = p.getString("switchday", null)
+            p.edit().clear().apply { if (log != null) putString("switchlog", log); if (day != null) putString("switchday", day) }.apply() }
         // Schlaf-Timer nach Neustart des Dienstes wiederherstellen
         val left = Settings.sleepEnd(this) - System.currentTimeMillis()
         if (left > 0) sleepHandler.postDelayed(sleepRunnable, (left - 60_000L).coerceAtLeast(0L)) else Settings.setSleepEnd(this, 0L)
