@@ -3096,10 +3096,14 @@ class MainActivity : ComponentActivity() {
             ?: item.mediaMetadata.let { "${it.artist ?: ""} - ${it.title ?: ""}" }.trim(' ', '-')
         if (song.isBlank()) return
         val q = Uri.encode(song)
-        val text = "Hör mal: $song\n\n" +
-            "Spotify: https://open.spotify.com/search/$q\n" +
-            "YouTube: https://www.youtube.com/results?search_query=$q\n\n" +
-            "Gefunden mit Hitradar"
+        val id = item.mediaId
+        val links = when {
+            id.startsWith("vd:") -> "Ein Hitradar Original (KI-Musik), gibt es nur in der Hitradar-App.\n\n"
+            id.startsWith("jm:") -> "https://www.jamendo.com/track/${id.removePrefix("jm:")}\n\n"
+            id.startsWith("au:") -> "https://audius.co/search/$q\n\n"
+            else -> "Spotify: https://open.spotify.com/search/$q\nYouTube: https://www.youtube.com/results?search_query=$q\n\n"
+        }
+        val text = "Hör mal: $song\n\n" + links + "Gefunden mit Hitradar"
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Lied teilen"))
     }
 
