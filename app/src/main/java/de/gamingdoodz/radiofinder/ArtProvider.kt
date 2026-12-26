@@ -29,7 +29,7 @@ class ArtProvider : ContentProvider() {
 
         /** key z. B. "hitmix:rock", "pl:Sommerhits", "news:ts100"; label wird auf Playlist-Kacheln geschrieben. */
         fun tile(key: String, label: String = ""): Uri = Uri.Builder().scheme("content").authority(authority)
-            .appendPath("tile").appendPath("v2-" + Integer.toHexString((key + "|" + label).hashCode()) + ".png")
+            .appendPath("tile").appendPath("v3-" + Integer.toHexString((key + "|" + label).hashCode()) + ".png")
             .appendQueryParameter("k", key).appendQueryParameter("t", label).build()
 
         private val palette = listOf(
