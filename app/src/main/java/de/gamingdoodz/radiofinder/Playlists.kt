@@ -186,6 +186,8 @@ object Changes {
     val list = listOf(
         "26. Dezember – Version 1.0.606" to listOf(
             "Neu: Originals-Mix – alle Hitradar Originals zufällig gemischt (Musik und Android Auto)",
+            "Hörwelt mit Reihen: beliebte Hörspiele, Krimi, Hörbücher, Podcasts und Kinder mit Covern",
+            "Bibliothek: Listen heißen jetzt „Zuletzt gestartet“ und „Alle gelaufenen Lieder“",
         ),
         "25. Dezember – Version 1.0.596" to listOf(
             "Neu: Mehr-Seite übersichtlich in Abschnitten (Musik & Mix, Wiedergabe, App, Info), keine doppelten Kacheln mehr",
