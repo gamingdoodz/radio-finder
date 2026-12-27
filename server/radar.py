@@ -1595,8 +1595,15 @@ async def worker(session, ids):
 
     async def one(st, sid):
         # Hörer hat gerade den Liedstart gemeldet: Titel ist frisch, Abfrage sparen (Serverlast)
-        if time.time() - crowd_seen.get(sid, 0) < 45:
-            heapq.heappush(due, (time.time() + 45, sid))
+        # Bei bekannter Liedlänge bis kurz vor dem Liedende (höchstens 200 s), sonst 45 s
+        pause = 45.0
+        n = now.get(sid)
+        if n and n.get("exact") and is_song(n["title"]):
+            dur = (covers.get(n["norm"]) or {}).get("dur", 0)
+            if dur:
+                pause = max(45.0, min(n["since"] + dur - time.time() - 3, 200.0))
+        if time.time() - crowd_seen.get(sid, 0) < pause:
+            heapq.heappush(due, (crowd_seen[sid] + pause, sid))
             running["n"] -= 1
             frei.set()
             return

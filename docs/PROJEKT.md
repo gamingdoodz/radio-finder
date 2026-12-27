@@ -115,6 +115,8 @@ Immer nur diese drei Felder ändern und die Anführungszeichen/Kommas stehen las
 
 ## Offen
 
+- Live-Erfassung (27.12.): Vorhör-Treffer der App (Sender+Titel, anonym) an den Server melden, Server fragt den Sender bis Liedende nicht (Missbrauchsschutz wie /start). Lohnt erst ab ~1.000 gleichzeitigen Hörern. Weitere Ideen: Kernliste nach Nachfrage, Streamabc-API (ca. 5 % der DE-Sender, unbestätigt).
+
 - Recht (16.12.): PRIVACY.md um Fernschalter, Vorhören, Testmodus, Alexa, Länderkürzel ergänzt. Offen für Betreiber: Name „Hitradar“ im DPMA-Register prüfen, Impressum-Pflicht (Name+Anschrift in Play-Store-Eintrag/Website), Play-Datensicherheit-Formular mit PRIVACY.md abgleichen, Radio-Preroll nie umgehen (OGH 4 Ob 249/15v).
 - Datenschutz-Link (16.12., Betreiber-Ja): Kopie `DATENSCHUTZ.md` im öffentlichen Repo hitradar-schalter (https://github.com/gamingdoodz/hitradar-schalter/blob/main/DATENSCHUTZ.md). App-Link darauf umgestellt (greift mit nächstem Build). Play-Store-Datenschutz-URL = diese Adresse. Bei Änderung an PRIVACY.md die Kopie mitpflegen.
 - Android Auto, Hit-Mix, Playlists, Nachrichten im Auto testen (nur gebaut, nicht im Auto geprüft). Ebenso Klang (Equalizer) und Klang-Erkennung (YAMNet).
