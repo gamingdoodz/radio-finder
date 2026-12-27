@@ -29,6 +29,15 @@ object Moments {
         else -> "Gute Nacht"
     }
 
+    /** Läuft für diesen Mix gerade genug (mind. 8 Sender mit passendem Genre-Tag und Liedtitel)? Sonst gar nicht erst anbieten. */
+    fun enoughLive(m: Moment): Boolean {
+        val key = m.genreKey ?: return true
+        val tag = Genres.all.firstOrNull { it.key == key }?.radioTag ?: return true
+        val fresh = LiveIndex.fresh()
+        if (fresh.isEmpty()) return true   // noch keine Daten: nicht ausblenden
+        return fresh.count { LiveIndex.isMusic(it.title) && it.station.tags.contains(tag, ignoreCase = true) } >= 8
+    }
+
     fun now(cal: Calendar = Calendar.getInstance()): List<Moment> {
         val out = mutableListOf<Moment>()
         val m = cal.get(Calendar.MONTH) + 1

@@ -1602,7 +1602,7 @@ class PlaybackService : MediaLibraryService() {
                     val g1 = "Hit-Mix"
                     add(hitMixItem(null, "Hit-Mix", "Nur Hits aus dem Radio", g1))
                     if (Favorites.all(applicationContext).count { it.kind == Kind.STATION } >= 2) add(hitMixItem("favs", "Lieblingssender", "Mix aus deinen Sendern", g1))
-                    Moments.now().filter { it.action == Moments.Action.HITMIX }.forEach { add(hitMixItem(it.genreKey, it.title, "Passt gerade", g1)) }
+                    Moments.now().filter { it.action == Moments.Action.HITMIX && Moments.enoughLive(it) }.forEach { add(hitMixItem(it.genreKey, it.title, "Passt gerade", g1)) }
                     // Wie die Startseite der App: Lieder, die gerade im Radio laufen, mit Cover
                     val gl = "Läuft gerade im Radio"
                     try {
@@ -1655,7 +1655,7 @@ class PlaybackService : MediaLibraryService() {
                     (Playlists.saved(applicationContext) + Playlists.classics + Playlists.trending + Playlists.forNow() + Playlists.weekly())
                         .distinctBy { it.query }.map { hitMixItem("pl:${it.query}", it.name, "Playlist", "Playlists") }
                 FAV_ID -> Favorites.all(applicationContext).map { it.toMediaItem() }
-                MOMENTS_ID -> Moments.now().filter { it.action == Moments.Action.HITMIX }
+                MOMENTS_ID -> Moments.now().filter { it.action == Moments.Action.HITMIX && Moments.enoughLive(it) }
                     .map { hitMixItem(it.genreKey, it.title) }
                 RECENT_ID -> Recent.all(applicationContext).map { it.toMediaItem() }
                 STORY_CONT_ID -> Recent.all(applicationContext)
