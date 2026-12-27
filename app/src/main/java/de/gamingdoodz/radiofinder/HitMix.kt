@@ -1287,8 +1287,8 @@ class HitMix(
                 (anyMusic || relaxed || LiveIndex.sinceKnown(it, t)) &&   // nur Lieder, deren Anfang bekannt ist (sonst evtl. mittendrin)
                 !MixLogic.disliked(it.title, noSongs, noArtists)   // Daumen runter
         }
-        // Eigenes Land zuerst (auch bei "Weltweit"): Ausland nur, wenn im Heimatland gerade nichts Neues Passendes läuft
-        val pool = pool0.filter { it.station.country.isNotEmpty() && it.station.country.uppercase() in dach && it.normalized !in played }.let { home ->
+        // Eigenes Land zuerst (auch bei "Weltweit"): Ausland nur, wenn im Heimatland gerade gar nichts Passendes läuft (lieber ein Wiederholungslied von zu Hause als ein Sender aus dem Ausland)
+        val pool = pool0.filter { it.station.country.isNotEmpty() && it.station.country.uppercase() in dach }.let { home ->
             if (home.isEmpty()) pool0 else pool0.filter { it.station.country.isEmpty() || it.station.country.uppercase() in dach }
         }
         fun ok(key: String, norm: String = key) = (allowRepeats || (key !in played && norm !in played)) && key != currentSongKey
