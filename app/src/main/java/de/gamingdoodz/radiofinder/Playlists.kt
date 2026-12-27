@@ -41,7 +41,7 @@ object Playlists {
     /** Passend zur Jahreszeit (Monat 1–12). */
     private fun season(month: Int, day: Int): List<Def> = buildList {
         when (month) {
-            12 -> { add(Def("Weihnachtshits", "Die schönsten Weihnachtslieder", "Weihnachtshits")); add(Def("Winter-Kuschelsongs", "Für lange Abende", "Winter Chill")) }
+            12 -> if (day >= 27) { add(Def("Silvester-Party", "Ab ins neue Jahr", "Silvester Party")); add(Def("Party Hits", "Zum Jahreswechsel", "Party Hits")) } else { add(Def("Weihnachtshits", "Die schönsten Weihnachtslieder", "Weihnachtshits")); add(Def("Winter-Kuschelsongs", "Für lange Abende", "Winter Chill")) }
             1 -> { add(Def("Après-Ski Hits", "Hüttengaudi", "Apres Ski Hits")); add(Def("Neues Jahr, neue Energie", "Motivation", "Motivation Hits")) }
             2 -> { add(Def("Fasching & Karneval", "Party bis Aschermittwoch", "Karneval Hits")); add(Def("Après-Ski Hits", "Hüttengaudi", "Apres Ski Hits")) }
             3, 4 -> { add(Def("Frühlingsgefühle", "Sonne tanken", "Frühling Hits")); add(Def("Gute Laune", "Für sonnige Tage", "Gute Laune Hits")) }
