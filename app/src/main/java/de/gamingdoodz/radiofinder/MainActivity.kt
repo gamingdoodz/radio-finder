@@ -3254,7 +3254,8 @@ class MainActivity : ComponentActivity() {
         val send = Option(R.drawable.ic_radar, "Diagnose senden", "Schickt nur diesen Text (Sender, Titel, Gründe) anonym an den Hitradar-Server, damit Fehler gefunden werden. Keine Kennung, keine IP, kein Standort. Wird nach 14 Tagen gelöscht.") {
             if (lines.isEmpty()) showHint("Noch nichts zu senden") else lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) { Radar.sendDiag(diagText(), ver ?: "?") }
-                showHint(if (ok) "Diagnose gesendet – danke!" else "Senden hat nicht geklappt")
+                if (ok) HitMix.prefs(this@MainActivity).edit().remove("switchlog").apply()   // gesendet = vom Handy gelöscht (nichts doppelt, kein Platz)
+                showHint(if (ok) "Diagnose gesendet und vom Handy gelöscht – danke!" else "Senden hat nicht geklappt")
             }
         }
         sheet("Diagnose", "Ein Wechsel pro Karte. Antippen zeigt alle Einzelschritte", null, "", false, null, listOf(copy, send) + opts)
