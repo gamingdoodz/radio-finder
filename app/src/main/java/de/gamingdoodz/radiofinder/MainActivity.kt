@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         LiveIndex.cardMarginMs = Settings.ruleLive(this) * 1000L
         super.onCreate(savedInstanceState)
+        Settings.usageStart(this)
         lastNight = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         Radar.init(this)
         lifecycleScope.launch { Blocklist.refresh(applicationContext) }
@@ -3244,7 +3245,7 @@ class MainActivity : ComponentActivity() {
             val body = allLines.take(900).reversed().joinToString("\n") { p ->
                 if (p.size == 3) "${p[0]}  ${p[2]}" else if (p.size < 6) p.joinToString(" | ") else "${p[0]}  ${HitMix.plainWhy(p[1])} | ${p[2]} | ${p[3]} | ${p[4]} | ${p[5]}" + (if (p.size >= 9) " | ${p[6]} | ${p[7]} | ${p[8]}" else "")
             }
-            return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + Settings.rulesText(this) + "\n" + body
+            return "Hitradar Diagnose · Version $ver · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY).format(java.util.Date()) + "\n" + Settings.rulesText(this) + "\n" + Settings.usageText(this) + "\n" + body
         }
         val copy = Option(R.drawable.ic_share, "Alles kopieren", "Ganzer Text mit allen Schritten, zum Einfügen und Schicken") {
             val text = diagText()
@@ -3254,7 +3255,7 @@ class MainActivity : ComponentActivity() {
         val send = Option(R.drawable.ic_radar, "Diagnose senden", "Schickt nur diesen Text (Sender, Titel, Gründe) anonym an den Hitradar-Server, damit Fehler gefunden werden. Keine Kennung, keine IP, kein Standort. Wird nach 14 Tagen gelöscht.") {
             if (lines.isEmpty()) showHint("Noch nichts zu senden") else lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) { Radar.sendDiag(diagText(), ver ?: "?") }
-                if (ok) HitMix.prefs(this@MainActivity).edit().remove("switchlog").apply()   // gesendet = vom Handy gelöscht (nichts doppelt, kein Platz)
+                if (ok) HitMix.prefs(this@MainActivity).edit().remove("switchlog").apply(); if (ok) Settings.usageStart(this@MainActivity, force = true)   // gesendet = vom Handy gelöscht (nichts doppelt, kein Platz)
                 showHint(if (ok) "Diagnose gesendet und vom Handy gelöscht – danke!" else "Senden hat nicht geklappt")
             }
         }

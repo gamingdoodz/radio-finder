@@ -78,6 +78,27 @@ object Settings {
     fun talkMs(context: Context, ms: Long): Long = talkMsFor(ruleTalk(context), ms)
     fun rulesText(context: Context) = "Regler (${if (ruleAuto(context)) "automatisch" else "von Hand"}): Sprache ${talkNames[ruleTalk(context)]}, Schonfrist ${ruleGrace(context)} s, Sperre ${ruleBan(context)} Min, Live-Karten ab ${ruleLive(context)} s Rest, Sprache überspringen ${if (skipTalk(context)) "an" else "aus"}"
 
+    private fun bytes(c: Context) = android.os.Process.myUid().let { android.net.TrafficStats.getUidRxBytes(it) + android.net.TrafficStats.getUidTxBytes(it) }
+    private fun battery(c: Context) = (c.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+
+    /** Messung für die Diagnose beginnen (App-Start, wenn noch keine läuft; nach dem Senden neu). */
+    fun usageStart(context: Context, force: Boolean = false) {
+        val p = prefs(context)
+        if (!force && p.contains("use_t0")) return
+        p.edit().putLong("use_t0", System.currentTimeMillis()).putLong("use_b0", bytes(context)).putInt("use_bat0", battery(context)).apply()
+    }
+
+    /** Diagnose-Zeile: Dauer, Daten (MB, App insgesamt), Akku seit Messbeginn, dazu die Einstellungen, die den Verbrauch bestimmen. */
+    fun usageText(context: Context): String = runCatching {
+        val p = prefs(context)
+        val t0 = p.getLong("use_t0", 0L)
+        val min = if (t0 > 0) (System.currentTimeMillis() - t0) / 60_000L else 0L
+        val mb = (bytes(context) - p.getLong("use_b0", 0L)).takeIf { it >= 0 }?.let { "${it / 1_048_576L} MB" } ?: "?"
+        val bat = battery(context)
+        val ch = if ((context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager).isCharging) ", lädt" else ""
+        "Verbrauch seit $min Min: Daten $mb (alle Netze), Akku ${p.getInt("use_bat0", bat)} % → $bat %$ch | Datensparen ${if (saver(context)) "an" else "aus"}, Qualität ${listOf("sparsam", "normal", "hoch", "automatisch").getOrElse(quality(context)) { "?" }} (gerade ${if (highQuality(context)) "hoch" else "sparsam"}), Netz ${if (Net.isUnmetered(context)) "WLAN" else "mobil"}"
+    }.getOrDefault("Verbrauch: ?")
+
     fun quality(context: Context) = prefs(context).getInt("quality", 3)
 
     /** Gerade hohe Qualität? Bei "Automatisch" je nach WLAN oder mobilen Daten. */
