@@ -67,7 +67,7 @@ class SoundProbe(private val context: Context) {
         private var cached: Interpreter? = null   // Modell einmal laden statt bei jedem Vorhören (spart CPU/Akku)
     }
 
-    suspend fun listen(url: String): SoundSense.State {
+    suspend fun listen(url: String, onTitle: ((String) -> Unit)? = null): SoundSense.State {
         if (inCar) { if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} im Auto übersprungen"); return SoundSense.State.UNKNOWN }
         if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} zweiter Player startet")
         var player: ExoPlayer? = null
@@ -84,6 +84,11 @@ class SoundProbe(private val context: Context) {
                     .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context)))
                     .setLooper(Looper.getMainLooper()).build().apply {
                         volume = 0f
+                        if (onTitle != null) addListener(object : androidx.media3.common.Player.Listener {
+                            override fun onMediaMetadataChanged(m: androidx.media3.common.MediaMetadata) {
+                                m.title?.toString()?.trim()?.takeIf { it.isNotBlank() }?.let { runCatching { onTitle(it) } }
+                            }
+                        })
                         setMediaItem(MediaItem.fromUri(url)); prepare(); playWhenReady = true
                     }
             }

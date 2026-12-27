@@ -854,6 +854,19 @@ async def h_start(req):
     return web.json_response({"ok": True})
 
 
+async def h_seen(req):
+    """Eine App hat beim Vorhören diesen Titel auf dem Sender gesehen. Nur übernommen, wenn er zu unserem aktuellen Titel passt:
+    Der Server fragt den Sender dann bis zum Liedende nicht selbst ab. Verändert keine Daten. Keine Nutzerdaten."""
+    sid = (req.query.get("s") or "")[:64]
+    q = (req.query.get("q") or "")[:200]
+    t = time.time()
+    n = now.get(sid)
+    if not n or sid not in ids_map() or not q or t - n["time"] > 240 or normalize(q) != n["norm"] or t - crowd_seen.get(sid, 0) < 20:
+        return web.json_response({"ok": False})
+    crowd_seen[sid] = t
+    return web.json_response({"ok": True})
+
+
 async def h_talk(req):
     """Eine App hört auf Sender s gerade Sprache/Werbung (ms = wie lange schon). Andere Apps meiden den Sender kurz."""
     sid = (req.query.get("s") or "")[:64]
@@ -1602,7 +1615,7 @@ async def worker(session, ids):
             dur = (covers.get(n["norm"]) or {}).get("dur", 0)
             if dur:
                 pause = max(45.0, min(n["since"] + dur - time.time() - 3, 200.0))
-        if time.time() - crowd_seen.get(sid, 0) < pause:
+        if time.time() - crowd_seen.get(sid, 0) < pause and n and time.time() - n["time"] < 240:
             heapq.heappush(due, (crowd_seen[sid] + pause, sid))
             running["n"] -= 1
             frei.set()
@@ -2535,7 +2548,7 @@ async def h_gone(_):
 
 # Schutz vor Spam/Überlastung: je Adresse höchstens N Abfragen pro Minute (aufwendige Wege strenger). Hinter Caddy zählt die letzte X-Forwarded-For-Adresse.
 _rl: dict = {}
-_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw", "/apk/Hitradar.apk"}
+_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/seen", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw", "/apk/Hitradar.apk"}
 
 
 @web.middleware
@@ -2565,7 +2578,7 @@ async def main():
     app.add_routes([web.get("/apk/version", h_apk), web.get("/apk/Hitradar.apk", h_apk), web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
                     web.get("/sync", h_sync), web.get("/charts", h_charts),
                     web.get("/similar", h_similar), web.get("/wish", h_wish),
-                    web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/start", h_start), web.get("/talk", h_talk), web.get("/stations", h_stations),
+                    web.get("/ad", h_ad), web.get("/ads", h_ads), web.get("/start", h_start), web.get("/seen", h_seen), web.get("/talk", h_talk), web.get("/stations", h_stations),
                     web.get("/cover", h_cover), web.get("/verify", h_verify), web.get("/list", h_list),
                     web.get("/event", h_event), web.get("/popular", h_popular),
                     # /relay und /mix abgeschaltet (Weitersenden bzw. Zusammenschneiden von Radiomusik ist ohne Lizenz nicht erlaubt)

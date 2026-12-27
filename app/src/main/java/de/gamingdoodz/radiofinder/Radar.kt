@@ -363,6 +363,17 @@ object Radar {
             "&at=" + String.format(java.util.Locale.US, "%.1f", at) + "&a=$accSec", 5000, 5_000) } }.start()
     }
 
+    private val lastSeenReport = HashMap<String, Long>()
+
+    /** Beim Vorhören gesehener Titel (nur Sender + Titel, anonym): der Server muss den Sender dann bis zum Liedende nicht selbst abfragen. Höchstens alle 60 s je Sender. */
+    fun reportSeen(stationId: String, raw: String) {
+        val title = Text.clean(raw)
+        if (!LiveIndex.isMusic(title) || Ads.isAd(title)) return
+        val now = System.currentTimeMillis()
+        synchronized(reportedStart) { if ((lastSeenReport[stationId] ?: 0L) + 60_000L > now) return; if (lastSeenReport.size > 200) lastSeenReport.clear(); lastSeenReport[stationId] = now }
+        Thread { runCatching { fetch("/seen?s=" + URLEncoder.encode(stationId, "UTF-8") + "&q=" + URLEncoder.encode(title, "UTF-8"), 5000, 5_000) } }.start()
+    }
+
     /** Hier läuft schon länger Sprache/Werbung (Klang-Erkennung): anderen Hörern Bescheid geben (höchstens alle 60 s je Sender). */
     fun reportTalk(stationId: String, ms: Long) {
         val now = System.currentTimeMillis()

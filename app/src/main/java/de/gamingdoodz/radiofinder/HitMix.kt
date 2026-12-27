@@ -456,7 +456,7 @@ class HitMix(
             val cur = pick ?: break
             val id = cur.now.station.id
             if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) break
-            val st = withTimeoutOrNull(6_000) { SoundProbe(context).listen(cur.now.station.url) } ?: SoundSense.State.UNKNOWN
+            val st = withTimeoutOrNull(6_000) { SoundProbe(context).listen(cur.now.station.url) { Radar.reportSeen(id, it) } } ?: SoundSense.State.UNKNOWN
             probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
             if (st != SoundSense.State.TALK) break
             adBad[id] = System.currentTimeMillis(); ban(id); addAdScore(id)
@@ -601,7 +601,7 @@ class HitMix(
                 val id = cur.now.station.id
                 if (System.currentTimeMillis() - (probed[id] ?: 0L) < 90_000L) break
                 val url = cur.now.station.url
-                val st = withTimeoutOrNull(9_000) { SoundProbe(context).listen(url) } ?: SoundSense.State.UNKNOWN
+                val st = withTimeoutOrNull(9_000) { SoundProbe(context).listen(url) { Radar.reportSeen(id, it) } } ?: SoundSense.State.UNKNOWN
                 probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
                 if (st != SoundSense.State.TALK) break
                 adBad[id] = System.currentTimeMillis(); ban(id); addAdScore(id)
@@ -902,7 +902,7 @@ class HitMix(
         lastProbeAt = System.currentTimeMillis()
         scope.launch {
             try {
-                val st = SoundProbe(context).listen(c.now.station.url)
+                val st = SoundProbe(context).listen(c.now.station.url) { Radar.reportSeen(id, it) }
                 probed[id] = System.currentTimeMillis(); if (probed.size > 100) probed.clear()
                 if (gen != myGen) return@launch
                 if (st == SoundSense.State.TALK) {
