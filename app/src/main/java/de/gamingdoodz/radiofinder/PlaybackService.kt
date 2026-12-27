@@ -757,6 +757,7 @@ class PlaybackService : MediaLibraryService() {
             !p.isPlaying -> null
             adMuted && adTitleSince > 0L -> "🔇 Werbung übersprungen"
             adMuted -> "🔇 Sprache/Werbung übersprungen"
+            mix && hitMix.waitingForNext && NowSong.known() && NowSong.durMs - NowSong.elapsed() > 12_000L -> "🎵 Lied läuft zu Ende, dann nächster Hit"
             mix && hitMix.waitingForNext -> "🔎 Suche nächsten Hit"
             else -> null
         }
