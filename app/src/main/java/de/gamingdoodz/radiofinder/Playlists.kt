@@ -184,6 +184,9 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "28. Dezember – Version 1.0.632" to listOf(
+            "Neu in Mehr: „Beim Beenden stoppen“ – Musik hört auf, wenn du die App wegwischst",
+        ),
         "26. Dezember – Version 1.0.606" to listOf(
             "Neu: Originals-Mix – alle Hitradar Originals zufällig gemischt (Musik und Android Auto)",
             "Hörwelt mit Reihen: beliebte Hörspiele, Krimi, Hörbücher, Podcasts und Kinder mit Covern",
