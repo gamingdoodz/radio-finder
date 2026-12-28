@@ -68,6 +68,9 @@ object Settings {
     fun ruleGrace(context: Context) = if (ruleAuto(context)) Schalter.regel("grace", 8, 0, 20) else prefs(context).getInt("r_grace", 8).coerceIn(0, 20)
     fun ruleBan(context: Context) = if (ruleAuto(context)) Schalter.regel("ban", 5, 1, 10) else prefs(context).getInt("r_ban", 5).coerceIn(1, 10)
     fun ruleLive(context: Context) = if (ruleAuto(context)) Schalter.regel("liveleft", 90, 30, 180) else prefs(context).getInt("r_live", 90).coerceIn(30, 180)
+    /** Beim Wegwischen der App stoppen: Standard aus (Wiedergabe läuft weiter). */
+    fun stopOnClose(context: Context) = prefs(context).getBoolean("stop_on_close", false)
+    fun setStopOnClose(context: Context, on: Boolean) = prefs(context).edit().putBoolean("stop_on_close", on).apply()
     /** Sprache im Hit-Mix überspringen (Moderation, Nachrichten, Jingles): Standard an. Aus: Sprache bleibt hörbar. */
     fun skipTalk(context: Context) = prefs(context).getBoolean("skip_talk", true)
     fun setSkipTalk(context: Context, on: Boolean) = prefs(context).edit().putBoolean("skip_talk", on).apply()

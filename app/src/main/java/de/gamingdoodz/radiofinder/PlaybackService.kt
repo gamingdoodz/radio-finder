@@ -1099,7 +1099,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
-        if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
+        if (p == null || !p.playWhenReady || p.mediaItemCount == 0 || Settings.stopOnClose(this)) { p?.pause(); stopSelf() }
     }
 
     override fun onDestroy() {

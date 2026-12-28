@@ -2370,6 +2370,8 @@ class MainActivity : ComponentActivity() {
             Row.Setting(R.drawable.ic_library, "Kompakte Ansicht", "Kleinere Karten, mehr auf einen Blick",
                 toggle = compact, chevron = false) { Settings.setCompact(this, !compact); render() },
             Row.Setting(R.drawable.ic_home, "Startseite anpassen", "Bereiche ein- und ausblenden") { homeSheet() },
+            Row.Setting(R.drawable.ic_play, "Beim Beenden stoppen", "Wiedergabe endet, wenn du die App wegwischst",
+                toggle = Settings.stopOnClose(this), chevron = false) { Settings.setStopOnClose(this, !Settings.stopOnClose(this)); render() },
             Row.Setting(R.drawable.ic_play, "App startet mit", null, value = tabName) {
                 choiceSheet("App startet mit", listOf("Start", "Musik", "Hörspiele", "Bibliothek"), Settings.startTab(this)) {
                     Settings.setStartTab(this, it); render()
