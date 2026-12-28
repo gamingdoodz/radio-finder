@@ -63,6 +63,7 @@ Workflow **App bauen** (build.yml): führt Tests aus, baut APK + AAB, 16-KB-Prü
 Server (Oracle, Hitradar-Dienst `radar`, davor Caddy) teilt sich die Maschine mit dem Spiel **Valdrakor**. Das Spiel hat immer Vorrang.
 - Update: Push nach `server/**` auf `main` startet **Server aktualisieren** (deploy-server.yml) oder von Hand starten. Das ruft `server/radar-update.sh` auf (auch stündlich per cron).
 - Das Skript meldet dem Spiel „update“, wartet (höchstens 25 Min.) auf `updateErlaubt`, startet dann `radar` neu und meldet „leicht“. Klappt es nicht, bleibt der Neustart vorgemerkt, der nächste Lauf versucht es wieder.
+- radar läuft seit 28.12. als Benutzer `hitradar` (kein root) im Ordner `/opt/hitradar`; `radar-update.sh` kopiert den Code dorthin (`/root/radio-finder` nur zum Holen). Daten (`*.json`) liegen jetzt dort. Rückweg bei Problemen: `/etc/systemd/system/radar.service.vor-nonroot` zurückkopieren.
 - **Nie** `systemctl restart radar` von Hand. **Nie** Valdrakor-Dateien oder Drosseldateien (`/etc/systemd/system/radar.service.d/`) anfassen. Nur Hitradars eigene Dienste.
 - Last niedrig halten (Vorgaben vom Spiel: ca. 40 % eines Kerns, RAM ca. 1.200 MB). Zahlen: `docs/SERVERLAST.md`.
 - Hinweise vom Spiel: `/run/serverabsprache/hinweise/hitradar.json`, Einträge mit `"prio":"wichtig"` als Aufgabe übernehmen.

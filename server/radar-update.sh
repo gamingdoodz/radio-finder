@@ -7,11 +7,44 @@
 REPO=${RADAR_REPO:-/root/radio-finder}
 OFFEN=/var/lib/hitradar-neustart-offen
 AB="python3 $REPO/server/absprache.py"
+RUN=/opt/hitradar            # Laufordner von radar (Benutzer hitradar, ohne Root-Rechte); $REPO bleibt nur zum Holen/Deployen
+UNIT=/etc/systemd/system/radar.service
 cd "$REPO" || exit 0
 
 # Immer nur ein Lauf gleichzeitig (cron und Workflow)
 exec 9>/run/radar-update.lock
 flock -n 9 || { echo "radar-update läuft schon"; exit 0; }
+
+# Code nach $RUN, Neustart als Benutzer hitradar. Erste Umstellung: stoppen, Daten kopieren, Unit ändern; bei Fehler zurück auf root.
+FEHLER=/var/lib/hitradar-nonroot-fehler   # nach gescheiterter Umstellung nicht stündlich neu versuchen
+umstellen() { grep -q '^User=root' "$UNIT" 2>/dev/null && [ ! -f "$FEHLER" ]; }
+neustart() {
+  id hitradar >/dev/null 2>&1 || useradd -r -d "$RUN" -s /usr/sbin/nologin hitradar
+  mkdir -p "$RUN"
+  [ -x "$RUN/venv/bin/python" ] || python3 -m venv "$RUN/venv"
+  install -m 644 server/radar.py server/blocklist.txt server/requirements.txt "$RUN/"
+  chown -R hitradar:hitradar "$RUN"
+  runuser -u hitradar -- "$RUN/venv/bin/pip" install -q -r "$RUN/requirements.txt" 2>/dev/null || true
+  if umstellen; then
+    systemctl stop radar
+    cp -n "$UNIT" "$UNIT.vor-nonroot"
+    nice -n 19 cp -a -n server/*.json "$RUN/" 2>/dev/null
+    chown -R hitradar:hitradar "$RUN"
+    chown hitradar:hitradar /var/lib/serverabsprache/dienste/hitradar.json 2>/dev/null
+    sed -i -e 's|^User=root|User=hitradar\nNoNewPrivileges=true\nProtectHome=true\nProtectSystem=full|' \
+      -e "s|^WorkingDirectory=.*|WorkingDirectory=$RUN|" -e "s|^ExecStart=.*|ExecStart=$RUN/venv/bin/python radar.py|" "$UNIT"
+    systemctl daemon-reload
+    systemctl start radar
+    for _ in $(seq 12); do sleep 5; curl -sf -m 10 http://localhost:8081/health >/dev/null && break; done
+    if ! curl -sf -m 10 http://localhost:8081/health >/dev/null; then
+      echo "Umstellung fehlgeschlagen, zurück auf root"; touch "$FEHLER"; journalctl -u radar -n 8 --no-pager
+      cp "$UNIT.vor-nonroot" "$UNIT"; chown root:root /var/lib/serverabsprache/dienste/hitradar.json 2>/dev/null
+      systemctl daemon-reload; systemctl restart radar
+    fi
+  else
+    systemctl restart radar
+  fi
+}
 
 # Eigene Domain (DuckDNS) für Caddy: nur eintragen, wenn sie auf diesen Server zeigt (Caddy-Reload, radar bleibt an)
 DOM=hitradar.duckdns.org
@@ -61,6 +94,8 @@ if [ "$OLD" != "$(git rev-parse HEAD)" ] && ! git diff --quiet "$OLD" HEAD -- se
   # Neue Fassung von sich selbst übernehmen
   install -m 755 server/radar-update.sh /usr/local/bin/radar-update
 fi
+# Einmalige Umstellung (28.12.): radar lief als root → eigener Benutzer; Umstellung läuft im selben Neustart-Fenster
+umstellen && touch "$OFFEN"
 [ -f "$OFFEN" ] || { echo "Kein Neustart nötig"; exit 0; }
 # radar wurde inzwischen anders neu gestartet (z. B. vom Spiel) und läuft schon mit dem neuen Stand? Dann nichts tun.
 START=$(date -d "$(systemctl show -p ActiveEnterTimestamp --value radar)" +%s 2>/dev/null || echo 0)
@@ -76,8 +111,7 @@ if $AB warte 1500; then
   $AB melde update 600
   # Testmodus: Mithören braucht ffmpeg (einmalig, nur wenn es fehlt)
   command -v ffmpeg >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg >/dev/null 2>&1 || true
-  ./server/venv/bin/pip install -q -r server/requirements.txt 2>/dev/null || true
-  systemctl restart radar
+  neustart
   rm -f "$OFFEN"
   $AB melde leicht
   echo "radar neu gestartet"
