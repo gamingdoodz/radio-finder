@@ -1173,6 +1173,22 @@ def load_cached_stations() -> bool:
     return False
 
 
+def _url_ok(u: str) -> bool:
+    """Nur http(s) und keine Adressen im eigenen Rechner/Netz (Schutz vor manipulierten Senderlisten)."""
+    import ipaddress
+    try:
+        p = urlparse(u)
+        h = (p.hostname or "").lower()
+        if p.scheme not in ("http", "https") or not h or h == "localhost" or h.endswith((".local", ".internal")):
+            return False
+        try:
+            return ipaddress.ip_address(h).is_global
+        except ValueError:
+            return True
+    except Exception:
+        return False
+
+
 async def load_stations(session: aiohttp.ClientSession):
     global stations
     # In Seiten zu je 10.000 holen – eine riesige Anfrage bricht gern ab
@@ -1191,7 +1207,7 @@ async def load_stations(session: aiohttp.ClientSession):
                 for o in data:
                     sid = o.get("stationuuid")
                     u = (o.get("url_resolved") or o.get("url") or "").strip()
-                    if not sid or not u or o.get("hls") == 1:
+                    if not sid or not u or o.get("hls") == 1 or not _url_ok(u):
                         continue
                     found.setdefault(sid, {
                         "id": sid,
@@ -2493,7 +2509,7 @@ async def _tap_run(code, sid, url, name):
         return
     put(f"SERVER hört mit: {name}")
     proc = await asyncio.create_subprocess_exec(
-        "ffmpeg", "-nostdin", "-loglevel", "quiet", "-user_agent", "Hitradar-Test", "-t", "1200", "-i", url,
+        "ffmpeg", "-nostdin", "-loglevel", "quiet", "-protocol_whitelist", "http,https,tcp,tls,crypto", "-user_agent", "Hitradar-Test", "-t", "1200", "-i", url,
         "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
     win = []
@@ -2557,7 +2573,7 @@ async def rate_limit(req, handler):
         return await handler(req)
     ip = req.remote or "?"
     if ip in ("127.0.0.1", "::1"):
-        ip = (req.headers.get("CF-Connecting-IP") or req.headers.get("X-Forwarded-For") or ip).split(",")[-1].strip()
+        ip = (req.headers.get("X-Forwarded-For") or ip).split(",")[-1].strip()
     heavy = req.path in _RL_HEAVY
     limit = 40 if heavy else 300
     t = time.time()
