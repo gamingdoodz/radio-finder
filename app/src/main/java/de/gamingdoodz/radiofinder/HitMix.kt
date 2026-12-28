@@ -669,7 +669,7 @@ class HitMix(
     }
 
     /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
-    private fun logNote(text: String) {
+    fun logNote(text: String) {
         try {
             val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
             addLog(line)

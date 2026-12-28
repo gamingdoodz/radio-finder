@@ -127,6 +127,7 @@ class PlaybackService : MediaLibraryService() {
         Positions.save(this, id, p.currentPosition, p.duration.coerceAtLeast(0))
     }
 
+    private var lastStallNote = 0L
     private val hitMix by lazy { HitMix(this, scope, { session?.player }, { liveTitle(it) ?: it }, { adMuted }, { if (TestLog.silent) 0f else baseVolume }) }
     private val sleepHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var bedtime = false
@@ -481,6 +482,10 @@ class PlaybackService : MediaLibraryService() {
             private var retries = 0
 
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_BUFFERING && player.playWhenReady && System.currentTimeMillis() - lastStallNote > 5_000L) {
+                    lastStallNote = System.currentTimeMillis()
+                    hitMix.logNote("Ton stockt (Puffern), Puffer ${player.totalBufferedDuration / 1000} s, Vorhören ${if (SoundProbe.active) "läuft" else "aus"}, ${if (Net.isUnmetered(this@PlaybackService)) "WLAN" else "mobil"}")
+                }
                 if (state == Player.STATE_BUFFERING && player.playWhenReady && TestLog.on(this@PlaybackService))
                     TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} Puffern (Ton stockt) Puffer=${player.totalBufferedDuration / 1000} s")
                 if (state == Player.STATE_READY) { retries = 0; reconnectTry = 0; reconnectSince = 0L }
@@ -626,6 +631,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) hitMix.logNote("Ton kurz weg: Audiofokus anderer App ($playbackSuppressionReason)")
                 if (TestLog.on(this@PlaybackService)) TestLog.add(this@PlaybackService, "PLAYER ${TestLog.stamp()} Unterdrückung=$playbackSuppressionReason (1=Audiofokus kurz weg)")
             }
 

@@ -64,6 +64,7 @@ class SoundProbe(private val context: Context) {
     /** MUSIC, TALK oder UNKNOWN (auch bei jedem Fehler: dann nicht ablehnen). */
     companion object {
         @Volatile var inCar = false
+        @Volatile var active = false   // gerade läuft ein stummes Vorhören (für die Diagnose bei Tonaussetzern)
         private var cached: Interpreter? = null   // Modell einmal laden statt bei jedem Vorhören (spart CPU/Akku)
     }
 
@@ -71,6 +72,7 @@ class SoundProbe(private val context: Context) {
         if (inCar) { if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} im Auto übersprungen"); return SoundSense.State.UNKNOWN }
         if (TestLog.on(context)) TestLog.add(context, "PROBE ${TestLog.stamp()} zweiter Player startet")
         var player: ExoPlayer? = null
+        active = true
         try {
             val factory = object : DefaultRenderersFactory(context) {
                 override fun buildAudioSink(c: Context, f: Boolean, p: Boolean): AudioSink = DefaultAudioSink.Builder(c)
@@ -100,6 +102,7 @@ class SoundProbe(private val context: Context) {
         } catch (_: Throwable) {
             return SoundSense.State.UNKNOWN
         } finally {
+            active = false
             withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { try { player?.release() } catch (_: Throwable) {} }
         }
     }
