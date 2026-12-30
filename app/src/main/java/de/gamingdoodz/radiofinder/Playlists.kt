@@ -184,6 +184,10 @@ object Playlists {
 /** Was ist neu? Wird unter Mehr → Neuerungen angezeigt (neueste zuerst). Oberster Titel muss "Version" und die Build-Nummer tragen und bei jedem Upload aktuell sein (Prüfung in build.yml). */
 object Changes {
     val list = listOf(
+        "30. Dezember – Version 1.0.635" to listOf(
+            "Neu in Mehr → Info: „Hitradar offen erklärt“ – was die App kann, Recht, Datenschutz und was wir nicht versprechen",
+            "Android Auto: weniger Akkuverbrauch, die Klang-Erkennung hört bei sicherer Musik seltener mit",
+        ),
         "28. Dezember – Version 1.0.632" to listOf(
             "Neu in Mehr: „Beim Beenden stoppen“ – Musik hört auf, wenn du die App wegwischst",
         ),
