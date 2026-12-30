@@ -37,7 +37,8 @@ P
 }
 tap "Überspringen"; sleep 3
 tap "Mehr"; sleep 2; shot 1-mehr
-for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 270 900 270 200 400; sleep 1; done; shot 2-mehr-unten
+SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}; echo "SIZE $W x $H"
+for i in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*20/100)) 600; sleep 1; done; shot 2-mehr-unten
 tap "Hitradar offen erklärt"; sleep 2; shot 3-uebersicht
 tap "Woher kommt"; sleep 2; shot 4-karte-musik
 tap "Zurück zur"; sleep 2; tap "Was wird gesendet"; sleep 2; shot 5-karte-daten
