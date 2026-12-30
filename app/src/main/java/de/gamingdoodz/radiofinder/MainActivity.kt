@@ -2390,6 +2390,7 @@ class MainActivity : ComponentActivity() {
 
         val saver = Settings.saver(this)
         val share = Settings.share(this)
+        direct("Info", Row.Setting(R.drawable.ic_book, "Hitradar offen erklärt", "Wie die App funktioniert, Recht und Datenschutz in Klartext") { erklaerSheet() })
         foldGroup("Info", "Daten und Datenschutz", R.drawable.ic_book, "Datensparen, Datenschutz, Lizenzen", listOf(
             Row.Setting(R.drawable.ic_bolt, "Datensparen unterwegs",
                 if (saver) "Mobil weniger Sender, im WLAN alle" else "Mobil mehr Sender, mehr Daten",
@@ -2878,7 +2879,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private class Option(val icon: Int, val label: String, val sub: String?, val action: () -> Unit)
+    private class Option(val icon: Int, val label: String, val sub: String?, val stay: Boolean = false, val action: () -> Unit)
 
     // ---------- Kurze Hinweise oben statt Toasts (die verdecken unten den Player) ----------
     private var hintView: TextView? = null
@@ -3306,7 +3307,7 @@ class MainActivity : ComponentActivity() {
             val os = ov.findViewById<TextView>(R.id.optSub)
             os.text = o.sub ?: ""
             os.visibility = if (o.sub == null) View.GONE else View.VISIBLE
-            ov.setOnClickListener { d.dismiss(); o.action() }
+            ov.setOnClickListener { if (!o.stay) d.dismiss(); o.action() }
             box.addView(ov)
         }
         d.window?.apply {
@@ -3317,6 +3318,25 @@ class MainActivity : ComponentActivity() {
             setDimAmount(0.6f)
         }
         d.show()
+    }
+
+    /** „Hitradar offen erklärt“: Übersicht der Karten, jede öffnet ihre Punkte. */
+    private fun erklaerSheet() {
+        val opts = Erklaerung.karten.map { k -> Option(k.icon, k.titel, k.kurz) { erklaerKarte(k) } } + listOf(
+            Option(R.drawable.ic_book, "Datenschutzerklärung", "Vollständiger Text im Browser") {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hitradar.duckdns.org:8080/datenschutz"))) } catch (_: Exception) {}
+            },
+            Option(R.drawable.ic_book, "Impressum", "Wer hinter Hitradar steht") {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hitradar.duckdns.org:8080/impressum"))) } catch (_: Exception) {}
+            },
+        )
+        sheet("Hitradar offen erklärt", "Wir schreiben nur, was die App wirklich tut", null, "", false, null, opts)
+    }
+
+    private fun erklaerKarte(k: Erklaerung.Karte) {
+        val opts = k.punkte.map { Option(R.drawable.ic_note, it, null, stay = true) {} } +
+            Option(R.drawable.ic_back, "Zurück zur Übersicht", null) { erklaerSheet() }
+        sheet(k.titel, k.kurz, null, "", false, null, opts)
     }
 
     /** Warteschlange des Hit-Mix: Verlauf, laufendes Lied und die kommenden Hits; Antippen springt dorthin. */
