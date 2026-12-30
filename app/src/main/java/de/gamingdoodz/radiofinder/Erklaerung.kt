@@ -40,10 +40,9 @@ object Erklaerung {
             "Das kostet etwas Daten, im WLAN öfter, mobil seltener. In Android Auto ist Vorhören aus.",
             "Der Sender sieht dabei, wie immer beim Hören, deine IP-Adresse.",
         )),
-        Karte(R.drawable.ic_cast, "Android Auto, Alexa, Casten", "Immer direkt vom Sender", listOf(
+        Karte(R.drawable.ic_cast, "Android Auto und Casten", "Immer direkt vom Sender", listOf(
             "Android Auto: Ordner für Musik, Hörwelt, Bibliothek und Verkehr. Das Display zeigt, was die App gerade tut (Suche, Werbung, Stumm).",
             "Verkehr: nur auf Tipp. Die App holt öffentliche Autobahn-Meldungen der Autobahn GmbH und liest sie vor. Dein Standort bleibt auf dem Handy.",
-            "Alexa: Amazon verarbeitet deine Sprache. Unser Server bekommt nur die erkannte Anfrage und antwortet mit der Sender-Adresse. Die Musik kommt direkt vom Sender.",
             "Casten: Das Cast-Gerät bekommt die Sender-Adresse und verbindet sich selbst. Nur Sender mit https, nichts läuft über unseren Server.",
         )),
         Karte(R.drawable.ic_share, "Was wird gesendet?", "Immer anonym, ohne Konto", listOf(
@@ -69,7 +68,6 @@ object Erklaerung {
             "Radiosender, Deezer, Jamendo, Audius, Internet Archive/LibriVox, Apple Podcasts und die Autobahn GmbH sehen beim Abruf deine IP-Adresse.",
             "GitHub liest die Notbremse (eine Datei, mit der der Entwickler die App im Notfall drosseln kann).",
             "Google Play: Update-Hinweise.",
-            "Alexa: Amazon, wenn du den Skill nutzt.",
             "Für deren Datenverarbeitung gelten die Erklärungen dieser Anbieter.",
         )),
         Karte(R.drawable.ic_book, "Was wir nicht versprechen", "Ehrlich bleiben", listOf(
