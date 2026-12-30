@@ -37,7 +37,7 @@ P
 }
 tap "Überspringen"; sleep 3
 tap "Mehr"; sleep 2; shot 1-mehr
-for i in 1 2 3; do adb shell input swipe 270 1100 270 300; sleep 1; done; shot 2-mehr-unten
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 500 500; sleep 1; done; shot 2-mehr-unten
 tap "Hitradar offen erklärt"; sleep 2; shot 3-uebersicht
 tap "Woher kommt"; sleep 2; shot 4-karte-musik
 tap "Zurück zur"; sleep 2; tap "Was wird gesendet"; sleep 2; shot 5-karte-daten
