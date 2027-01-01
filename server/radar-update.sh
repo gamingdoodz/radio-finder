@@ -96,6 +96,15 @@ if [ "$OLD" != "$(git rev-parse HEAD)" ] && ! git diff --quiet "$OLD" HEAD -- se
 fi
 # Einmalige Umstellung (28.12.): radar lief als root → eigener Benutzer; Umstellung läuft im selben Neustart-Fenster
 umstellen && touch "$OFFEN"
+# Gemeinsame Serververwaltung: Prüfer + Unit-Bedingung einrichten (radar startet nur, wenn hitradar-darf Exit 0 gibt)
+install -m 755 server/darf-laufen.sh /usr/local/bin/hitradar-darf
+if [ ! -f /etc/systemd/system/radar.service.d/verwaltung.conf ]; then
+  mkdir -p /etc/systemd/system/radar.service.d
+  printf '[Service]\nExecCondition=/usr/local/bin/hitradar-darf\n' > /etc/systemd/system/radar.service.d/verwaltung.conf
+  systemctl daemon-reload
+fi
+# Pause/Aus gewollt: nichts starten, Update bleibt vorgemerkt, still beenden
+/usr/local/bin/hitradar-darf || { echo "Pause/Aus durch Serververwaltung, kein Start, Update bleibt vorgemerkt"; exit 0; }
 [ -f "$OFFEN" ] || { echo "Kein Neustart nötig"; exit 0; }
 # radar wurde inzwischen anders neu gestartet (z. B. vom Spiel) und läuft schon mit dem neuen Stand? Dann nichts tun.
 START=$(date -d "$(systemctl show -p ActiveEnterTimestamp --value radar)" +%s 2>/dev/null || echo 0)

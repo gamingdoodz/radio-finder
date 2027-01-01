@@ -44,6 +44,12 @@ jobs:
             fi
             if [ -n "$open" ]; then gh issue close "$open" -R "$REPO" -c "Server läuft wieder ✅"; fi
           else
+            code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' https://130-61-78-232.sslip.io:8080/health || true)
+            if [ "$code" = 503 ]; then
+              # Wartungsseite der Serververwaltung (Caddy): gewollte Pause, kein Fehler
+              echo "Wartungsseite (503): gewollte Pause, kein Issue."
+              exit 0
+            fi
             echo "Server antwortet nicht!"
             if [ -z "$open" ]; then
               gh issue create -R "$REPO" --title "Server nicht erreichbar" \
