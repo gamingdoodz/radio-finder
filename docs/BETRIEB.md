@@ -40,6 +40,7 @@ Zeilenformat: `Uhrzeit | Grund | Sender: Titel | Sekunden von Länge | Ton | stu
 Wenig Daten (unter ca. 10 Diagnosen) → nichts ändern.
 
 ## 3. Werte und Not-Aus ändern (hitradar-schalter)
+Das ist der Schalter für die **App auf den Handys** (`aus`, `drossel`, `meldung`, `quellen`, `regeln`). Den **Dienst auf dem Server** an/aus schaltet die gemeinsame Serververwaltung (Abschnitt „Server-Schalter“ unten). Beides ist getrennt: `schalter.json` bleibt nötig.
 Öffentliches Repo `gamingdoodz/hitradar-schalter`, Datei `schalter.json` (nur Betreiber kann schreiben). Am Handy: Datei öffnen → Stift → ändern → „Commit changes“. Greift bei allen Nutzern nach spätestens ca. 20 Minuten. Fehlt die Datei, läuft die App normal.
 ```json
 { "aus": false, "meldung": "Hitradar ist vorübergehend nicht verfügbar.", "drossel": 0,
@@ -68,7 +69,7 @@ Server (Oracle, Hitradar-Dienst `radar`, davor Caddy) teilt sich die Maschine mi
 - Last niedrig halten (Vorgaben vom Spiel: ca. 40 % eines Kerns, RAM ca. 1.200 MB). Zahlen: `docs/SERVERLAST.md`.
 - Hinweise vom Spiel: `/run/serverabsprache/hinweise/hitradar.json`, Einträge mit `"prio":"wichtig"` als Aufgabe übernehmen.
 - Überwachung: Workflow **Server überwachen** (alle 30 Min.) öffnet bei Ausfall ein Issue, das Betreiber per Mail erreicht.
-- Zeigt `/health` Ausfall und der Server lässt sich nicht retten: `drossel`/`aus` im Schalter setzen (Abschnitt 3), dann in Ruhe reparieren.
+- Zeigt `/health` Ausfall und der Server lässt sich nicht retten: `drossel`/`aus` im Schalter setzen (Abschnitt 3), dann in Ruhe reparieren. (Den Server selbst pausieren geht über die Serververwaltung, nicht über diese Datei.)
 - Server-Skripte dürfen keine Geheimnisse ausgeben (Workflow „Prüfregel Geheimnisse“ prüft: kein `set -x`, `env`, `printenv`, `.env` anzeigen, `docker inspect`).
 
 ## 6. Rechts-Check
@@ -83,3 +84,6 @@ Alles oben läuft mit GitHub (kostenlos), Google Play (Entwicklerkonto, einmalig
 
 ## Not-Aus je Quelle
 In `hitradar-schalter/schalter.json` Feld `"quellen"` anlegen, z. B. `"quellen": {"jamendo": false}`: nur diese Quelle ist aus, Rest läuft. Namen: jamendo, archive, verkehr, lautfm, deezer, audius, itunes, radiobrowser. Zurück: `true` oder Eintrag löschen. Bei Rechts-Check-Issue zuerst betroffene Quelle so abschalten, dann prüfen. Nur Betreiber ändert die Datei.
+
+## Server-Schalter (gemeinsame Serververwaltung)
+Die Verwaltung auf dem Server kann Hitradars Dienst (radar) pausieren oder ausschalten, je App ein Schalter. Sie legt dazu `/var/lib/hofmeister/marken/hitradar.json` an (`{"v":1,"zustand":"pause"|"aus","seit":ms,"bis":ms}`, `bis` 0 = ohne Ende). Solange die Marke gültig ist: radar startet nicht (`hitradar-darf`, systemd ExecCondition), `radar-update.sh`/cron enden still, Updates bleiben vorgemerkt, der Monitor öffnet bei der Wartungsseite (503) kein Issue. Marke fehlt, kaputt oder abgelaufen: Hitradar läuft normal. Wieder an: Verwaltung löscht die Marke und startet. Die Marke wird nur gelesen, nie von Hitradar geändert.
