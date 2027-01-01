@@ -68,7 +68,7 @@ Server (Oracle, Hitradar-Dienst `radar`, davor Caddy) teilt sich die Maschine mi
 - **Nie** `systemctl restart radar` von Hand. **Nie** Valdrakor-Dateien oder Drosseldateien (`/etc/systemd/system/radar.service.d/`) anfassen. Nur Hitradars eigene Dienste.
 - Last niedrig halten (Vorgaben vom Spiel: ca. 40 % eines Kerns, RAM ca. 1.200 MB). Zahlen: `docs/SERVERLAST.md`.
 - Hinweise vom Spiel: `/run/serverabsprache/hinweise/hitradar.json`, Einträge mit `"prio":"wichtig"` als Aufgabe übernehmen.
-- Überwachung: Workflow **Server überwachen** (alle 30 Min.) öffnet bei Ausfall ein Issue, das Betreiber per Mail erreicht.
+- Überwachung: Workflow **Server überwachen** (alle 2 Std.) öffnet bei Ausfall ein Issue, das Betreiber per Mail erreicht.
 - Zeigt `/health` Ausfall und der Server lässt sich nicht retten: `drossel`/`aus` im Schalter setzen (Abschnitt 3), dann in Ruhe reparieren. (Den Server selbst pausieren geht über die Serververwaltung, nicht über diese Datei.)
 - Server-Skripte dürfen keine Geheimnisse ausgeben (Workflow „Prüfregel Geheimnisse“ prüft: kein `set -x`, `env`, `printenv`, `.env` anzeigen, `docker inspect`).
 
@@ -87,3 +87,16 @@ In `hitradar-schalter/schalter.json` Feld `"quellen"` anlegen, z. B. `"quellen":
 
 ## Server-Schalter (gemeinsame Serververwaltung)
 Die Verwaltung auf dem Server kann Hitradars Dienst (radar) pausieren oder ausschalten, je App ein Schalter. Sie legt dazu `/var/lib/hofmeister/marken/hitradar.json` an (`{"v":1,"zustand":"pause"|"aus","seit":ms,"bis":ms}`, `bis` 0 = ohne Ende). Solange die Marke gültig ist: radar startet nicht (`hitradar-darf`, systemd ExecCondition), `radar-update.sh`/cron enden still, Updates bleiben vorgemerkt, der Monitor öffnet bei der Wartungsseite (503) kein Issue. Marke fehlt, kaputt oder abgelaufen: Hitradar läuft normal. Wieder an: Verwaltung löscht die Marke und startet. Die Marke wird nur gelesen, nie von Hitradar geändert.
+
+## Langzeit: was still ablaufen kann (Stand 1.1.2027)
+- **GitHub-Zeitpläne:** In einem öffentlichen Repo schaltet GitHub Zeitpläne (Server überwachen, Rechts-Check) nach 60 Tagen ohne Repo-Aktivität ab. Alle paar Wochen einen Commit machen oder in Actions die Workflows wieder einschalten. Erst dann läuft der Monitor wieder.
+- **Kein automatischer Upload:** Der Zeitplan in build.yml ist aus. Neue Version nur von Hand (Abschnitt 4).
+- **targetSdk:** App steht auf 36. Google verlangt jährlich ein neueres Ziel, voraussichtlich ab Aug. 2027 (Play Console → Hinweise prüfen). Dann `targetSdk`/`compileSdk` in `app/build.gradle.kts` anheben, Workflow „kompilieren“ laufen lassen, hochladen.
+- **Regler:** Ohne Auswertung bleiben die Werte in `schalter.json` unverändert. Das ist in Ordnung.
+
+## Checkliste Betreiber (ohne Claude)
+- [ ] Ablauf prüfen: Upload-Schlüssel, Play-Service-Konto, Secrets (Kopie der Schlüssel sicher aufbewahren).
+- [ ] Play Console: Produktionsfreigabe, Datenschutz-/Store-Angaben, Google-Mails an eine gelesene Adresse.
+- [ ] DuckDNS-Konto aktiv halten; Server-Zugang (SSH-Schlüssel) sichern; Caddy-Zertifikat auf :8080 einmal prüfen.
+- [ ] Wecker alle 50 Tage: Commit/Workflows prüfen (60-Tage-Regel), Issues lesen (Monitor, Rechts-Check).
+- [ ] Probelauf mit fremder KI: Diagnosen holen → auswerten → `schalter.json` setzen.
