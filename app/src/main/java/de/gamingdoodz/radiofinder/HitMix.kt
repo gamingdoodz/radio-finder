@@ -662,7 +662,7 @@ class HitMix(
         val day = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.GERMANY).format(java.util.Date())
         val head = if (p.getString("switchday", "") != day) {
             p.edit().putString("switchday", day).apply()
-            listOf(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | Tag $day")
+            listOf(java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | Tag $day")
         } else emptyList()
         val old = p.getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
         p.edit().putString("switchlog", (listOf(line) + head + old).take(1500).joinToString("\n")).apply()
@@ -671,7 +671,7 @@ class HitMix(
     /** Einzelne Notiz im Protokoll (z. B. Senderwahl, Sperre). */
     fun logNote(text: String) {
         try {
-            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
+            val line = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
             addLog(line)
             TestLog.add(context, "WECHSEL $line")
         } catch (_: Exception) {}
@@ -683,7 +683,7 @@ class HitMix(
             val st = currentStationId?.let { id -> LiveIndex.get(id)?.station?.name } ?: "?"
             val title = NowSong.title ?: "kein Titel"
             val el = NowSong.elapsed() / 1000
-            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
+            val line = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) +
                 " | $why | $st: $title | ${if (NowSong.known()) "$el s von ${NowSong.durMs / 1000} s" else "$el s"} | Ton ${SoundSense.state} | stumm ${if (muted()) "ja" else "nein"} | ${if (Net.isUnmetered(context)) "WLAN" else "mobil"} | Titel ${if (NowSong.localAt > 0) "vom Sender" else "geschätzt"} | ${if (switchedAt > 0) (System.currentTimeMillis() - switchedAt) / 1000 else 0} s auf dem Sender"
             addLog(line)
             TestLog.add(context, "WECHSEL $line")

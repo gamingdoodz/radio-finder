@@ -45,7 +45,7 @@ object VerkehrAnsage {
 
     private fun diag(c: Context, text: String) {
         runCatching {
-            val line = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
+            val line = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date()) + " | NOTIZ | " + text
             val p = HitMix.prefs(c)
             val old = p.getString("switchlog", "")!!.split("\n").filter { it.isNotBlank() }
             p.edit().putString("switchlog", (listOf(line) + old).take(1500).joinToString("\n")).apply()

@@ -3223,7 +3223,7 @@ class MainActivity : ComponentActivity() {
             val chain = (if (pick != null) g.drop(1) else g).reversed()
             val switches = chain.filter { it.size >= 6 }
             val from = switches.firstOrNull()?.get(2)?.substringBefore(":")?.trim() ?: "?"
-            val time = (pick ?: g.first())[0].take(5)
+            val time = (pick ?: g.first())[0].takeLast(8).take(5)
             var to = "sucht noch …"; var song = ""
             if (pick != null) {
                 val body = pick[2].substringAfter("Gewählt: ")
