@@ -89,7 +89,7 @@ In `hitradar-schalter/schalter.json` Feld `"quellen"` anlegen, z. B. `"quellen":
 Die Verwaltung auf dem Server kann Hitradars Dienst (radar) pausieren oder ausschalten, je App ein Schalter. Sie legt dazu `/var/lib/hofmeister/marken/hitradar.json` an (`{"v":1,"zustand":"pause"|"aus","seit":ms,"bis":ms}`, `bis` 0 = ohne Ende). Solange die Marke gültig ist: radar startet nicht (`hitradar-darf`, systemd ExecCondition), `radar-update.sh`/cron enden still, Updates bleiben vorgemerkt, der Monitor öffnet bei der Wartungsseite (503) kein Issue. Marke fehlt, kaputt oder abgelaufen: Hitradar läuft normal. Wieder an: Verwaltung löscht die Marke und startet. Die Marke wird nur gelesen, nie von Hitradar geändert.
 
 ## Langzeit: was still ablaufen kann (Stand 1.1.2027)
-- **GitHub-Zeitpläne:** In einem öffentlichen Repo schaltet GitHub Zeitpläne (Server überwachen, Rechts-Check) nach 60 Tagen ohne Repo-Aktivität ab. Alle paar Wochen einen Commit machen oder in Actions die Workflows wieder einschalten. Erst dann läuft der Monitor wieder.
+- **GitHub-Zeitpläne:** In einem öffentlichen Repo schaltet GitHub Zeitpläne (Server überwachen, Rechts-Check) nach 60 Tagen ohne Repo-Aktivität ab. Der Workflow „Zeitpläne am Leben halten“ (keepalive.yml, monatlich, Zweig `keepalive`) verhindert das. Falls doch etwas steht: in Actions die Workflows wieder einschalten.
 - **Kein automatischer Upload:** Der Zeitplan in build.yml ist aus. Neue Version nur von Hand (Abschnitt 4).
 - **targetSdk:** App steht auf 36. Google verlangt jährlich ein neueres Ziel, voraussichtlich ab Aug. 2027 (Play Console → Hinweise prüfen). Dann `targetSdk`/`compileSdk` in `app/build.gradle.kts` anheben, Workflow „kompilieren“ laufen lassen, hochladen.
 - **Regler:** Ohne Auswertung bleiben die Werte in `schalter.json` unverändert. Das ist in Ordnung.
@@ -98,5 +98,5 @@ Die Verwaltung auf dem Server kann Hitradars Dienst (radar) pausieren oder aussc
 - [ ] Ablauf prüfen: Upload-Schlüssel, Play-Service-Konto, Secrets (Kopie der Schlüssel sicher aufbewahren).
 - [ ] Play Console: Produktionsfreigabe, Datenschutz-/Store-Angaben, Google-Mails an eine gelesene Adresse.
 - [ ] DuckDNS-Konto aktiv halten; Server-Zugang (SSH-Schlüssel) sichern; Caddy-Zertifikat auf :8080 einmal prüfen.
-- [ ] Wecker alle 50 Tage: Commit/Workflows prüfen (60-Tage-Regel), Issues lesen (Monitor, Rechts-Check).
+- [ ] Alle paar Wochen: in Actions prüfen, dass „Server überwachen“ und „Zeitpläne am Leben halten“ noch laufen; Issues lesen (Monitor, Rechts-Check).
 - [ ] Probelauf mit fremder KI: Diagnosen holen → auswerten → `schalter.json` setzen.

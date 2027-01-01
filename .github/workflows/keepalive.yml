@@ -1,0 +1,31 @@
+name: Zeitpläne am Leben halten
+
+# GitHub schaltet Zeitpläne nach 60 Tagen ohne Repo-Aktivität ab.
+# Monatlich: Commit auf Zweig "keepalive" (zählt als Aktivität) und alle Workflows wieder einschalten.
+on:
+  schedule:
+    - cron: "40 5 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aktivität erzeugen
+        run: |
+          git config user.name gamingdoodz
+          git config user.email gamingdoodz@users.noreply.github.com
+          git commit --allow-empty -qm "Keepalive $(date -u +%F)"
+          git push -f origin HEAD:refs/heads/keepalive
+      - name: Workflows einschalten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/workflows" --jq '.workflows[] | select(.state=="disabled_inactivity") | .id'); do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$id/enable" || true
+          done
