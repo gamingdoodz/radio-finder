@@ -287,6 +287,7 @@ class HitMix(
         onlyListed = favMix || !Radar.ok
         stations = newStations
         widened = false
+        logNote("Mix gestartet: $name, ${if (newIsPlaylist) "Playlist" else "Stil/Sender"}, ${newSongs.size} Lieder, ${newStations.size} Sender, ${if (strict) "streng" else "offen"}${if (themeOnly) ", nur Thema" else ""}")
 
         // Ohne Server kann das Abfragen vieler Sender dauern: nicht ewig auf den Start warten
         withTimeoutOrNull(12_000) { poll(force = true, maxAge = if (LiveIndex.fresh().size >= 100) 20_000L else 0L) }   // frische Liste (<20 s) reicht: sofort loslegen
