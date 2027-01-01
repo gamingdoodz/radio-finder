@@ -2564,7 +2564,21 @@ async def h_gone(_):
 
 # Schutz vor Spam/Überlastung: je Adresse höchstens N Abfragen pro Minute (aufwendige Wege strenger). Hinter Caddy zählt die letzte X-Forwarded-For-Adresse.
 _rl: dict = {}
-_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/seen", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw", "/apk/Hitradar.apk"}
+_RL_HEAVY = {"/verify", "/cover", "/ad", "/ads", "/start", "/seen", "/talk", "/wish", "/stations", "/list", "/similar", "/tltap", "/diag", "/tlw", "/apk/Hitradar.apk", "/diaglog", "/testlog"}
+
+
+_SEC_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"}
+
+
+@web.middleware
+async def sec_headers(req, handler):
+    try:
+        resp = await handler(req)
+    except web.HTTPException as e:
+        resp = e
+    if not resp.prepared:
+        resp.headers.update(_SEC_HEADERS)
+    return resp
 
 
 @web.middleware
@@ -2590,7 +2604,7 @@ async def rate_limit(req, handler):
 
 
 async def main():
-    app = web.Application(middlewares=[rate_limit], client_max_size=64 * 1024)
+    app = web.Application(middlewares=[sec_headers, rate_limit], client_max_size=64 * 1024)
     app.add_routes([web.get("/apk/version", h_apk), web.get("/apk/Hitradar.apk", h_apk), web.get("/health", h_health), web.get("/search", h_search), web.get("/now", h_now),
                     web.get("/sync", h_sync), web.get("/charts", h_charts),
                     web.get("/similar", h_similar), web.get("/wish", h_wish),

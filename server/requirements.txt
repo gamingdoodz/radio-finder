@@ -1,2 +1,2 @@
-aiohttp==3.10.10
+aiohttp==3.10.11
 uvloop>=0.19
