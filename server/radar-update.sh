@@ -15,6 +15,21 @@ cd "$REPO" || exit 0
 exec 9>/run/radar-update.lock
 flock -n 9 || { echo "radar-update läuft schon"; exit 0; }
 
+# Statusdatei für die Serververwaltung: nur schreiben, wenn sie existiert (sonst still überspringen), max. 4 KB, keine Geheimnisse
+EXTERN=/var/lib/hofmeister/extern/hitradar.json
+extern() {
+  [ -f "$EXTERN" ] || return 0
+  local l=ok w=0 a=false
+  [ -f "$OFFEN" ] && w=1
+  [ -f "$FEHLER" ] && l=fehler
+  /usr/local/bin/hitradar-darf || a=true
+  [ "$a" = false ] && ! curl -sf -m 5 http://localhost:8081/health >/dev/null && l=fehler
+  local t; t=$(( $(date +%s) * 1000 ))
+  printf '{"v":1,"t":%s,"version":"%s","update":{"letzter":"%s","t":%s,"wartet":%s,"angehalten":%s},"fristen":[{"name":"targetSdk anheben (Play, voraussichtlich, pruefen)","bis":%s}]}\n' \
+    "$t" "$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)" "$l" "$t" "$w" "$a" "$(( $(date -d 2027-08-31 +%s) * 1000 ))" > "$EXTERN" 2>/dev/null || true
+}
+trap extern EXIT
+
 # Code nach $RUN, Neustart als Benutzer hitradar. Erste Umstellung: stoppen, Daten kopieren, Unit ändern; bei Fehler zurück auf root.
 FEHLER=/var/lib/hitradar-nonroot-fehler   # nach gescheiterter Umstellung nicht stündlich neu versuchen
 umstellen() { grep -q '^User=root' "$UNIT" 2>/dev/null && [ ! -f "$FEHLER" ]; }
