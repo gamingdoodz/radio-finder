@@ -228,7 +228,7 @@ class EndToEndTest {
             val list = r.value ?: emptyList()
             val bad = list.count { it.mediaMetadata.title.isNullOrBlank() }
             Log.i(tag, "AUTO Ordner ${f.mediaMetadata.title}: code=${r.resultCode} ${list.size} Einträge, ohne Titel=$bad: " + list.take(6).joinToString { it.mediaMetadata.title.toString() })
-            if (firstPlayable == null && f.mediaMetadata.title.toString().contains("dich")) firstPlayable = list.firstOrNull { it.mediaMetadata.isPlayable == true }
+            if (firstPlayable == null && f.mediaMetadata.title.toString().contains("Musik")) firstPlayable = list.firstOrNull { it.mediaMetadata.isPlayable == true }
             if (list.isEmpty()) Log.i(tag, "AUTO-FEHLER leerer Ordner ${f.mediaMetadata.title}")
         }
         val item = firstPlayable ?: run { Log.i(tag, "AUTO-FEHLER kein abspielbarer Eintrag in Für dich"); b.release(); return }

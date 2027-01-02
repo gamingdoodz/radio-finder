@@ -395,4 +395,9 @@ class MixLogicTest {
         assertTrue(MixLogic.unknownStartAlmostOver(seenForMs = 130_000, durMs = 0))
         assertFalse(MixLogic.unknownStartAlmostOver(seenForMs = 60_000, durMs = 241_000))
     }
+
+    @Test fun frequenzSloganKeinLied() {
+        assertFalse(MixLogic.isMusicTitle("Berliner Rundfunk 91,4 - Die besten Hits aller Zeiten."))
+        assertTrue(MixLogic.isMusicTitle("Queen - Bohemian Rhapsody"))
+    }
 }

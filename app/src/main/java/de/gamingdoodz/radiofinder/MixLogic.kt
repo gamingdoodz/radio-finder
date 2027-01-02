@@ -251,7 +251,10 @@ object MixLogic {
     /** Ein Liedtitel sieht meist so aus: "Künstler - Titel". Sendungen, Nachrichten, Werbung nicht. */
     fun isMusicTitle(title: String) =
         (title.contains(" - ") || title.contains(" – ")) && !talkWords.containsMatchIn(title) && !junk.containsMatchIn(title) && !numbersOnly.matches(title.trim()) &&
-            !decorated.containsMatchIn(title.trim()) && !showLike.containsMatchIn(title) && !urlLike.containsMatchIn(title) && !infoText.containsMatchIn(title)
+            !decorated.containsMatchIn(title.trim()) && !freqLike.containsMatchIn(title.substringBefore(" - ").substringBefore(" – ")) && !showLike.containsMatchIn(title) && !urlLike.containsMatchIn(title) && !infoText.containsMatchIn(title)
+
+    /** Sender-Slogan mit Frequenz vorn ("Berliner Rundfunk 91,4 - Die besten Hits aller Zeiten.") ist kein Lied. */
+    private val freqLike = Regex("\\b(8[7-9]|9\\d|10[0-8])[,.]\\d\\b")
 
     /** Sendung/Podcast statt Lied: Datum im Titel ("du 14.12.2026"), "Part 4", "Episode", "Folge", "Podcast". */
     private val showLike = Regex("(?i)\\b\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}\\b|\\b(part|teil|episode|folge|ep\\.?)\\s*\\d+\\b|podcast|\\bsampler\\b|\\bjournal\\b|radio station|number (1|one) radio|hit music only|\\bnonstop\\b|(christmas|xmas|weihnachts)\\s+special|special\\s+(19|20)\\d\\d")
