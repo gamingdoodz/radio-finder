@@ -243,6 +243,44 @@ class EndToEndTest {
         summary()
     }
 
+    /** Alle Mixe aus dem Auto-Browser (alle Ordner, 2 Ebenen) nacheinander starten, je 40 s hören; Zeile MIXE je Mix. */
+    @Test fun mixe() { try { mixeBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER mixe: $e"); try { summary() } catch (_: Throwable) {} } }
+    private fun mixeBody() {
+        ActivityScenario.launch(MainActivity::class.java)
+        Thread.sleep(3000)
+        val token = SessionToken(inst.targetContext, ComponentName(inst.targetContext, PlaybackService::class.java))
+        var fut: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser>? = null
+        inst.runOnMainSync { fut = androidx.media3.session.MediaBrowser.Builder(inst.targetContext, token).buildAsync() }
+        val b = fut!!.get(30, java.util.concurrent.TimeUnit.SECONDS)
+        fun <T> main(f: () -> T): T { var r: T? = null; inst.runOnMainSync { r = f() }; return r!! }
+        fun kids(id: String) = try { main { b.getChildren(id, 0, 100, null) }.get(30, java.util.concurrent.TimeUnit.SECONDS).value ?: emptyList() } catch (e: Exception) { Log.i(tag, "MIXE-FEHLER Ordner $id: $e"); emptyList() }
+        val root = main { b.getLibraryRoot(null) }.get(30, java.util.concurrent.TimeUnit.SECONDS).value!!
+        val mixes = LinkedHashMap<String, androidx.media3.common.MediaItem>()
+        fun walk(id: String, depth: Int) {
+            for (it in kids(id)) {
+                if (it.mediaMetadata.isPlayable == true && it.mediaId.startsWith("hitmix:")) mixes.putIfAbsent(it.mediaId, it)
+                else if (it.mediaMetadata.isBrowsable == true && depth < 2) walk(it.mediaId, depth + 1)
+            }
+        }
+        walk(root.mediaId, 0)
+        Log.i(tag, "MIXE gefunden: ${mixes.size}: " + mixes.values.joinToString { it.mediaMetadata.title.toString() })
+        c = b
+        t0 = System.currentTimeMillis()
+        for ((id, item) in mixes.entries.take(40)) {
+            val name = item.mediaMetadata.title.toString()
+            val before = ticks.size
+            inst.runOnMainSync { b.setMediaItem(item); b.prepare(); b.play() }
+            watch(40, "mix $name")
+            val l = ticks.drop(before)
+            val playing = l.count { it.playing }
+            val talk = l.count { it.playing && it.state == SoundSense.State.TALK && it.vol > 0.01f }
+            val bad = l.count { it.vol > 0.01f && it.title != null && !MixLogic.isMusicTitle(it.title!!) }
+            Log.i(tag, "MIXE ${if (playing < 25 || talk > 8) "FEHLER" else "ok"} $name ($id): spielt $playing/40 s, Sprache hoerbar $talk s, Nicht-Lied-Titel $bad s, Sender ${l.mapNotNull { it.station }.distinct().size}, Titel z.B. ${l.lastOrNull()?.title}")
+            cmd("NEXT_HIT"); watch(15, "mix-weiter $name")
+        }
+        summary()
+    }
+
     /**
      * Normale App wie ein neugieriger Nutzer: jeder Reiter, jeder antippbare Knopf (je Reiter bis 14), zurück;
      * danach 1500 zufällige Eingaben (Android-Monkey). Gesucht: Abstürze, "reagiert nicht", hängengebliebene Fremd-Apps.
