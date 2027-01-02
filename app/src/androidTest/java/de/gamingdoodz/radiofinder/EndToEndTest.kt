@@ -243,6 +243,21 @@ class EndToEndTest {
         summary()
     }
 
+    /** Genre-Treue: Mixe 4 Min. hören, alle gespielten Titel+Sender je Mix auflisten (Zeile GENRE), zum Beurteilen. */
+    @Test fun genre() { try { genreBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER genre: $e"); try { summary() } catch (_: Throwable) {} } }
+    private fun genreBody() {
+        setup()
+        for (g in listOf("classic", "country", "latin", "jazz", "chill", "schlager", "oldies", "deutschrap", "80s", "rock")) {
+            val before = ticks.size
+            cmd("HITMIX", Bundle().apply { putString("genre", g) })
+            watch(240, "genre $g")
+            val l = ticks.drop(before)
+            val songs = l.mapNotNull { t -> t.title?.let { "${it.take(60)} @${t.station?.take(6)}" } }.distinct()
+            Log.i(tag, "GENRE $g: ${songs.size} Titel: " + songs.joinToString(" | "))
+        }
+        summary()
+    }
+
     /** Alle Mixe aus dem Auto-Browser (alle Ordner, 2 Ebenen) nacheinander starten, je 40 s hören; Zeile MIXE je Mix. */
     @Test fun mixe() { try { mixeBody() } catch (e: Throwable) { Log.i(tag, "TESTFEHLER mixe: $e"); try { summary() } catch (_: Throwable) {} } }
     private fun mixeBody() {
